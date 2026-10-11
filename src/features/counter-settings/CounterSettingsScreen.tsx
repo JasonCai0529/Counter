@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -15,7 +15,7 @@ import {
   confirm,
   Group,
   NumericField,
-  PrimaryButton,
+  TextButton,
   Row,
   Screen,
   Section,
@@ -98,7 +98,7 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
           title: 'Archive this Counter?',
           message:
             'It moves to Past Counters with all of its history. Reminders stop. You can restore it anytime.',
-          confirmLabel: 'Archive',
+          confirmLabel: 'Archive Counter',
         });
         if (!ok) return;
       }
@@ -141,6 +141,18 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
 
   return (
     <Screen>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <TextButton
+              label={busy ? 'Saving…' : 'Save'}
+              onPress={save}
+              disabled={!dirty || !valid || busy}
+              testID="settings-save"
+            />
+          ),
+        }}
+      />
       <Section title="Details">
         <TextField
           label="Name"
@@ -219,13 +231,6 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
           {error}
         </Text>
       ) : null}
-      <PrimaryButton
-        label="Save changes"
-        onPress={save}
-        disabled={!dirty || !valid}
-        busy={busy}
-        testID="settings-save"
-      />
 
       <Section title="Reward and reminder">
         <Group>

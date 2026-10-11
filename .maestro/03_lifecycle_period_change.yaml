@@ -1,0 +1,67 @@
+# docs/07 E2E 4, 5, 7: Archive → Past → Restore; Complete → Reopen; period change warning → history preserved
+appId: com.jason.counter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Reading'
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Start counting'
+- tapOn:
+    id: 'add-button'
+- tapOn:
+    id: 'add-button'
+- assertVisible: '2 today'
+- takeScreenshot: e2e/03-targetless-counter
+# Period change warns and keeps raw entries.
+- tapOn: 'Reading settings'
+- assertVisible: 'Locked because 2 entries have been recorded.*'
+- scrollUntilVisible:
+    element: 'Weekly.*'
+- tapOn: 'Weekly.*'
+- tapOn:
+    id: 'settings-save'
+- assertVisible: 'Measure weekly?'
+- takeScreenshot: e2e/03-period-warning
+- tapOn: 'Change period'
+- assertVisible: '2 this week'
+# Archive → Past Counters → Restore
+- tapOn: 'Reading settings'
+- scrollUntilVisible:
+    element: 'Archive'
+- tapOn: 'Archive'
+- assertVisible: 'Archive this Counter?'
+- tapOn: 'Archive Counter'
+- assertVisible: 'Create your first Counter'
+- tapOn:
+    id: 'past-link'
+- tapOn: 'Archived'
+- assertVisible: 'Reading. 2 in total.*'
+- takeScreenshot: e2e/03-past-archived
+- tapOn: 'Restore Reading'
+- assertNotVisible: 'Reading. 2 in total.*'
+- tapOn: 'Counter'
+- assertVisible: 'Reading, 2, this week'
+# Complete → Reopen
+- tapOn: 'Reading, 2, this week'
+- tapOn: 'Reading settings'
+- scrollUntilVisible:
+    element: 'Mark as complete'
+- tapOn: 'Mark as complete'
+- tapOn: 'Mark complete'
+- tapOn:
+    id: 'past-link'
+- assertVisible: 'Reading. 2 in total.*'
+- tapOn: 'Reopen Reading'
+- tapOn: 'Counter'
+- assertVisible: 'Reading, 2, this week'
+- takeScreenshot: e2e/03-dashboard-restored

@@ -91,7 +91,7 @@ function PastCard({
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
-        accessibilityLabel={`${counter.title}. ${formatValue(item.lifetimeTotal)} ${counter.unit} in total. ${verb}. Open`}
+        accessibilityLabel={`${counter.title}. ${formatValue(item.lifetimeTotal)}${counter.unit ? ` ${counter.unit}` : ''} in total. ${verb}. Open`}
         style={({ pressed }) => [styles.cardMain, pressed && { opacity: 0.7 }]}
       >
         <Text style={type.counterTitle}>{counter.title}</Text>
