@@ -79,8 +79,7 @@ export function ReminderScreen({ detail }: { detail: CounterReadModel }) {
               mode="time"
               display="spinner"
               minuteInterval={5}
-              onChange={(_, d) => {
-                if (!d) return;
+              onValueChange={(_, d) => {
                 const m = d.getHours() * 60 + d.getMinutes();
                 setMinutes(m);
                 void save({ enabled: true, timeMinutes: m });

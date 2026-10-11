@@ -16,13 +16,6 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "CFBundleDocumentTypes": [
-          {
-            "CFBundleTypeName": "Counter Backup",
-            "LSHandlerRank": "Owner",
-            "LSItemContentTypes": ["com.jason.counter.backup"]
-          }
-        ],
         "UTExportedTypeDeclarations": [
           {
             "UTTypeIdentifier": "com.jason.counter.backup",

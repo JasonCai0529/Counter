@@ -1,0 +1,43 @@
+# Restore half of the backup gate. Precondition: a .counterbackup with a
+# "Pages" Counter (42 pages) exists in Files › On My iPhone (journey 05 or a
+# manual copy). Delete All → Restore → data returns; reminders reconciled.
+appId: com.jason.counter
+---
+- launchApp
+- scrollUntilVisible:
+    element:
+      id: 'settings-link'
+- tapOn:
+    id: 'settings-link'
+- tapOn:
+    id: 'data-link'
+- tapOn:
+    id: 'delete-all'
+- tapOn: 'Continue'
+- tapOn: 'Delete everything'
+- assertVisible: 'Create your first Counter'
+- scrollUntilVisible:
+    element:
+      id: 'settings-link'
+- tapOn:
+    id: 'settings-link'
+- tapOn:
+    id: 'data-link'
+- tapOn:
+    id: 'restore-backup'
+- takeScreenshot: e2e/06-picker
+- tapOn:
+    text: 'Browse'
+    optional: true
+- tapOn:
+    text: 'On My iPhone'
+    optional: true
+- takeScreenshot: e2e/06-browse
+# Tap the document icon above its filename caption (first grid cell).
+- tapOn:
+    point: '70,259'
+- assertVisible: 'Replace everything with this backup?'
+- takeScreenshot: e2e/06-restore-confirm
+- tapOn: 'Replace and restore'
+- assertVisible: 'Pages, 42 pages, all time'
+- takeScreenshot: e2e/06-restored

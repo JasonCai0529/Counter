@@ -1,0 +1,52 @@
+# Reminder opt-in with contextual permission; Data & backup creates a backup and opens the share sheet
+appId: com.jason.counter
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: unset
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Gym'
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- inputText: '1'
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Start counting'
+- tapOn: 'Gym settings'
+- scrollUntilVisible:
+    element: 'Reminder, Off'
+- tapOn: 'Reminder, Off'
+- takeScreenshot: e2e/04-reminder-off
+- tapOn:
+    id: 'reminder-switch'
+# iOS asks only now, when the user turns the first reminder on.
+- tapOn:
+    text: 'Allow'
+    optional: true
+- assertVisible: 'Time'
+- takeScreenshot: e2e/04-reminder-on
+- tapOn: 'Counter settings'
+- assertVisible: 'Reminder, 8:00 PM'
+- tapOn: 'Counter'
+- tapOn: 'Back'
+- scrollUntilVisible:
+    element:
+      id: 'settings-link'
+- tapOn:
+    id: 'settings-link'
+- tapOn:
+    id: 'data-link'
+- takeScreenshot: e2e/04-data
+- tapOn:
+    id: 'create-backup'
+- extendedWaitUntil:
+    visible: 'Save to Files.*'
+    timeout: 15000
+- takeScreenshot: e2e/04-share-sheet

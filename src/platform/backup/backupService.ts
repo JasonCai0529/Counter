@@ -112,8 +112,22 @@ export type BackupResult = {
  * Creates a .counterbackup and hands it to the iOS share sheet. Counter never
  * uploads it; the user chooses where it goes. A failure leaves no partial file.
  */
+const exportsDir = () => new Directory(Paths.cache, 'backups');
+
+/**
+ * Removes previously exported backup files from Counter's private cache.
+ * iOS resolves the share sheet when it hands off to a destination (e.g.
+ * "Save to Files"), *before* that destination has copied the file — so an
+ * export is only cleaned up at the next export, launch or Delete All Data.
+ */
+export function clearExportedBackups(): void {
+  removeDir(exportsDir());
+}
+
 export async function createAndShareBackup(db: ExpoAppDatabase): Promise<BackupResult> {
-  const out = new File(Paths.cache, backupFileName(new Date()));
+  clearExportedBackups();
+  const out = new File(exportsDir(), backupFileName(new Date()));
+  let complete = false;
   const sources: { close: () => void }[] = [];
   try {
     const snapshot = await snapshotLiveDatabase(db);
@@ -160,6 +174,7 @@ export async function createAndShareBackup(db: ExpoAppDatabase): Promise<BackupR
     sources.forEach((s) => s.close());
     sources.length = 0;
     removeSqliteFiles(SNAPSHOT_DB);
+    complete = true;
     logger.info('backup.created', {
       counters: counts.counters,
       entries: counts.entries,
@@ -186,8 +201,9 @@ export async function createAndShareBackup(db: ExpoAppDatabase): Promise<BackupR
       }
     });
     removeSqliteFiles(SNAPSHOT_DB);
-    // The share sheet has finished with it (or never got it).
-    removeFile(out);
+    // Never leave a partial archive behind; a complete one stays until the
+    // next export so the chosen destination can finish copying it.
+    if (!complete) removeFile(out);
   }
 }
 
@@ -206,7 +222,7 @@ const invalid = (reason: string) => new AppError('restore_invalid', { userMessag
 /** Step 1: pick and structurally validate the archive. Nothing changes yet. */
 export async function pickBackupForRestore(): Promise<PickRestoreResult> {
   const res = await DocumentPicker.getDocumentAsync({
-    type: [UTI, 'public.zip-archive', 'public.data'],
+    type: '*/*',
     copyToCacheDirectory: true,
     multiple: false,
   });
@@ -356,6 +372,7 @@ export async function restoreFromBackup(
 
 /** Removes internal safety copies (used by Delete All Data). */
 export function deleteSafetyCopies(): void {
+  clearExportedBackups();
   removeSqliteFiles(SAFETY_DB);
   removeDir(new Directory(Paths.document, 'counters-safety'));
 }

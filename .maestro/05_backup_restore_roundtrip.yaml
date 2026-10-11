@@ -1,0 +1,72 @@
+# docs/10 backup/restore gate: data → backup → Files → Delete All → restore → data back
+appId: com.jason.counter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Pages'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Enter an amount.*'
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- inputText: 'pages'
+- tapOn:
+    id: 'wizard-next'
+- scrollUntilVisible:
+    element: 'Lifetime.*'
+- tapOn: 'Lifetime.*'
+- tapOn: 'Start counting'
+- tapOn:
+    id: 'add-button'
+- inputText: '42'
+- tapOn:
+    id: 'amount-submit'
+- assertVisible: '42 pages all time'
+- tapOn: 'Back'
+- scrollUntilVisible:
+    element:
+      id: 'settings-link'
+- tapOn:
+    id: 'settings-link'
+- tapOn:
+    id: 'data-link'
+- tapOn:
+    id: 'create-backup'
+- tapOn:
+    text: 'Save to Files'
+- takeScreenshot: e2e/05-files-save
+- tapOn:
+    text: 'On My iPhone'
+    optional: true
+- tapOn: 'Save'
+- takeScreenshot: e2e/05-after-save
+- assertVisible: 'Backup made with 1 Counter and 1 entry.*'
+# Delete everything
+- tapOn:
+    id: 'delete-all'
+- tapOn: 'Continue'
+- tapOn: 'Delete everything'
+- assertVisible: 'Create your first Counter'
+# Restore
+- scrollUntilVisible:
+    element:
+      id: 'settings-link'
+- tapOn:
+    id: 'settings-link'
+- tapOn:
+    id: 'data-link'
+- tapOn:
+    id: 'restore-backup'
+- takeScreenshot: e2e/05-picker
+- tapOn:
+    text: 'Counter-.*'
+- assertVisible: 'Replace everything with this backup?'
+- takeScreenshot: e2e/05-restore-confirm
+- tapOn: 'Replace and restore'
+- assertVisible: 'Pages.*42.*'
+- takeScreenshot: e2e/05-restored-dashboard

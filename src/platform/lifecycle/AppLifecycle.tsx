@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
 import { useDb } from '../../services/DatabaseProvider';
+import { clearExportedBackups } from '../backup/backupService';
 import { logger } from '../logging/logger';
 import {
   configureNotificationPresentation,
@@ -23,6 +24,8 @@ export function AppLifecycle() {
   const handledColdStart = useRef(false);
 
   useEffect(() => {
+    // Exported backup files from a previous session are no longer in flight.
+    clearExportedBackups();
     reconcileRemindersSoon(db.read, 'launch');
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') reconcileRemindersSoon(db.read, 'foreground');
