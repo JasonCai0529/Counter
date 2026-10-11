@@ -65,3 +65,9 @@ If two documents appear to conflict, use this precedence unless a later explicit
 ## Engineering rule
 
 No agent should claim a task complete without showing what changed and what was validated. For performance- or sensory-sensitive Counter changes, automated tests are necessary but not sufficient; physical iPhone Release-build validation is required.
+
+## Implementation
+
+The production app lives at the repository root (`app/`, `src/`). How to run, test and the current
+release-criteria status are in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md). `Counter/` is the
+original prototype, kept only as a reference.

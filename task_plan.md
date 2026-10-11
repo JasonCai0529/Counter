@@ -5,7 +5,7 @@ Build the production Counter V1 app at the repository root, following docs/00–
 `Counter/` is a prototype used only as reference (interaction core is ported, not built around).
 
 ## Current Phase
-Phase 8 — all screens + backup/restore written; app builds & launches on iPhone 17 Pro simulator; E2E validation via Maestro next
+Phase 9 — E2E journeys 01–08 pass on simulator; Release build + privacy inspection + docs + final report
 
 ## Next Step
 Reward media E2E (simctl addmedia video) → RNTL component tests → Release-configuration build check + privacy manifest inspection → eas.json → README/release-status doc → final report.
@@ -28,9 +28,9 @@ Reward media E2E (simctl addmedia video) → RNTL component tests → Release-co
 - [x] app.json (iPhone only, portrait, light, no mic/camera, no push entitlement via plugins/withLocalNotificationsOnly.js — verified with `expo config --type introspect`)
 - [x] tsconfig strict, ESLint flat (expo+prettier), Prettier, jest.config.js (jest-expo/ios), jest.integration.config.js (node + better-sqlite3)
 - [x] scripts: typecheck, lint, format:check, test, test:integration, verify
-- [ ] shared/theme tokens, shared/errors, platform/logging
-- [ ] Expo Router skeleton + TanStack Query provider
-- **Status:** pending
+- [x] shared/theme tokens, shared/errors, platform/logging
+- [x] Expo Router skeleton + TanStack Query provider
+- **Status:** complete
 
 ### Phase 2: Domain + database
 - [x] domain: counter types/validation, progress rules (crossing, notes, amount, loggedAt window), ids, reward rules, period engine + format, statistics, reminder planner, backup crc32/zip/manifest — 74 unit tests passing
@@ -52,22 +52,22 @@ Reward media E2E (simctl addmedia video) → RNTL component tests → Release-co
 ### Phase 4: Full Counter capabilities (code complete)
 - [ ] Create wizard (5 steps), Counter Settings (warnings, mode lock), Undo bar, Amount sheet (note + More Options date/time)
 - [ ] Reward UI per Counter (safe replacement), lifecycle actions, reorder mode
-- **Status:** pending
+- **Status:** complete (simulator-validated via Maestro; device validation pending)
 
 ### Phase 5: Dashboard / History / Statistics
-- **Status:** pending
+- **Status:** complete (simulator-validated via Maestro; device validation pending)
 
 ### Phase 6: Past Counters / Onboarding / Reminders
-- **Status:** pending
+- **Status:** complete (simulator-validated via Maestro; device validation pending)
 
 ### Phase 7: Backup / Restore / Privacy / Delete All
-- **Status:** pending
+- **Status:** complete (simulator-validated via Maestro; device validation pending)
 
 ### Phase 8: Reliability, a11y, validation (typecheck/lint/format/tests; simulator build run)
-- **Status:** pending
+- **Status:** in_progress (automated + simulator done; VoiceOver/Dynamic Type/device/perf profiling pending)
 
 ### Phase 9: Productionization config (app.json, eas.json, privacy manifest) + final report
-- **Status:** pending
+- **Status:** in_progress
 
 ## Decisions Made
 | Decision | Rationale |

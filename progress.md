@@ -18,3 +18,4 @@
 - Journeys 04 (reminder permission + 7 scheduled; backup share sheet), 05/06 (backup archive verified with unzip/sqlite3; restore after Delete All PASS). Fixed export-deleted-too-early bug.
 - Journey 07: video reward CEREMONY verified (screen recording: scrim, count-up, burst, message, reel grows+plays, dismiss). Fixed Undo bar floating over ceremony.
 - Journey 08: multi-counter dashboard + reorder PASS; fixed Row a11y grouping hiding move buttons.
+- RNTL component tests added (17); total unit+component 101 pass; lint + prettier clean.

@@ -25,7 +25,8 @@
               "public.filename-extension": ["counterbackup"]
             }
           }
-        ]
+        ],
+        "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"]
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,

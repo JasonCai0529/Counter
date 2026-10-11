@@ -5,7 +5,14 @@ import { Linking, StyleSheet, Text } from 'react-native';
 import { Group, Row, Screen, Section } from '../../shared/components';
 import { type } from '../../shared/theme';
 
-export const PRIVACY_POLICY_URL = 'https://counter.app/privacy';
+/**
+ * Public privacy-policy URL, set in app.json → expo.extra.privacyPolicyUrl
+ * once the policy is published. Until then the policy is shown in full in-app
+ * and no external link is offered (docs/08).
+ */
+export const PRIVACY_POLICY_URL: string | null =
+  (Constants.expoConfig?.extra as { privacyPolicyUrl?: string } | undefined)?.privacyPolicyUrl ??
+  null;
 
 export function AppSettingsScreen() {
   return (
