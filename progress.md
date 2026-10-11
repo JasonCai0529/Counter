@@ -9,3 +9,4 @@
 - Phase 0 complete.
 - Phase 1 config + Phase 2 domain layer done: 74 domain unit tests pass; tsc clean.
 - Data layer: schema/migrations/repos/queries; 32 integration tests + 74 unit tests pass.
+- Theme/UI kit/platform (haptics, sounds port, rewards, notifications, prefs)/services+query hooks committed.
