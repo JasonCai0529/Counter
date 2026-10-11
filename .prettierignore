@@ -1,0 +1,11 @@
+Counter/
+reference/
+node_modules/
+ios/
+android/
+.expo/
+coverage/
+package-lock.json
+assets/*.json
+docs/
+*.md

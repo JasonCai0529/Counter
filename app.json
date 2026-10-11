@@ -1,0 +1,89 @@
+{
+  "expo": {
+    "name": "Counter",
+    "slug": "counter",
+    "scheme": "counter",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F4F6F7",
+    "platforms": ["ios"],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.jason.counter",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Counter Backup",
+            "LSHandlerRank": "Owner",
+            "LSItemContentTypes": ["com.jason.counter.backup"]
+          }
+        ],
+        "UTExportedTypeDeclarations": [
+          {
+            "UTTypeIdentifier": "com.jason.counter.backup",
+            "UTTypeDescription": "Counter Backup",
+            "UTTypeConformsTo": ["public.data", "public.zip-archive"],
+            "UTTypeTagSpecification": {
+              "public.filename-extension": ["counterbackup"]
+            }
+          }
+        ]
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": []
+      }
+    },
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F4F6F7"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Counter uses your photo library only when you choose a video to use as a reward for a Counter.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "backgroundColor": "#F4F6F7"
+        }
+      ],
+      "./plugins/withLocalNotificationsOnly"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

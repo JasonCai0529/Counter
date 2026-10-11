@@ -5,10 +5,10 @@ Build the production Counter V1 app at the repository root, following docs/00–
 `Counter/` is a prototype used only as reference (interaction core is ported, not built around).
 
 ## Current Phase
-Phase 1
+Phase 2 (domain) — Phase 1 config done; theme/errors/logging/router still to do
 
 ## Next Step
-Read all prototype source in Counter/src, then scaffold root project (package.json, app.json, tsconfig, lint/format/jest).
+Data layer: SqlDatabase interface + expo/node adapters, write queue, schema v4 + legacy migrations, repositories, read queries, integration tests.
 
 ## Key layout decision
 - Production app lives at repo root: `app/` (Expo Router), `src/` (domain/data/features/platform/shared), `assets/`.
@@ -19,20 +19,21 @@ Read all prototype source in Counter/src, then scaffold root project (package.js
 
 ### Phase 0: Discovery & baseline
 - [x] Read all spec markdown (README, AGENTS, CLAUDE, DECISIONS, docs/00–10, prototype app_summary + reward spec)
-- [ ] Read all prototype source files
-- [ ] git init root, commit baseline (prototype + specs)
-- **Status:** in_progress
+- [x] Read all prototype source files
+- [x] git init root, commit baseline (tag prototype-baseline). Counter/ is its own git repo → ignored, untouched.
+- **Status:** complete
 
 ### Phase 1: Engineering foundation
-- [ ] package.json (Expo SDK 57, same versions as prototype) + expo-router, tanstack query, expo-notifications, expo-sharing, zip lib decision
-- [ ] tsconfig strict, ESLint (eslint-config-expo), Prettier, Jest (jest-expo) + RNTL, integration test config
-- [ ] scripts: typecheck, lint, format:check, test, test:integration, verify
+- [x] package.json (SDK 57 pins) + router, query, notifications, sharing, datetimepicker; npm install OK; `expo install --check` clean
+- [x] app.json (iPhone only, portrait, light, no mic/camera, no push entitlement via plugins/withLocalNotificationsOnly.js — verified with `expo config --type introspect`)
+- [x] tsconfig strict, ESLint flat (expo+prettier), Prettier, jest.config.js (jest-expo/ios), jest.integration.config.js (node + better-sqlite3)
+- [x] scripts: typecheck, lint, format:check, test, test:integration, verify
 - [ ] shared/theme tokens, shared/errors, platform/logging
 - [ ] Expo Router skeleton + TanStack Query provider
 - **Status:** pending
 
 ### Phase 2: Domain + database
-- [ ] domain types, validation, crossing, period engine (Daily calendar, Weekly/Monthly anchored, Lifetime)
+- [x] domain: counter types/validation, progress rules (crossing, notes, amount, loggedAt window), ids, reward rules, period engine + format, statistics, reminder planner, backup crc32/zip/manifest — 74 unit tests passing
 - [ ] DB init (WAL, FK), migrations v0..v3 (legacy) + v3→v4, write queue, user_version only after success
 - [ ] repositories: counter, progress, reward, reminder
 - [ ] queries: dashboard, counter, history, statistics, past
@@ -69,7 +70,26 @@ Read all prototype source in Counter/src, then scaffold root project (package.js
 ## Decisions Made
 | Decision | Rationale |
 |----------|-----------|
+| DB access via small `SqlDatabase` interface; expo-sqlite adapter in app, better-sqlite3 (dev only) adapter in integration tests | 07 requires real-SQLite integration tests; expo-sqlite can't run under Node |
+| Backup archive = standard ZIP, *stored* (no compression), written/read in chunks via expo-file-system FileHandle, CRC32 in JS | No native zip dependency/privacy review; streaming avoids loading media into memory; sizes explicit → bomb-proof |
+| DB snapshot via expo-sqlite `backupDatabaseAsync` | 08: use SQLite backup API, never copy open WAL file |
+| Retrospective date/time + reminder time: @react-native-community/datetimepicker 9.1.0 (SDK-bundled) | Native iOS picker, no network, Expo-supported |
+| Reorder: explicit Reorder mode with accessible move up/down + drag | 03 explicit reorder mode; drag not permanently active |
+| All writes go through one serialized write queue; reads don't wait | 05 write queue |
+| expo-sqlite/kv-store for onboarding flag | 05 preferences |
+| Period membership by entry `local_date` (calendar date strings, UTC arithmetic), not logged_at ms ranges | DST-proof; history grouping stable after travel (07) |
+| Two SQLite connections: read + dedicated write connection; writes serialized in queue using BEGIN IMMEDIATE | withExclusiveTransactionAsync opens a separate connection where foreign_keys is OFF (cascade would silently fail); reads never see uncommitted state |
+| Retrospective entries limited to [anchor date, now+5min] | Pre-anchor entries would sit before period #0 of anchored periods |
+| Retrospective entry in a past period never triggers CEREMONY (only current-period crossings do) | Celebration belongs to the present; past period totals still update |
+| Legacy (prototype) entries with value <= 0 are dropped during v3→v4 with diagnostic log | v4 CHECK value>0; spec gap — recorded |
+| DB file `counter.db`; if absent and prototype `reward-proto.db` exists, copy via SQLite backup API then migrate (legacy file untouched) | Preserves prototype data if bundle id kept; never mutates original |
+| Restore swap uses SQLite backup API from validated staged DB into live write connection + safety snapshot rollback | No connection teardown; atomic per backup step |
+| Reminder overflow (>5 time-groups/day): first 4 groups kept, rest merged into 5th notification | Hard cap 5/day while never silently dropping a Counter |
 
 ## Errors Encountered
 | Error | Attempt | Resolution |
 |-------|---------|------------|
+| react-dom optional peer resolved 19.3 vs react 19.2.3 (ERESOLVE) | 1 | pinned react-dom 19.2.3 dev dep |
+| Jest: Flow syntax in @react-native/jest-preset setup | 1 | added babel.config.js (babel-preset-expo) + explicit babel-preset-expo dev dep |
+| Jest: reanimated setUpTests → worklets loadUnpackers undefined | 1 | jest.mock worklets → react-native-worklets/src/mock and reanimated → reanimated/mock |
+| TS6: baseUrl deprecated | 1 | removed baseUrl, paths use ./src/* |

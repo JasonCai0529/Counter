@@ -1,0 +1,126 @@
+import type { CounterPeriod } from '../counter/types';
+import { addDays, type CalendarDate, parseYMD, startOfLocalDate } from './calendarDate';
+import type { PeriodWindow } from './periods';
+
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const MONTHS_LONG =
+  'January February March April May June July August September October November December'.split(
+    ' ',
+  );
+const WEEKDAYS = 'Sun Mon Tue Wed Thu Fri Sat'.split(' ');
+
+export const PERIOD_LABEL: Record<CounterPeriod, string> = {
+  daily: 'Daily',
+  weekly: 'Weekly',
+  monthly: 'Monthly',
+  lifetime: 'Lifetime',
+};
+
+/** How the current window is named in a sentence. */
+export const PERIOD_THIS: Record<CounterPeriod, string> = {
+  daily: 'Today',
+  weekly: 'This week',
+  monthly: 'This month',
+  lifetime: 'All time',
+};
+
+export const PERIOD_DESCRIPTION: Record<CounterPeriod, string> = {
+  daily: 'Starts fresh each day at midnight.',
+  weekly: 'Seven days from today, then the next seven.',
+  monthly: 'A month from today, then the next month.',
+  lifetime: 'Never resets. Everything adds up.',
+};
+
+export function monthShort(m: number): string {
+  return MONTHS[(m - 1 + 12) % 12] ?? '';
+}
+
+export function monthLong(m: number): string {
+  return MONTHS_LONG[(m - 1 + 12) % 12] ?? '';
+}
+
+export function weekdayShort(date: CalendarDate): string {
+  const { y, m, d } = parseYMD(date);
+  return WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] ?? '';
+}
+
+/** "Sep 23" */
+export function shortDate(date: CalendarDate): string {
+  const { m, d } = parseYMD(date);
+  return `${monthShort(m)} ${d}`;
+}
+
+/** "Sep 23, 2026" */
+export function mediumDate(date: CalendarDate): string {
+  const { y, m, d } = parseYMD(date);
+  return `${monthShort(m)} ${d}, ${y}`;
+}
+
+/** "Tuesday, Sep 23" style heading used for entry groups. */
+export function dayHeading(date: CalendarDate, today: CalendarDate): string {
+  if (date === today) return 'Today';
+  if (date === addDays(today, -1)) return 'Yesterday';
+  const { y, m, d } = parseYMD(date);
+  const ty = parseYMD(today).y;
+  const base = `${weekdayShort(date)}, ${monthShort(m)} ${d}`;
+  return y === ty ? base : `${base}, ${y}`;
+}
+
+/** "Sep 23" for one day, "Sep 23 – 29" within a month, "Sep 30 – Oct 6" across. */
+export function windowRange(window: PeriodWindow): string {
+  if (window.end == null) return `Since ${mediumDate(window.start)}`;
+  const last = addDays(window.end, -1);
+  if (last === window.start) return shortDate(window.start);
+  const a = parseYMD(window.start);
+  const b = parseYMD(last);
+  if (a.y !== b.y) return `${mediumDate(window.start)} – ${mediumDate(last)}`;
+  if (a.m === b.m) return `${monthShort(a.m)} ${a.d} – ${b.d}`;
+  return `${shortDate(window.start)} – ${shortDate(last)}`;
+}
+
+/** How long the current window has left, in the largest sensible unit. */
+export function timeLeft(window: PeriodWindow, nowMs: number): string | null {
+  if (window.end == null) return null;
+  const ms = startOfLocalDate(window.end) - nowMs;
+  if (ms <= 0) return 'ending now';
+  const hours = ms / 3_600_000;
+  if (hours < 1) {
+    const mins = Math.max(1, Math.round(ms / 60_000));
+    return `${mins} min left`;
+  }
+  if (hours < 24) {
+    const h = Math.round(hours);
+    return `${h} hour${h === 1 ? '' : 's'} left`;
+  }
+  const days = Math.ceil(hours / 24);
+  return `${days} day${days === 1 ? '' : 's'} left`;
+}
+
+/** Two-line labels for a mini-ring cell: cadence name on top, date beneath. */
+export function stripLabels(window: PeriodWindow): [string, string] {
+  const { y, m, d } = parseYMD(window.start);
+  switch (window.period) {
+    case 'daily':
+      return [weekdayShort(window.start).charAt(0), String(d)];
+    case 'weekly':
+      return [monthShort(m), String(d)];
+    case 'monthly':
+      return [monthShort(m), String(y % 100).padStart(2, '0')];
+    case 'lifetime':
+      return [monthShort(m), String(d)];
+  }
+}
+
+/** Sentence-case noun for one period: "day", "week", "month". */
+export function periodNoun(period: CounterPeriod): string {
+  switch (period) {
+    case 'daily':
+      return 'day';
+    case 'weekly':
+      return 'week';
+    case 'monthly':
+      return 'month';
+    case 'lifetime':
+      return 'all time';
+  }
+}

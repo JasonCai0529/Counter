@@ -1,0 +1,178 @@
+import type { Counter } from '../counter/types';
+import { type CalendarDate, addDays, daysBetween, parseYMD } from '../period/calendarDate';
+import { monthShort } from '../period/format';
+import { isRepeating, periodContaining, type PeriodWindow } from '../period/periods';
+import { type DailyAggregate, type PeriodSummary, summarizePeriods } from './periodSummaries';
+
+export type ChartBar = {
+  key: string;
+  label: string;
+  total: number;
+  isCurrent: boolean;
+};
+
+export type StatisticsReadModel = {
+  currentWindow: PeriodWindow;
+  currentTotal: number;
+  lifetimeTotal: number;
+  entryCount: number;
+  activeDays: number;
+  /** Distinct active days in the 30 days ending today. */
+  activeDaysLast30: number;
+  trackingSince: CalendarDate;
+  /** Calendar days since creation, counting today. */
+  trackingDays: number;
+  firstEntryDate: CalendarDate | null;
+  lastEntryDate: CalendarDate | null;
+  /** Repeating Counters only. */
+  completedPeriods: number;
+  averagePerCompletedPeriod: number | null;
+  bestPeriod: { key: string; window: PeriodWindow; total: number } | null;
+  /** Target performance; null when it is not meaningful. */
+  targetHits: number | null;
+  targetHitRate: number | null;
+  targetEvaluatedPeriods: number | null;
+  chart: { bars: ChartBar[]; target: number | null; caption: string };
+};
+
+const CHART_SPAN: Record<Counter['period'], number> = {
+  daily: 14,
+  weekly: 12,
+  monthly: 12,
+  lifetime: 12,
+};
+
+type Config = Pick<Counter, 'period' | 'anchorDate' | 'target'>;
+
+function barLabel(window: PeriodWindow): string {
+  const { m, d } = parseYMD(window.start);
+  if (window.period === 'monthly') return monthShort(m);
+  if (window.period === 'weekly') return `${monthShort(m)} ${d}`;
+  return String(d);
+}
+
+/**
+ * Pure statistic semantics (docs/02, 06): incomplete current periods never
+ * count as target misses; averages use completed periods only; Lifetime
+ * Counters get calendar-month contribution bars instead of fake periods.
+ */
+export function computeStatistics(
+  counter: Config,
+  aggregates: readonly DailyAggregate[],
+  today: CalendarDate,
+): StatisticsReadModel {
+  let lifetimeTotal = 0;
+  let entryCount = 0;
+  let activeDays = 0;
+  let activeDaysLast30 = 0;
+  const since30 = addDays(today, -29);
+  for (const a of aggregates) {
+    lifetimeTotal += a.total;
+    entryCount += a.count;
+    if (a.count > 0) {
+      activeDays += 1;
+      if (a.date >= since30 && a.date <= today) activeDaysLast30 += 1;
+    }
+  }
+  const firstEntryDate = aggregates[0]?.date ?? null;
+  const lastEntryDate = aggregates[aggregates.length - 1]?.date ?? null;
+  const currentWindow = periodContaining(counter.period, counter.anchorDate, today);
+  const trackingDays = Math.max(1, daysBetween(counter.anchorDate, today) + 1);
+
+  const base = {
+    currentWindow,
+    lifetimeTotal,
+    entryCount,
+    activeDays,
+    activeDaysLast30,
+    trackingSince: counter.anchorDate,
+    trackingDays,
+    firstEntryDate,
+    lastEntryDate,
+  };
+
+  if (!isRepeating(counter.period)) {
+    return {
+      ...base,
+      currentTotal: lifetimeTotal,
+      completedPeriods: 0,
+      averagePerCompletedPeriod: null,
+      bestPeriod: null,
+      targetHits: null,
+      targetHitRate: null,
+      targetEvaluatedPeriods: null,
+      chart: lifetimeMonthlyChart(aggregates, today),
+    };
+  }
+
+  const periods = summarizePeriods(counter, aggregates, today);
+  const current = periods[0];
+  const completed = periods.slice(1);
+  const completedSum = completed.reduce((s, p) => s + p.total, 0);
+
+  let best: PeriodSummary | null = null;
+  for (const p of periods) if (p.total > 0 && (best == null || p.total > best.total)) best = p;
+
+  let targetHits: number | null = null;
+  let targetHitRate: number | null = null;
+  let targetEvaluatedPeriods: number | null = null;
+  if (counter.target != null) {
+    const completedHits = completed.filter((p) => p.hit).length;
+    const currentHit = current?.hit ? 1 : 0;
+    targetHits = completedHits + currentHit;
+    // The current period only counts once it has been hit: an unfinished
+    // period is not a miss.
+    targetEvaluatedPeriods = completed.length + currentHit;
+    targetHitRate = targetEvaluatedPeriods > 0 ? targetHits / targetEvaluatedPeriods : null;
+  }
+
+  const span = CHART_SPAN[counter.period];
+  const bars: ChartBar[] = periods
+    .slice(0, span)
+    .reverse()
+    .map((p) => ({ key: p.key, label: barLabel(p.window), total: p.total, isCurrent: p.isCurrent }));
+
+  return {
+    ...base,
+    currentTotal: current?.total ?? 0,
+    completedPeriods: completed.length,
+    averagePerCompletedPeriod: completed.length > 0 ? completedSum / completed.length : null,
+    bestPeriod: best ? { key: best.key, window: best.window, total: best.total } : null,
+    targetHits,
+    targetHitRate,
+    targetEvaluatedPeriods,
+    chart: {
+      bars,
+      target: counter.target,
+      caption:
+        counter.period === 'daily'
+          ? 'Last 14 days'
+          : counter.period === 'weekly'
+            ? 'Last 12 weeks'
+            : 'Last 12 months',
+    },
+  };
+}
+
+function lifetimeMonthlyChart(
+  aggregates: readonly DailyAggregate[],
+  today: CalendarDate,
+): StatisticsReadModel['chart'] {
+  const { y, m } = parseYMD(today);
+  const buckets: ChartBar[] = [];
+  const index = new Map<string, ChartBar>();
+  for (let i = 11; i >= 0; i--) {
+    const zero = m - 1 - i;
+    const year = y + Math.floor(zero / 12);
+    const month = (((zero % 12) + 12) % 12) + 1;
+    const key = `${year}-${String(month).padStart(2, '0')}`;
+    const bar: ChartBar = { key, label: monthShort(month), total: 0, isCurrent: i === 0 };
+    buckets.push(bar);
+    index.set(key, bar);
+  }
+  for (const a of aggregates) {
+    const bar = index.get(a.date.slice(0, 7));
+    if (bar) bar.total += a.total;
+  }
+  return { bars: buckets, target: null, caption: 'Added per month, last 12 months' };
+}
