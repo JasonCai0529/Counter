@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+
+# Expo / native generated
+.expo/
+dist/
+web-build/
+/ios/
+/android/
+*.tsbuildinfo
+coverage/
+
+# prototype reference (separate git repository, read-only reference)
+Counter/
+
+# macOS / editors
+.DS_Store
+*.log
+.idea/
+.vscode/
+
+# local env
+.env*.local

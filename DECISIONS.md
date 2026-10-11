@@ -1,0 +1,320 @@
+# Counter — Product and Architecture Decisions
+
+This file records decisions that should not be repeatedly reopened by coding agents without new evidence. It is not a replacement for the numbered specifications; it is a concise durable decision log.
+
+## D-001 — Core object name
+
+**Decision:** Use **Counter** for V1.
+
+**Rationale:** Neutral across domains and does not imply every pursuit has a finish line.
+
+**Status:** Accepted.
+
+---
+
+## D-002 — Product scope
+
+**Decision:** V1 is an iPhone App Store product.
+
+**Rationale:** Focus engineering/release quality on one platform and the intended launch channel.
+
+**Status:** Accepted.
+
+---
+
+## D-003 — Local-first V1
+
+**Decision:** No account, backend, cloud database, or multi-device sync in V1.
+
+**Rationale:** Keeps the product private, offline-capable, simpler, and focused on validating the core experience. Cloud/sync is a separate future architecture topic.
+
+**Status:** Accepted.
+
+---
+
+## D-004 — Technology foundation
+
+**Decision:** Keep Expo + React Native + TypeScript. Do not rewrite in SwiftUI.
+
+**Rationale:** Current implementation already solves the most difficult interaction/media/platform behaviors; a rewrite creates regression risk without solving a demonstrated blocker.
+
+**Status:** Accepted.
+
+---
+
+## D-005 — Navigation
+
+**Decision:** Replace custom `App.tsx` route state with Expo Router stable Stack.
+
+**Rationale:** Production navigation hierarchy, native iOS back behavior, routing, and notification routing require a real navigation system.
+
+**Status:** Accepted.
+
+---
+
+## D-006 — Persistent truth
+
+**Decision:** SQLite raw progress entries are authoritative. Totals/statistics/periods are derived.
+
+**Rationale:** Prevents drift between stored aggregates and historical truth; supports correction and future re-interpretation.
+
+**Status:** Accepted.
+
+---
+
+## D-007 — No ORM by default
+
+**Decision:** Use typed repository/query modules over direct parameterized SQLite.
+
+**Rationale:** Schema is modest, aggregation is SQL-friendly, transaction control matters, and an ORM adds little V1 value.
+
+**Status:** Accepted; reconsider only if complexity materially changes.
+
+---
+
+## D-008 — Read/cache layer
+
+**Decision:** Use TanStack Query for asynchronous read models, not for high-frequency animation state.
+
+**Rationale:** Standardizes loading/error/cache/invalidation across Dashboard/History/Statistics while preserving specialized Counter performance.
+
+**Status:** Accepted.
+
+---
+
+## D-009 — No Redux/Zustand
+
+**Decision:** Do not add a general global client-state library in V1.
+
+**Rationale:** State ownership is already clear: SQLite, Query cache, Reanimated/refs, local form state, Router.
+
+**Status:** Accepted.
+
+---
+
+## D-010 — Counter interaction is protected
+
+**Decision:** MICRO, CEREMONY, ring, number, Add physics, particles, sound/haptics, and reward transition are protected behavior during architectural refactors.
+
+**Rationale:** They are the tested differentiating asset of the prototype.
+
+**Status:** Accepted.
+
+---
+
+## D-011 — Targets optional
+
+**Decision:** Counter may have no target.
+
+**Rationale:** Progress can be valuable without a finish line. Target is a milestone, not the definition of progress.
+
+**Status:** Accepted.
+
+---
+
+## D-012 — Periods
+
+**Decision:** V1 periods are Daily, Weekly, Monthly, Lifetime.
+
+- Daily: standard local calendar day.
+- Weekly: seven-calendar-day creation-anchored blocks.
+- Monthly: creation-anchored month intervals with clamp.
+- Lifetime: no reset.
+
+**Status:** Accepted.
+
+---
+
+## D-013 — No historical configuration versioning in V1
+
+**Decision:** Changing target/period does not create configuration versions. Raw entries remain; current configuration reinterprets relevant historical statistics.
+
+**Rationale:** Full versioned semantics adds substantial complexity; V1 will warn the user before changes.
+
+**Status:** Accepted.
+
+---
+
+## D-014 — Mode immutability after history
+
+**Decision:** Tap/Amount mode cannot change once entries exist.
+
+**Rationale:** Prevents historical semantic corruption.
+
+**Status:** Accepted.
+
+---
+
+## D-015 — Corrections delete entries
+
+**Decision:** Undo/historical correction deletes the actual entry. No negative progress records.
+
+**Rationale:** Keeps history truthful and model simple.
+
+**Status:** Accepted.
+
+---
+
+## D-016 — Amount notes
+
+**Decision:** Amount entries may include an optional short note, max 160 characters.
+
+**Status:** Accepted.
+
+---
+
+## D-017 — Retrospective Amount logging
+
+**Decision:** Amount entries may use a historical date/time under secondary More Options.
+
+**Rationale:** Real users forget to log immediately; progress tracker should permit accurate correction without slowing normal entry.
+
+**Status:** Accepted.
+
+---
+
+## D-018 — Lifecycle
+
+**Decision:** Counter status: Active, Completed, Archived. Delete is permanent and separate.
+
+**Status:** Accepted.
+
+---
+
+## D-019 — Dashboard-first Home
+
+**Decision:** Main screen is a dashboard with grouped content, active Counter collection, summary, and recent activity; not a plain long list.
+
+**Status:** Accepted.
+
+---
+
+## D-020 — Manual Counter ordering
+
+**Decision:** User controls active Counter order.
+
+**Rationale:** Personal importance is not reliably inferred by recency/algorithm.
+
+**Status:** Accepted.
+
+---
+
+## D-021 — Separate Statistics
+
+**Decision:** Detailed Statistics is a separate visible destination from the Counter screen.
+
+**Rationale:** Protects the primary recording interaction from clutter while preserving deep perspective.
+
+**Status:** Accepted.
+
+---
+
+## D-022 — Reward ownership
+
+**Decision:** Reward media is per Counter, one optional audio or video reward.
+
+**Status:** Accepted.
+
+---
+
+## D-023 — Targetless Counters have no CEREMONY
+
+**Decision:** V1 does not invent independent milestones. CEREMONY is target-driven.
+
+**Status:** Accepted.
+
+---
+
+## D-024 — Reminders
+
+**Decision:** Per-Counter opt-in inactivity reminder. Default time 8 PM local, user-adjustable. Trigger only when nothing recorded that calendar day. Max one/Counter/day and five notifications/day app-wide. Aggregate same-time reminders where possible.
+
+**Status:** Accepted, timing subject to beta refinement.
+
+---
+
+## D-025 — No punitive streak model
+
+**Decision:** Do not make streak loss a core motivational mechanic.
+
+**Rationale:** Earned progress should not feel erased by temporary inconsistency.
+
+**Status:** Accepted.
+
+---
+
+## D-026 — Visual character
+
+**Decision:** Calm at rest, expressive in response. Neutral interface; progress carries color.
+
+**Status:** Accepted.
+
+---
+
+## D-027 — Charting
+
+**Decision:** Build focused SVG/Reanimated charts; do not add a general chart framework for V1.
+
+**Status:** Accepted unless future visualization scope expands.
+
+---
+
+## D-028 — Local notifications only
+
+**Decision:** No push token/server. Use rolling one-off local schedules rather than permanent repeating notifications.
+
+**Status:** Accepted.
+
+---
+
+## D-029 — Explicit backup/restore required
+
+**Decision:** Production V1 must support user-controlled full backup and replacement restore.
+
+**Rationale:** Long-term progress is valuable; local-only must not mean fragile.
+
+**Status:** Accepted.
+
+---
+
+## D-030 — Restore replaces, does not merge
+
+**Decision:** V1 restore replaces current dataset after validation/safety snapshot.
+
+**Rationale:** Merge semantics are effectively sync/conflict resolution and belong to a future architecture.
+
+**Status:** Accepted.
+
+---
+
+## D-031 — No custom backup encryption in V1
+
+**Decision:** Do not invent a bespoke encryption/key-recovery system. Rely on iOS sandbox for live data and user-selected destination security for exported backups.
+
+**Status:** Accepted; revisit if threat model changes.
+
+---
+
+## D-032 — Initial privacy posture
+
+**Decision:** No ads, tracking, product analytics, third-party crash SDK, remote backend, or runtime EAS Update in initial production V1.
+
+**Rationale:** Maintains genuine local-first behavior and reduces privacy/security/release complexity.
+
+**Status:** Accepted; any later addition requires privacy review.
+
+---
+
+## D-033 — Dark mode
+
+**Decision:** Not required for V1. Use semantic tokens to preserve future path.
+
+**Status:** Accepted.
+
+---
+
+## D-034 — Scope exclusions
+
+**Decision:** Do not allow V1 implementation scope to expand into cloud sync/accounts, Android, Apple Health, AI coaching, social/leaderboards, subscriptions, widgets/watchOS, shared Counters, or automatic activity tracking.
+
+**Status:** Accepted.
