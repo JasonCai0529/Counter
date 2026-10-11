@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { getCounterDetail } from '../data/queries/counterQueries';
 import { getDashboard } from '../data/queries/dashboardQueries';
@@ -18,6 +18,8 @@ export function useDashboard() {
   return useQuery({
     queryKey: queryKeys.dashboard(today),
     queryFn: () => getDashboard(db.read, today),
+    // Midnight changes the key; keep the previous view until today's arrives.
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -28,6 +30,9 @@ export function useCounterDetail(id: string | undefined) {
     queryKey: queryKeys.counter(id ?? '-', today),
     queryFn: () => getCounterDetail(db.read, id!, today),
     enabled: !!id,
+    // A day rollover must not unmount the Counter screen (and its pending
+    // interaction state) behind a loading view.
+    placeholderData: (previous) => (previous && previous.counter.id === id ? previous : undefined),
   });
 }
 
