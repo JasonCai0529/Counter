@@ -61,9 +61,16 @@ export function CounterTile({ item, onPress }: { item: DashboardCounter; onPress
         )}
       </View>
       <View style={styles.footer}>
-        <Text style={styles.meta} numberOfLines={1}>
-          {counter.unit ? `${counter.unit}, ${period.toLowerCase()}` : period}
-        </Text>
+        <View style={styles.metaCol}>
+          {counter.unit ? (
+            <Text style={styles.unitText} numberOfLines={1}>
+              {counter.unit}
+            </Text>
+          ) : null}
+          <Text style={styles.meta} numberOfLines={1}>
+            {period}
+          </Text>
+        </View>
         {targetReached ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>Reached</Text>
@@ -104,10 +111,12 @@ const styles = StyleSheet.create({
   bigValue: { ...type.tileNumber, fontSize: 38, color: color.textPrimary, maxWidth: 130 },
   footer: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: space.xs,
   },
+  metaCol: { flexShrink: 1 },
+  unitText: { fontSize: 13, fontWeight: '700', color: color.textPrimary },
   meta: { ...type.caption, fontWeight: '500', flexShrink: 1 },
   badge: {
     paddingHorizontal: 8,

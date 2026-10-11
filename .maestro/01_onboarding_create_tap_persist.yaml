@@ -1,0 +1,65 @@
+# docs/07 E2E 1 + 6: first launch → onboarding → create Tap Counter → add → crossing → restart → persists
+appId: com.jason.counter
+---
+- launchApp:
+    clearState: true
+- assertVisible: 'Make progress feel like progress.'
+- takeScreenshot: e2e/01-onboarding-1
+- tapOn: 'Continue'
+- assertVisible: 'You decide what counts.'
+- tapOn: 'Continue'
+- assertVisible: 'Every one counts.'
+- tapOn: 'Try adding one'
+- takeScreenshot: e2e/01-onboarding-3
+- tapOn: 'Create your first Counter'
+- assertVisible: 'What are you making progress on?'
+- inputText: 'Gym'
+- tapOn:
+    id: 'wizard-next'
+- assertVisible: 'How do you want to count?'
+- tapOn:
+    id: 'wizard-next'
+- assertVisible: 'Do you have a target?'
+- inputText: '3'
+- tapOn:
+    id: 'wizard-next'
+- assertVisible: 'What does the number represent?'
+- inputText: 'sessions'
+- tapOn:
+    id: 'wizard-next'
+- assertVisible: 'How should progress be measured?'
+- takeScreenshot: e2e/01-wizard-period
+- tapOn: 'Start counting'
+- assertVisible: 'Gym'
+- takeScreenshot: e2e/01-counter-empty
+- tapOn:
+    id: 'add-button'
+- tapOn:
+    id: 'add-button'
+- assertVisible:
+    id: 'undo-button'
+- takeScreenshot: e2e/01-counter-two
+# Immediate Undo deletes the real entry: 2 → 1, then back to 2.
+- tapOn:
+    id: 'undo-button'
+- assertVisible: '1 of 3 sessions today'
+- tapOn:
+    id: 'add-button'
+- assertVisible: '2 of 3 sessions today'
+- tapOn:
+    id: 'add-button'
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: e2e/01-ceremony
+- assertVisible: 'Target reached. Dismiss celebration'
+# The ceremony dismisses itself; taps during it dismiss rather than add.
+- extendedWaitUntil:
+    notVisible: 'Target reached. Dismiss celebration'
+    timeout: 10000
+- tapOn:
+    id: 'add-button'
+- assertVisible: '4 of 3 sessions today'
+- launchApp:
+    stopApp: true
+- assertVisible: 'Gym, 4 of 3 sessions, today, target reached'
+- takeScreenshot: e2e/01-dashboard-after-restart

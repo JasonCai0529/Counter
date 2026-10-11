@@ -32,7 +32,9 @@ export function summarySentence(s: DashboardReadModel['summary']): string {
     s.progressedToday === 0
       ? 'Nothing recorded yet today.'
       : s.progressedToday === s.activeCount
-        ? `All ${s.activeCount === 1 ? 'your Counter' : `${s.activeCount} Counters`} moved today.`
+        ? s.activeCount === 1
+          ? 'Your Counter moved today.'
+          : `All ${s.activeCount} Counters moved today.`
         : `${s.progressedToday} of ${s.activeCount} Counters moved today.`;
   const entries =
     s.entriesToday > 0 ? ` ${plural(s.entriesToday, 'entry', 'entries')} so far.` : '';
