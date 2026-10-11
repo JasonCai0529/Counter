@@ -8,3 +8,4 @@
 - git init at root; Counter/ is a separate git repo → excluded via .gitignore; baseline commit + tag `prototype-baseline`.
 - Phase 0 complete.
 - Phase 1 config + Phase 2 domain layer done: 74 domain unit tests pass; tsc clean.
+- Data layer: schema/migrations/repos/queries; 32 integration tests + 74 unit tests pass.

@@ -8,7 +8,7 @@ Build the production Counter V1 app at the repository root, following docs/00–
 Phase 2 (domain) — Phase 1 config done; theme/errors/logging/router still to do
 
 ## Next Step
-Data layer: SqlDatabase interface + expo/node adapters, write queue, schema v4 + legacy migrations, repositories, read queries, integration tests.
+expo-sqlite adapter + openAppDatabase bootstrap; then theme tokens + shared UI kit (load frontend-design skill first), router skeleton.
 
 ## Key layout decision
 - Production app lives at repo root: `app/` (Expo Router), `src/` (domain/data/features/platform/shared), `assets/`.
@@ -34,11 +34,12 @@ Data layer: SqlDatabase interface + expo/node adapters, write queue, schema v4 +
 
 ### Phase 2: Domain + database
 - [x] domain: counter types/validation, progress rules (crossing, notes, amount, loggedAt window), ids, reward rules, period engine + format, statistics, reminder planner, backup crc32/zip/manifest — 74 unit tests passing
-- [ ] DB init (WAL, FK), migrations v0..v3 (legacy) + v3→v4, write queue, user_version only after success
-- [ ] repositories: counter, progress, reward, reminder
-- [ ] queries: dashboard, counter, history, statistics, past
-- [ ] tests: period, crossing, validation, statistics, migration fixtures, rapid-write, crossing race (node sqlite adapter)
-- **Status:** pending
+- [x] schema v4, migrations v0..v3 legacy + v3→v4 (validated, transactional), write queue + BEGIN IMMEDIATE
+- [x] repositories: counter, progress, reward, reminder
+- [x] queries: dashboard (fixed 5 queries), counter detail, history (periods + keyset entries), statistics, past
+- [x] integration tests (better-sqlite3): 32 passing — fixtures, failure rollback, idempotent, too-new, stress, race, TZ
+- [ ] expo-sqlite adapter + app DB bootstrap (legacy file import, legacy reward copy) — next
+- **Status:** in_progress
 
 ### Phase 3: Counter interaction (port protected core)
 - [ ] ProgressRing, AnimatedNumber, AddButton, Particles, CeremonyMessage, CeremonyReel, AudioReward
@@ -93,3 +94,4 @@ Data layer: SqlDatabase interface + expo/node adapters, write queue, schema v4 +
 | Jest: Flow syntax in @react-native/jest-preset setup | 1 | added babel.config.js (babel-preset-expo) + explicit babel-preset-expo dev dep |
 | Jest: reanimated setUpTests → worklets loadUnpackers undefined | 1 | jest.mock worklets → react-native-worklets/src/mock and reanimated → reanimated/mock |
 | TS6: baseUrl deprecated | 1 | removed baseUrl, paths use ./src/* |
+| Jest sandbox ignores runtime process.env.TZ changes | 1 | pin TZ=America/New_York in jest configs; simulate travel via stored local_date |

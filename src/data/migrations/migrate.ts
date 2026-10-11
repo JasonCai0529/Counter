@@ -1,0 +1,85 @@
+import type { Logger } from '../../platform/logging/logger';
+import { AppError } from '../../shared/errors/AppError';
+import { SCHEMA_V4, SCHEMA_VERSION, V4_TABLES } from '../database/schema';
+import type { SqlConnection } from '../database/types';
+import { inTransaction } from '../database/writeQueue';
+import { legacyV0toV1, legacyV1toV2, legacyV2toV3, tableExists } from './legacy';
+import { migrateV3ToV4, type V3ToV4Report } from './v3ToV4';
+
+export type MigrationResult = {
+  from: number;
+  to: number;
+  created: boolean;
+  v4?: V3ToV4Report;
+};
+
+async function userVersion(db: SqlConnection): Promise<number> {
+  const row = await db.get<{ user_version: number }>('PRAGMA user_version');
+  return row?.user_version ?? 0;
+}
+
+/**
+ * Brings a database to SCHEMA_VERSION. Idempotent: re-running on a current
+ * database only verifies it. Each step commits together with its version
+ * bump, so a failure leaves the previous version intact — and a failure is
+ * always thrown, never swallowed. Nothing here ever deletes a database.
+ */
+export async function migrateDatabase(
+  db: SqlConnection,
+  log: Logger,
+  now: number = Date.now(),
+): Promise<MigrationResult> {
+  const from = await userVersion(db);
+  if (from > SCHEMA_VERSION) {
+    throw new AppError('db_too_new', { detail: `user_version ${from} > ${SCHEMA_VERSION}` });
+  }
+
+  try {
+    if (from === 0) {
+      const legacy = (await tableExists(db, 'entries')) || (await tableExists(db, 'tasks'));
+      if (!legacy) {
+        await inTransaction(db, async (tx) => {
+          await tx.exec(SCHEMA_V4);
+          await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+        });
+        log.info('db.created', { version: SCHEMA_VERSION });
+        return { from, to: SCHEMA_VERSION, created: true };
+      }
+    }
+
+    let version = from;
+    if (version < 1) {
+      await inTransaction(db, legacyV0toV1);
+      version = 1;
+    }
+    if (version < 2) {
+      await inTransaction(db, legacyV1toV2);
+      version = 2;
+    }
+    if (version < 3) {
+      await inTransaction(db, legacyV2toV3);
+      version = 3;
+    }
+    let v4: V3ToV4Report | undefined;
+    if (version < 4) {
+      v4 = await inTransaction(db, (tx) => migrateV3ToV4(tx, now, log));
+      version = 4;
+      log.info('db.migrated.v4', {
+        counters: v4.counters,
+        entries: v4.entries,
+        droppedOrphans: v4.droppedOrphans,
+        droppedInvalid: v4.droppedInvalid,
+      });
+    }
+
+    for (const table of V4_TABLES) {
+      if (!(await tableExists(db, table))) throw new Error(`schema check: missing ${table}`);
+    }
+    if ((await userVersion(db)) !== SCHEMA_VERSION) throw new Error('schema check: version not advanced');
+    return { from, to: version, created: false, v4 };
+  } catch (error) {
+    log.error('db.migration_failed', { from }, error);
+    if (error instanceof AppError) throw error;
+    throw new AppError('db_migration_failed', { cause: error, detail: String(error) });
+  }
+}

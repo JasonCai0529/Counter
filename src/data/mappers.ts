@@ -1,0 +1,118 @@
+import {
+  type Counter,
+  isCounterMode,
+  isCounterPeriod,
+  isCounterStatus,
+} from '../domain/counter/types';
+import type { ProgressEntry } from '../domain/progress/types';
+import type { CounterReminder } from '../domain/reminder/types';
+import type { CounterReward } from '../domain/reward/types';
+
+export type CounterRow = {
+  id: string;
+  title: string;
+  mode: string;
+  target: number | null;
+  unit: string;
+  period: string;
+  anchor_date: string;
+  status: string;
+  sort_order: number;
+  created_at: number;
+  updated_at: number;
+  completed_at: number | null;
+  archived_at: number | null;
+};
+
+export const COUNTER_COLUMNS =
+  'id, title, mode, target, unit, period, anchor_date, status, sort_order, created_at, updated_at, completed_at, archived_at';
+
+export function toCounter(r: CounterRow): Counter {
+  return {
+    id: r.id,
+    title: r.title,
+    mode: isCounterMode(r.mode) ? r.mode : 'tap',
+    target: r.target != null && r.target > 0 ? r.target : null,
+    unit: r.unit ?? '',
+    period: isCounterPeriod(r.period) ? r.period : 'daily',
+    anchorDate: r.anchor_date,
+    status: isCounterStatus(r.status) ? r.status : 'active',
+    sortOrder: r.sort_order,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+    completedAt: r.completed_at,
+    archivedAt: r.archived_at,
+  };
+}
+
+export type EntryRow = {
+  id: string;
+  counter_id: string;
+  value: number;
+  note: string | null;
+  logged_at: number;
+  local_date: string;
+  timezone_offset_minutes: number;
+  created_at: number;
+};
+
+export const ENTRY_COLUMNS =
+  'id, counter_id, value, note, logged_at, local_date, timezone_offset_minutes, created_at';
+
+export function toEntry(r: EntryRow): ProgressEntry {
+  return {
+    id: r.id,
+    counterId: r.counter_id,
+    value: r.value,
+    note: r.note,
+    loggedAt: r.logged_at,
+    localDate: r.local_date,
+    timezoneOffsetMinutes: r.timezone_offset_minutes,
+    createdAt: r.created_at,
+  };
+}
+
+export type RewardRow = {
+  counter_id: string;
+  kind: string;
+  relative_path: string;
+  original_name: string;
+  bytes: number;
+  duration_ms: number | null;
+  added_at: number;
+  updated_at: number;
+};
+
+export const REWARD_COLUMNS =
+  'counter_id, kind, relative_path, original_name, bytes, duration_ms, added_at, updated_at';
+
+export function toReward(r: RewardRow): CounterReward {
+  return {
+    counterId: r.counter_id,
+    kind: r.kind === 'audio' ? 'audio' : 'video',
+    relativePath: r.relative_path,
+    originalName: r.original_name,
+    bytes: r.bytes,
+    durationMs: r.duration_ms,
+    addedAt: r.added_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+export type ReminderRow = {
+  counter_id: string;
+  enabled: number;
+  time_minutes: number;
+  created_at: number;
+  updated_at: number;
+};
+
+export function toReminder(r: ReminderRow): CounterReminder {
+  return {
+    counterId: r.counter_id,
+    enabled: r.enabled === 1,
+    timeMinutes: r.time_minutes,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}

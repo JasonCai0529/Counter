@@ -1,0 +1,130 @@
+import { periodContaining } from '../../domain/period/periods';
+import { progressFraction } from '../../domain/progress/rules';
+import type { CalendarDate } from '../../domain/period/calendarDate';
+import type { SqlExecutor } from '../database/types';
+import { COUNTER_COLUMNS, type CounterRow, toCounter } from '../mappers';
+import { bucketRecent, stripWindows } from './counterQueries';
+import type { DashboardCounter, DashboardReadModel, RecentActivityItem } from './readModels';
+
+export const RECENT_ACTIVITY_LIMIT = 5;
+
+/**
+ * The Dashboard read model in a fixed number of queries, whatever the number
+ * of Counters (docs/05: no N+1): active Counters, one grouped daily
+ * aggregate bounded by the earliest window in play, Lifetime totals, recent
+ * activity and the past-Counter count.
+ */
+export async function getDashboard(db: SqlExecutor, today: CalendarDate): Promise<DashboardReadModel> {
+  const rows = await db.all<CounterRow>(
+    `SELECT ${COUNTER_COLUMNS} FROM counters WHERE status = 'active' ORDER BY sort_order ASC, created_at DESC`,
+  );
+  const counters = rows.map(toCounter);
+  const plans = counters.map((counter) => {
+    const window = periodContaining(counter.period, counter.anchorDate, today);
+    const windows = stripWindows(counter, today);
+    const stripStart = windows[0]?.start ?? today;
+    // Lifetime totals come from their own query; only the strip bounds the scan.
+    const from = window.end == null || stripStart < window.start ? stripStart : window.start;
+    return { counter, window, windows, from };
+  });
+  const earliest = plans.reduce<string>((min, p) => (p.from < min ? p.from : min), today);
+
+  const [daily, lifetime, recent, past] = await Promise.all([
+    counters.length === 0
+      ? Promise.resolve([] as { counter_id: string; date: string; total: number; n: number }[])
+      : db.all<{ counter_id: string; date: string; total: number; n: number }>(
+          `SELECT e.counter_id, e.local_date AS date, SUM(e.value) AS total, COUNT(*) AS n
+           FROM entries e JOIN counters c ON c.id = e.counter_id
+           WHERE c.status = 'active' AND e.local_date >= ?
+           GROUP BY e.counter_id, e.local_date`,
+          [earliest],
+        ),
+    db.all<{ counter_id: string; total: number }>(
+      `SELECT e.counter_id, SUM(e.value) AS total FROM entries e JOIN counters c ON c.id = e.counter_id
+       WHERE c.status = 'active' AND c.period = 'lifetime' GROUP BY e.counter_id`,
+    ),
+    db.all<{
+      id: string;
+      counter_id: string;
+      value: number;
+      note: string | null;
+      logged_at: number;
+      local_date: string;
+      title: string;
+      unit: string;
+      mode: string;
+    }>(
+      `SELECT e.id, e.counter_id, e.value, e.note, e.logged_at, e.local_date, c.title, c.unit, c.mode
+       FROM entries e JOIN counters c ON c.id = e.counter_id
+       WHERE c.status = 'active' ORDER BY e.logged_at DESC, e.id DESC LIMIT ?`,
+      [RECENT_ACTIVITY_LIMIT],
+    ),
+    db.get<{ n: number }>("SELECT COUNT(*) AS n FROM counters WHERE status IN ('completed','archived')"),
+  ]);
+
+  const byCounter = new Map<string, { date: string; total: number; n: number }[]>();
+  for (const d of daily) {
+    const list = byCounter.get(d.counter_id) ?? [];
+    list.push(d);
+    byCounter.set(d.counter_id, list);
+  }
+  const lifetimeTotals = new Map(lifetime.map((l) => [l.counter_id, l.total]));
+
+  let progressedToday = 0;
+  let entriesToday = 0;
+  let targetsReached = 0;
+  let targetedCount = 0;
+  const cards: DashboardCounter[] = plans.map(({ counter, window, windows }) => {
+    const days = byCounter.get(counter.id) ?? [];
+    let currentTotal = 0;
+    let todayTotal = 0;
+    for (const d of days) {
+      if (d.date >= window.start && (window.end == null || d.date < window.end)) currentTotal += d.total;
+      if (d.date === today) {
+        todayTotal += d.total;
+        entriesToday += d.n;
+      }
+    }
+    if (window.end == null) currentTotal = lifetimeTotals.get(counter.id) ?? 0;
+    if (todayTotal > 0) progressedToday += 1;
+    const fraction = progressFraction(currentTotal, counter.target);
+    const targetReached = counter.target != null && currentTotal >= counter.target;
+    if (counter.target != null) targetedCount += 1;
+    if (targetReached) targetsReached += 1;
+    return {
+      counter,
+      window,
+      currentTotal,
+      fraction,
+      targetReached,
+      todayTotal,
+      recent: bucketRecent(windows, days),
+    };
+  });
+
+  const recentActivity: RecentActivityItem[] = recent.map((r) => ({
+    entryId: r.id,
+    counterId: r.counter_id,
+    title: r.title,
+    unit: r.unit,
+    mode: r.mode === 'amount' ? 'amount' : 'tap',
+    value: r.value,
+    note: r.note,
+    loggedAt: r.logged_at,
+    localDate: r.local_date,
+  }));
+
+  return {
+    today,
+    counters: cards,
+    summary: {
+      activeCount: counters.length,
+      progressedToday,
+      entriesToday,
+      targetsReached,
+      targetedCount,
+    },
+    recentActivity,
+    pastCount: past?.n ?? 0,
+  };
+}

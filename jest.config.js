@@ -1,3 +1,6 @@
+// Deterministic zone with DST for date/period tests.
+process.env.TZ = 'America/New_York';
+
 /** Unit, domain and component tests (jest-expo preset). */
 module.exports = {
   preset: 'jest-expo/ios',
