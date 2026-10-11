@@ -51,6 +51,7 @@ module.exports = defineConfig([
       'jest.*.js',
       'plugins/**',
     ],
-    rules: { 'no-console': 'off' },
+    // jest.mock factories must use require().
+    rules: { 'no-console': 'off', '@typescript-eslint/no-require-imports': 'off' },
   },
 ]);

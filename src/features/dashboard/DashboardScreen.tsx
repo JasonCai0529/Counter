@@ -40,7 +40,9 @@ export function summarySentence(s: DashboardReadModel['summary']): string {
     s.entriesToday > 0 ? ` ${plural(s.entriesToday, 'entry', 'entries')} so far.` : '';
   const targets =
     s.targetedCount > 0 && s.targetsReached > 0
-      ? ` ${s.targetsReached} of ${s.targetedCount} targets reached.`
+      ? s.targetedCount === 1
+        ? ' Target reached.'
+        : ` ${s.targetsReached} of ${s.targetedCount} targets reached.`
       : '';
   return `${moved}${entries}${targets}`;
 }
