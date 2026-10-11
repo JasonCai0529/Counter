@@ -8,7 +8,7 @@ Build the production Counter V1 app at the repository root, following docs/00–
 Phase 8 — all screens + backup/restore written; app builds & launches on iPhone 17 Pro simulator; E2E validation via Maestro next
 
 ## Next Step
-Write .maestro flows (docs/07 journeys) and run on simulator; fix defects found; then component tests, format:check, final report + README.
+Reward media E2E (simctl addmedia video) → RNTL component tests → Release-configuration build check + privacy manifest inspection → eas.json → README/release-status doc → final report.
 
 ## Key layout decision
 - Production app lives at repo root: `app/` (Expo Router), `src/` (domain/data/features/platform/shared), `assets/`.
@@ -91,6 +91,9 @@ Write .maestro flows (docs/07 journeys) and run on simulator; fix defects found;
 | react-hooks/immutability+refs off only for interaction core/onboarding/audio | Reanimated shared-value API + latest-ref pattern; React Compiler not enabled |
 | Reorder mode uses accessible move up/down controls (no drag) | explicit mode per docs/03; avoids gesture conflicts; VoiceOver-friendly |
 | Statistics chart: ramp is redundant cue; height+target line+text carry meaning | dataviz validator: ramp fails categorical CVD separation (expected for continuous scale) |
+| Exported backup kept in Caches/backups until next export/launch/Delete All | iOS resolves share sheet before Files copies the file (found on simulator) |
+| Settings Save button in nav bar | body button was below the fold |
+| Undo bar floats under header | bottom placement covered History/Statistics links |
 
 ## Errors Encountered
 | Error | Attempt | Resolution |
@@ -100,3 +103,8 @@ Write .maestro flows (docs/07 journeys) and run on simulator; fix defects found;
 | Jest: reanimated setUpTests → worklets loadUnpackers undefined | 1 | jest.mock worklets → react-native-worklets/src/mock and reanimated → reanimated/mock |
 | TS6: baseUrl deprecated | 1 | removed baseUrl, paths use ./src/* |
 | Jest sandbox ignores runtime process.env.TZ changes | 1 | pin TZ=America/New_York in jest configs; simulate travel via stored local_date |
+| simulator iPhone 15 Pro (iOS 17.5) failed to boot | 1 | used booted iPhone 17 Pro (iOS 26.5) |
+| Maestro needs Java 17 | 1 | JAVA_HOME=~/Library/Java/JavaVirtualMachines/jbr-17.0.8.1 |
+| Metro CI mode: stale routes + no reload | 2 | restart Metro without CI |
+| Worklets froze ceremony refs | 1 | destructure shared values before useAnimatedStyle |
+| Share sheet "Save to Files" → Files UI never shows on sim | 2 | export file kept alive; sim Files provider flaky — placed file in On My iPhone directly to test restore; device check needed |

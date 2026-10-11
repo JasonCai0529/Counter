@@ -160,10 +160,8 @@ export function RewardScreen({ detail }: { detail: CounterReadModel }) {
 
       {message ? (
         <Text style={styles.message} accessibilityLiveRegion="polite">
-          {busy ? 'Working…' : message}
+          {message}
         </Text>
-      ) : busy && busy !== 'remove' ? (
-        <Text style={styles.message}>Saving…</Text>
       ) : null}
 
       {reward ? (

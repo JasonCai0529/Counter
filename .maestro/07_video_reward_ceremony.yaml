@@ -1,0 +1,51 @@
+# Per-Counter video reward: choose from Photos → cross target → reel plays inside CEREMONY.
+# Precondition: a short video in the simulator's Photos (xcrun simctl addmedia).
+appId: com.jason.counter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Run'
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- inputText: '1'
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Start counting'
+- tapOn: 'Run settings'
+- scrollUntilVisible:
+    element: 'Reward, None'
+- tapOn: 'Reward, None'
+- tapOn: 'Choose a video.*'
+- extendedWaitUntil:
+    visible: 'Videos'
+    timeout: 10000
+- takeScreenshot: e2e/07-photo-picker
+- tapOn:
+    point: '15%,24%'
+- tapOn:
+    text: 'Done|Add|Choose'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Reward saved.'
+    timeout: 15000
+- takeScreenshot: e2e/07-reward-saved
+- tapOn: 'Counter settings'
+- assertVisible: 'Reward, Video.*'
+- tapOn: 'Counter'
+- tapOn:
+    id: 'add-button'
+# The native video surface exposes no accessibility tree to Maestro; the
+# reel's playback was verified from a screen recording. Here: the ceremony
+# runs, the clip ends, and the Counter is back with the truthful total.
+- assertVisible: 'Target reached. Dismiss celebration'
+- takeScreenshot: e2e/07-ceremony
+- extendedWaitUntil:
+    visible: '1 of 1 today'
+    timeout: 20000
