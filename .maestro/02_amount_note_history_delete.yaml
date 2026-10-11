@@ -1,0 +1,59 @@
+# docs/07 E2E 2: Amount Counter → amount + note → History → delete → total updates
+appId: com.jason.counter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Snooker practice'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Enter an amount.*'
+- tapOn:
+    id: 'wizard-next'
+- inputText: '120'
+- tapOn:
+    id: 'wizard-next'
+- inputText: 'min'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Start counting'
+- tapOn:
+    id: 'add-button'
+- assertVisible: 'Add progress'
+- inputText: '60'
+- tapOn:
+    id: 'note-input'
+- inputText: 'Long-pot practice'
+- takeScreenshot: e2e/02-amount-sheet
+- tapOn:
+    id: 'amount-submit'
+- assertVisible: '60 of 120 min today'
+- tapOn:
+    id: 'add-button'
+- inputText: '25'
+- tapOn:
+    id: 'amount-submit'
+- assertVisible: '85 of 120 min today'
+- tapOn: 'History'
+- assertVisible: 'Daily periods for Snooker practice. Tap one to see its entries.'
+- takeScreenshot: e2e/02-history
+- tapOn:
+    text: '.*85 / 120 min.*'
+- assertVisible: '85 of 120 min'
+- assertVisible: '.*Long-pot practice.*'
+- takeScreenshot: e2e/02-period-detail
+- tapOn:
+    text: "\\+25 min at.*"
+- assertVisible: 'Delete this entry?'
+- tapOn: 'Delete entry'
+- assertNotVisible: "\\+25 min at.*"
+- assertVisible: '60 of 120 min'
+# Native back buttons are labelled with the previous screen's title.
+- tapOn: 'History'
+- tapOn: 'Counter'
+- assertVisible: '60 of 120 min today'
+- tapOn: 'Statistics'
+- assertVisible: 'All-time total.*'
+- takeScreenshot: e2e/02-statistics

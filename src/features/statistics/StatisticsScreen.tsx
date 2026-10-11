@@ -52,7 +52,7 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
       <View
         style={styles.hero}
         accessible
-        accessibilityLabel={`Lifetime total ${formatValue(s.lifetimeTotal)} ${unit}. ${plural(s.entryCount, 'entry', 'entries')} since ${mediumDate(s.trackingSince)}.`}
+        accessibilityLabel={`All-time total ${formatValue(s.lifetimeTotal)} ${unit}. ${plural(s.entryCount, 'entry', 'entries')} since ${mediumDate(s.trackingSince)}.`}
       >
         <Text style={styles.heroLabel}>All-time total</Text>
         <Text style={styles.heroValue}>

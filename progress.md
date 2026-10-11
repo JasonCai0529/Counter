@@ -12,3 +12,4 @@
 - Theme/UI kit/platform (haptics, sounds port, rewards, notifications, prefs)/services+query hooks committed.
 - Interaction core ported; Dashboard (instrument tiles) built. Fixed stale-total effect dependency bug before first run.
 - All screens built (settings, history, period detail, statistics+chart, reward, reminder, past, app settings, data&backup, privacy, onboarding, wizard). Backup/restore service + restore SQL validation (5 int tests). App builds & launches on simulator. Lint+typecheck clean.
+- Maestro journey 1 PASS on iPhone 17 Pro sim. Fixed: worklet capturing controller refs (Reanimated froze phaseRef), a11y labels, summary grammar, tile footer truncation.

@@ -11,6 +11,8 @@ const LABEL_H = 22;
 const TOP_PAD = 18;
 const GAP = 4;
 const RADIUS = 4;
+const MIN_SLOTS = 12;
+const MAX_BAR_W = 28;
 
 /** A bar with a rounded data-end and a square baseline (dataviz mark spec). */
 function barPath(x: number, y: number, w: number, h: number): string {
@@ -39,8 +41,13 @@ export function PeriodBarChart({
   const [selected, setSelected] = useState<number | null>(null);
   const max = Math.max(1, target ?? 0, ...bars.map((b) => b.total)) * 1.08;
   const plotH = HEIGHT - LABEL_H - TOP_PAD;
-  const n = Math.max(1, bars.length);
-  const barW = Math.max(4, (width - GAP * (n - 1)) / n);
+  // Fixed slots: a young Counter shows a few bars at the right, not one
+  // full-width slab. The current period is always the rightmost slot.
+  const n = Math.max(MIN_SLOTS, bars.length);
+  const slotW = (width - GAP * (n - 1)) / n;
+  const barW = Math.max(4, Math.min(MAX_BAR_W, slotW));
+  const offset = n - bars.length;
+  const xOf = (i: number) => (offset + i) * (slotW + GAP) + (slotW - barW) / 2;
   const yOf = (v: number) => TOP_PAD + plotH - (v / max) * plotH;
   const bestIndex = bars.reduce(
     (best, b, i) => (b.total > (bars[best]?.total ?? -1) ? i : best),
@@ -49,7 +56,7 @@ export function PeriodBarChart({
   const labelEvery = n > 12 ? 2 : 1;
   const sel = selected != null ? bars[selected] : null;
 
-  const summary = bars.map((b) => `${b.label} ${formatValue(b.total)}`).join(', ');
+  const summary = bars.map((b) => `${b.a11yLabel}: ${formatValue(b.total)}`).join(', ');
 
   return (
     <View
@@ -74,7 +81,7 @@ export function PeriodBarChart({
             strokeWidth={1}
           />
           {bars.map((b, i) => {
-            const x = i * (barW + GAP);
+            const x = xOf(i);
             const h = b.total > 0 ? Math.max(3, TOP_PAD + plotH - yOf(b.total)) : 0;
             const fill = target != null ? rampAt(Math.min(1, b.total / target)) : TARGETLESS_FILL;
             const dimmed = selected != null && selected !== i;
@@ -94,7 +101,7 @@ export function PeriodBarChart({
           {bars.map((b, i) => {
             const show = b.total > 0 && (b.isCurrent || i === bestIndex);
             if (!show) return null;
-            const x = i * (barW + GAP) + barW / 2;
+            const x = xOf(i) + barW / 2;
             return (
               <SvgText
                 key={`v-${b.key}`}
@@ -137,7 +144,7 @@ export function PeriodBarChart({
             i % labelEvery === 0 || b.isCurrent ? (
               <SvgText
                 key={`l-${b.key}`}
-                x={i * (barW + GAP) + barW / 2}
+                x={xOf(i) + barW / 2}
                 y={HEIGHT - 6}
                 fontSize={10.5}
                 fontWeight={b.isCurrent ? '800' : '600'}

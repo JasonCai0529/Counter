@@ -1,12 +1,14 @@
 import type { Counter } from '../counter/types';
 import { type CalendarDate, addDays, daysBetween, parseYMD } from '../period/calendarDate';
-import { monthShort } from '../period/format';
+import { monthLong, monthShort, windowRange } from '../period/format';
 import { isRepeating, periodContaining, type PeriodWindow } from '../period/periods';
 import { type DailyAggregate, type PeriodSummary, summarizePeriods } from './periodSummaries';
 
 export type ChartBar = {
   key: string;
   label: string;
+  /** Spoken/readout form, e.g. "Oct 11" or "Sep 23 – 29". */
+  a11yLabel: string;
   total: number;
   isCurrent: boolean;
 };
@@ -133,6 +135,10 @@ export function computeStatistics(
     .map((p) => ({
       key: p.key,
       label: barLabel(p.window),
+      a11yLabel:
+        p.window.period === 'monthly'
+          ? `${monthLong(parseYMD(p.window.start).m)} ${parseYMD(p.window.start).y}`
+          : windowRange(p.window),
       total: p.total,
       isCurrent: p.isCurrent,
     }));
@@ -171,7 +177,13 @@ function lifetimeMonthlyChart(
     const year = y + Math.floor(zero / 12);
     const month = (((zero % 12) + 12) % 12) + 1;
     const key = `${year}-${String(month).padStart(2, '0')}`;
-    const bar: ChartBar = { key, label: monthShort(month), total: 0, isCurrent: i === 0 };
+    const bar: ChartBar = {
+      key,
+      label: monthShort(month),
+      a11yLabel: `${monthLong(month)} ${year}`,
+      total: 0,
+      isCurrent: i === 0,
+    };
     buckets.push(bar);
     index.set(key, bar);
   }
