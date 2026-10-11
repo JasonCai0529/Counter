@@ -5,10 +5,10 @@ Build the production Counter V1 app at the repository root, following docs/00–
 `Counter/` is a prototype used only as reference (interaction core is ported, not built around).
 
 ## Current Phase
-Phase 2 (domain) — Phase 1 config done; theme/errors/logging/router still to do
+Phase 3/4 — theme tokens + shared UI kit done (src/shared); building platform services next
 
 ## Next Step
-expo-sqlite adapter + openAppDatabase bootstrap; then theme tokens + shared UI kit (load frontend-design skill first), router skeleton.
+platform services (haptics/audio/media/notifications/prefs) → app services + query hooks → counter interaction port → screens/routes. Design plan is in findings.md.
 
 ## Key layout decision
 - Production app lives at repo root: `app/` (Expo Router), `src/` (domain/data/features/platform/shared), `assets/`.
@@ -38,8 +38,8 @@ expo-sqlite adapter + openAppDatabase bootstrap; then theme tokens + shared UI k
 - [x] repositories: counter, progress, reward, reminder
 - [x] queries: dashboard (fixed 5 queries), counter detail, history (periods + keyset entries), statistics, past
 - [x] integration tests (better-sqlite3): 32 passing — fixtures, failure rollback, idempotent, too-new, stress, race, TZ
-- [ ] expo-sqlite adapter + app DB bootstrap (legacy file import, legacy reward copy) — next
-- **Status:** in_progress
+- [x] expo-sqlite adapter + app DB bootstrap (legacy file import via backup API → temp → rename)
+- **Status:** complete (legacy reward copy step lives in platform/media)
 
 ### Phase 3: Counter interaction (port protected core)
 - [ ] ProgressRing, AnimatedNumber, AddButton, Particles, CeremonyMessage, CeremonyReel, AudioReward

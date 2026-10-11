@@ -1,0 +1,143 @@
+import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
+
+import type { AppDatabase } from '../data/database/writeQueue';
+import {
+  createCounter,
+  deleteAllCounterData,
+  deleteCounter,
+  reorderActiveCounters,
+  setCounterStatus,
+  updateCounter,
+} from '../data/repositories/counterRepository';
+import { deleteEntry, recordProgress, type RecordInput } from '../data/repositories/progressRepository';
+import { saveReminder } from '../data/repositories/reminderRepository';
+import type { CounterDraft, CounterStatus } from '../domain/counter/types';
+import {
+  deleteAllRewardFiles,
+  deleteCounterRewardFiles,
+  pickAudioReward,
+  pickVideoReward,
+  removeCounterReward,
+} from '../platform/media/rewardFiles';
+import {
+  getPermissionState,
+  reconcileReminders,
+  reconcileRemindersSoon,
+  requestPermission,
+} from '../platform/notifications/notifications';
+import { useDb } from './DatabaseProvider';
+import { queryKeys } from './queryKeys';
+
+/**
+ * Invalidate everything derived from one Counter. `refetchType: 'none'` marks
+ * caches stale without refetching screens that are not visible, so the Add
+ * path never triggers a broad refetch cascade (docs/07 performance rules).
+ */
+export function invalidateCounter(qc: QueryClient, counterId: string, opts: { refetchActive?: boolean } = {}) {
+  const refetchType = opts.refetchActive === false ? 'none' : 'active';
+  for (const key of [
+    queryKeys.dashboardAll,
+    queryKeys.counterAll(counterId),
+    queryKeys.historyAll(counterId),
+    queryKeys.entriesAll(counterId),
+    queryKeys.statisticsAll(counterId),
+    queryKeys.past,
+  ]) {
+    void qc.invalidateQueries({ queryKey: key, refetchType });
+  }
+}
+
+export function invalidateEverything(qc: QueryClient) {
+  return qc.invalidateQueries({ queryKey: queryKeys.all });
+}
+
+export type ReminderChange =
+  | { status: 'saved'; permission: 'granted' }
+  | { status: 'saved-without-permission'; permission: 'denied' | 'undetermined' };
+
+export function makeCounterServices(db: AppDatabase, qc: QueryClient) {
+  return {
+    async createCounter(draft: CounterDraft) {
+      const counter = await createCounter(db, draft);
+      void qc.invalidateQueries({ queryKey: queryKeys.dashboardAll });
+      return counter;
+    },
+    async updateCounter(id: string, draft: CounterDraft) {
+      const counter = await updateCounter(db, id, draft);
+      invalidateCounter(qc, id);
+      reconcileRemindersSoon(db.read, 'counter-updated');
+      return counter;
+    },
+    /** Hot path: no invalidation here. The Counter controller settles caches. */
+    recordProgress(input: RecordInput) {
+      return recordProgress(db, input);
+    },
+    deleteEntryRaw(entryId: string) {
+      return deleteEntry(db, entryId);
+    },
+    async deleteEntry(entryId: string) {
+      const outcome = await deleteEntry(db, entryId);
+      if (outcome) {
+        invalidateCounter(qc, outcome.counterId);
+        reconcileRemindersSoon(db.read, 'entry-deleted');
+      }
+      return outcome;
+    },
+    async setStatus(id: string, status: CounterStatus) {
+      const counter = await setCounterStatus(db, id, status);
+      invalidateCounter(qc, id);
+      reconcileRemindersSoon(db.read, `status-${status}`);
+      return counter;
+    },
+    async reorder(ids: readonly string[]) {
+      await reorderActiveCounters(db, ids);
+      void qc.invalidateQueries({ queryKey: queryKeys.dashboardAll });
+    },
+    async deleteCounter(id: string) {
+      await deleteCounter(db, id);
+      deleteCounterRewardFiles(id);
+      qc.removeQueries({ queryKey: queryKeys.counterAll(id) });
+      invalidateCounter(qc, id);
+      reconcileRemindersSoon(db.read, 'counter-deleted');
+    },
+    async deleteAllData() {
+      await deleteAllCounterData(db);
+      deleteAllRewardFiles();
+      await invalidateEverything(qc);
+      await reconcileReminders(db.read, 'delete-all').catch(() => undefined);
+    },
+    async pickReward(counterId: string, kind: 'audio' | 'video') {
+      const result = kind === 'video' ? await pickVideoReward(db, counterId) : await pickAudioReward(db, counterId);
+      if (result.status === 'saved') invalidateCounter(qc, counterId);
+      return result;
+    },
+    async removeReward(counterId: string) {
+      await removeCounterReward(db, counterId);
+      invalidateCounter(qc, counterId);
+    },
+    /**
+     * Enabling the first reminder is the only moment notification permission
+     * is requested (docs/08). The preference is saved either way, so turning
+     * on permission later in iOS Settings starts reminders without a re-setup.
+     */
+    async configureReminder(counterId: string, config: { enabled: boolean; timeMinutes: number }): Promise<ReminderChange> {
+      let permission = await getPermissionState();
+      if (config.enabled && permission === 'undetermined') permission = await requestPermission();
+      await saveReminder(db, counterId, config);
+      invalidateCounter(qc, counterId);
+      await reconcileReminders(db.read, 'reminder-changed').catch(() => undefined);
+      return permission === 'granted'
+        ? { status: 'saved', permission }
+        : { status: 'saved-without-permission', permission };
+    },
+  };
+}
+
+export type CounterServices = ReturnType<typeof makeCounterServices>;
+
+export function useCounterServices(): CounterServices {
+  const db = useDb();
+  const qc = useQueryClient();
+  return useMemo(() => makeCounterServices(db, qc), [db, qc]);
+}
