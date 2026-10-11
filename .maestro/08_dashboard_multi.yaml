@@ -1,0 +1,34 @@
+# Dashboard with several Counters (design review + reorder mode)
+appId: com.jason.counter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- runFlow:
+    file: subflows/create_tap.yaml
+    env: { TITLE: 'Gym', TARGET: '3', UNIT: 'sessions' }
+- tapOn:
+    id: 'add-button'
+- tapOn:
+    id: 'add-button'
+- tapOn: 'Back'
+- runFlow:
+    file: subflows/create_tap.yaml
+    env: { TITLE: 'Job applications', TARGET: '', UNIT: '' }
+- tapOn:
+    id: 'add-button'
+- tapOn: 'Back'
+- runFlow:
+    file: subflows/create_tap.yaml
+    env: { TITLE: 'Reading', TARGET: '50', UNIT: 'books' }
+- tapOn:
+    id: 'add-button'
+- tapOn: 'Back'
+- takeScreenshot: e2e/08-dashboard
+- tapOn:
+    id: 'reorder-toggle'
+- takeScreenshot: e2e/08-reorder
+- tapOn: 'Move Reading down'
+- tapOn:
+    id: 'reorder-toggle'
+- takeScreenshot: e2e/08-dashboard-reordered

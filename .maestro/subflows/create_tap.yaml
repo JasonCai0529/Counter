@@ -1,0 +1,24 @@
+appId: com.jason.counter
+---
+- tapOn:
+    id: 'create-counter'
+- inputText: ${TITLE}
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- runFlow:
+    when:
+      true: ${TARGET != ""}
+    commands:
+      - inputText: ${TARGET}
+- tapOn:
+    id: 'wizard-next'
+- runFlow:
+    when:
+      true: ${UNIT != ""}
+    commands:
+      - inputText: ${UNIT}
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Start counting'

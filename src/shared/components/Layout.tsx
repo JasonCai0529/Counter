@@ -145,12 +145,16 @@ export function Row({
       {chevron ? <Icon name="chevronRight" size={18} tint={color.textMuted} /> : null}
     </View>
   );
-  if (!onPress)
+  if (!onPress) {
+    // A row that hosts its own controls must not group them away from
+    // VoiceOver; a plain informational row reads as one element.
+    if (right) return body;
     return (
       <View accessible accessibilityLabel={[label, value, detail].filter(Boolean).join(', ')}>
         {body}
       </View>
     );
+  }
   return (
     <Pressable
       testID={testID}
