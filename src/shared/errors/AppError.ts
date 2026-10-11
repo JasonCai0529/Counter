@@ -50,7 +50,10 @@ export class AppError extends Error {
   readonly userMessage: string;
   override readonly cause?: unknown;
 
-  constructor(code: AppErrorCode, options: { userMessage?: string; cause?: unknown; detail?: string } = {}) {
+  constructor(
+    code: AppErrorCode,
+    options: { userMessage?: string; cause?: unknown; detail?: string } = {},
+  ) {
     super(options.detail ?? code);
     this.name = 'AppError';
     this.code = code;

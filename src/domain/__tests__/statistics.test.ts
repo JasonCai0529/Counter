@@ -87,8 +87,16 @@ describe('statistics', () => {
 
   it('is reproducible from aggregates (pure)', () => {
     const input = [agg('2026-10-01', 2), agg('2026-10-05', 9)];
-    const a = computeStatistics({ period: 'weekly', anchorDate: '2026-10-01', target: 4 }, input, '2026-10-20');
-    const b = computeStatistics({ period: 'weekly', anchorDate: '2026-10-01', target: 4 }, input, '2026-10-20');
+    const a = computeStatistics(
+      { period: 'weekly', anchorDate: '2026-10-01', target: 4 },
+      input,
+      '2026-10-20',
+    );
+    const b = computeStatistics(
+      { period: 'weekly', anchorDate: '2026-10-01', target: 4 },
+      input,
+      '2026-10-20',
+    );
     expect(a).toEqual(b);
   });
 });

@@ -23,10 +23,17 @@ export type RecordInput = {
   loggedAt?: number;
 };
 
-export async function windowTotal(tx: SqlExecutor, counterId: string, w: PeriodWindow): Promise<number> {
+export async function windowTotal(
+  tx: SqlExecutor,
+  counterId: string,
+  w: PeriodWindow,
+): Promise<number> {
   const row =
     w.end == null
-      ? await tx.get<{ t: number | null }>('SELECT SUM(value) AS t FROM entries WHERE counter_id = ?', [counterId])
+      ? await tx.get<{ t: number | null }>(
+          'SELECT SUM(value) AS t FROM entries WHERE counter_id = ?',
+          [counterId],
+        )
       : await tx.get<{ t: number | null }>(
           'SELECT SUM(value) AS t FROM entries WHERE counter_id = ? AND local_date >= ? AND local_date < ?',
           [counterId, w.start, w.end],
@@ -51,7 +58,11 @@ function normalizeInput(mode: CounterMode, input: RecordInput, now: number, anch
  * prediction. CEREMONY is only due for a crossing in the current period; a
  * retrospective entry into an earlier period updates that period quietly.
  */
-export function recordProgress(db: AppDatabase, input: RecordInput, now = Date.now()): Promise<RecordOutcome> {
+export function recordProgress(
+  db: AppDatabase,
+  input: RecordInput,
+  now = Date.now(),
+): Promise<RecordOutcome> {
   return writeTransaction(db, async (tx) => {
     const counter = await loadCounter(tx, input.counterId);
     if (counter.status !== 'active') throw new AppError('counter_inactive');
@@ -67,7 +78,16 @@ export function recordProgress(db: AppDatabase, input: RecordInput, now = Date.n
     await tx.run(
       `INSERT INTO entries (id, counter_id, value, note, logged_at, local_date, timezone_offset_minutes, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [entryId, counter.id, value, note, loggedAt, localDate, timezoneOffsetMinutesAt(loggedAt), now],
+      [
+        entryId,
+        counter.id,
+        value,
+        note,
+        loggedAt,
+        localDate,
+        timezoneOffsetMinutesAt(loggedAt),
+        now,
+      ],
     );
     const after = before + value;
     return {
@@ -96,6 +116,11 @@ export function deleteEntry(db: AppDatabase, entryId: string): Promise<DeleteOut
     );
     if (!row) return null;
     await tx.run('DELETE FROM entries WHERE id = ?', [entryId]);
-    return { entryId: row.id, counterId: row.counter_id, value: row.value, localDate: row.local_date };
+    return {
+      entryId: row.id,
+      counterId: row.counter_id,
+      value: row.value,
+      localDate: row.local_date,
+    };
   });
 }

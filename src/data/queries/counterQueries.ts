@@ -23,7 +23,9 @@ export const STRIP_SPAN: Record<Counter['period'], number> = {
 };
 
 export async function getCounter(db: SqlExecutor, id: string): Promise<Counter | null> {
-  const row = await db.get<CounterRow>(`SELECT ${COUNTER_COLUMNS} FROM counters WHERE id = ?`, [id]);
+  const row = await db.get<CounterRow>(`SELECT ${COUNTER_COLUMNS} FROM counters WHERE id = ?`, [
+    id,
+  ]);
   return row ? toCounter(row) : null;
 }
 
@@ -40,7 +42,8 @@ export function bucketRecent(
 ): RecentPeriod[] {
   return windows.map((w, i) => {
     let total = 0;
-    for (const d of daily) if (d.date >= w.start && (w.end == null || d.date < w.end)) total += d.total;
+    for (const d of daily)
+      if (d.date >= w.start && (w.end == null || d.date < w.end)) total += d.total;
     return { key: w.start, window: w, total, isCurrent: i === windows.length - 1 };
   });
 }

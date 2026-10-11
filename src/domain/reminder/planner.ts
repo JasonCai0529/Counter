@@ -1,9 +1,5 @@
 import { addDays, type CalendarDate, localDateOf, parseYMD } from '../period/calendarDate';
-import {
-  MAX_REMINDERS_PER_DAY,
-  REMINDER_HORIZON_DAYS,
-  REMINDER_ID_PREFIX,
-} from './types';
+import { MAX_REMINDERS_PER_DAY, REMINDER_HORIZON_DAYS, REMINDER_ID_PREFIX } from './types';
 
 export type ReminderCandidate = {
   counterId: string;
@@ -53,7 +49,13 @@ export function planReminders(
     const groups = new Map<number, ReminderCandidate[]>();
     for (const c of eligible) {
       if (c.lastProgressDate != null && c.lastProgressDate >= date) continue;
-      const fireAtMs = new Date(y, m - 1, d, Math.floor(c.timeMinutes / 60), c.timeMinutes % 60).getTime();
+      const fireAtMs = new Date(
+        y,
+        m - 1,
+        d,
+        Math.floor(c.timeMinutes / 60),
+        c.timeMinutes % 60,
+      ).getTime();
       if (fireAtMs <= nowMs) continue;
       const list = groups.get(c.timeMinutes) ?? [];
       list.push(c);

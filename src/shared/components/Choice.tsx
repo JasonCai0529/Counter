@@ -3,12 +3,31 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { color, radius, space, type } from '../theme';
 import { Icon } from './Icon';
 
-export type ChoiceOption<T extends string> = { value: T; title: string; detail?: string; disabled?: boolean };
+export type ChoiceOption<T extends string> = {
+  value: T;
+  title: string;
+  detail?: string;
+  disabled?: boolean;
+};
 
 /** Large, one-decision-per-row options, used by the wizard and settings. */
-export function ChoiceList<T extends string>({ options, value, onChange, accessibilityLabel }: { options: readonly ChoiceOption<T>[]; value: T; onChange: (v: T) => void; accessibilityLabel: string }) {
+export function ChoiceList<T extends string>({
+  options,
+  value,
+  onChange,
+  accessibilityLabel,
+}: {
+  options: readonly ChoiceOption<T>[];
+  value: T;
+  onChange: (v: T) => void;
+  accessibilityLabel: string;
+}) {
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} style={styles.list}>
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={accessibilityLabel}
+      style={styles.list}
+    >
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -19,14 +38,21 @@ export function ChoiceList<T extends string>({ options, value, onChange, accessi
             accessibilityRole="radio"
             accessibilityState={{ selected, disabled: !!o.disabled }}
             accessibilityLabel={o.detail ? `${o.title}. ${o.detail}` : o.title}
-            style={({ pressed }) => [styles.option, selected && styles.selected, pressed && !selected && styles.pressed, o.disabled && styles.disabled]}
+            style={({ pressed }) => [
+              styles.option,
+              selected && styles.selected,
+              pressed && !selected && styles.pressed,
+              o.disabled && styles.disabled,
+            ]}
           >
             <View style={styles.text}>
               <Text style={[styles.title, selected && styles.titleSelected]}>{o.title}</Text>
               {o.detail ? <Text style={styles.detail}>{o.detail}</Text> : null}
             </View>
             <View style={[styles.mark, selected && styles.markSelected]}>
-              {selected ? <Icon name="check" size={16} tint={color.onAccent} strokeWidth={3} /> : null}
+              {selected ? (
+                <Icon name="check" size={16} tint={color.onAccent} strokeWidth={3} />
+              ) : null}
             </View>
           </Pressable>
         );
@@ -36,9 +62,23 @@ export function ChoiceList<T extends string>({ options, value, onChange, accessi
 }
 
 /** Compact inline segmented control (e.g. Completed / Archived). */
-export function SegmentedChoice<T extends string>({ options, value, onChange, accessibilityLabel }: { options: readonly { value: T; label: string }[]; value: T; onChange: (v: T) => void; accessibilityLabel: string }) {
+export function SegmentedChoice<T extends string>({
+  options,
+  value,
+  onChange,
+  accessibilityLabel,
+}: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  accessibilityLabel: string;
+}) {
   return (
-    <View style={styles.segments} accessibilityRole="tablist" accessibilityLabel={accessibilityLabel}>
+    <View
+      style={styles.segments}
+      accessibilityRole="tablist"
+      accessibilityLabel={accessibilityLabel}
+    >
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -50,7 +90,9 @@ export function SegmentedChoice<T extends string>({ options, value, onChange, ac
             accessibilityLabel={o.label}
             style={[styles.segment, selected && styles.segmentSelected]}
           >
-            <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>{o.label}</Text>
+            <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -79,10 +121,29 @@ const styles = StyleSheet.create({
   title: { ...type.bodyStrong },
   titleSelected: { color: color.accent },
   detail: { ...type.secondary },
-  mark: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: color.surface, alignItems: 'center', justifyContent: 'center' },
+  mark: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1.5,
+    borderColor: color.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   markSelected: { backgroundColor: color.accent, borderColor: color.accent },
-  segments: { flexDirection: 'row', backgroundColor: color.field, borderRadius: radius.field + 2, padding: 3 },
-  segment: { flex: 1, minHeight: 38, borderRadius: radius.field, alignItems: 'center', justifyContent: 'center' },
+  segments: {
+    flexDirection: 'row',
+    backgroundColor: color.field,
+    borderRadius: radius.field + 2,
+    padding: 3,
+  },
+  segment: {
+    flex: 1,
+    minHeight: 38,
+    borderRadius: radius.field,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   segmentSelected: { backgroundColor: color.white },
   segmentText: { fontSize: 15, fontWeight: '600', color: color.textSecondary },
   segmentTextSelected: { color: color.textPrimary },

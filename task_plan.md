@@ -5,10 +5,10 @@ Build the production Counter V1 app at the repository root, following docs/00–
 `Counter/` is a prototype used only as reference (interaction core is ported, not built around).
 
 ## Current Phase
-Phase 3/4 — theme tokens + shared UI kit done (src/shared); building platform services next
+Phase 8 — all screens + backup/restore written; app builds & launches on iPhone 17 Pro simulator; E2E validation via Maestro next
 
 ## Next Step
-platform services (haptics/audio/media/notifications/prefs) → app services + query hooks → counter interaction port → screens/routes. Design plan is in findings.md.
+Write .maestro flows (docs/07 journeys) and run on simulator; fix defects found; then component tests, format:check, final report + README.
 
 ## Key layout decision
 - Production app lives at repo root: `app/` (Expo Router), `src/` (domain/data/features/platform/shared), `assets/`.
@@ -42,13 +42,14 @@ platform services (haptics/audio/media/notifications/prefs) → app services + q
 - **Status:** complete (legacy reward copy step lives in platform/media)
 
 ### Phase 3: Counter interaction (port protected core)
-- [ ] ProgressRing, AnimatedNumber, AddButton, Particles, CeremonyMessage, CeremonyReel, AudioReward
-- [ ] useCounterInteractionController (optimistic total, pending writes, safe reconciliation)
-- [ ] ceremony typed state model, audio service (voice pools), haptics service
-- [ ] controller/reconciliation tests
-- **Status:** pending
+- [x] ProgressRing, AnimatedNumber, AddButton, Particles, CeremonyMessage, CeremonyReel, AudioReward ported
+- [x] useCounterInteractionController + InteractionLedger (safe reconciliation) + useCeremonyController
+- [x] ceremonyTimeline typed plan, audio service (voice pools), haptics service
+- [x] ledger/timeline unit tests (9)
+- [ ] physical-device parity check — NOT POSSIBLE in this environment (record in report)
+- **Status:** complete (code), device validation pending
 
-### Phase 4: Full Counter capabilities
+### Phase 4: Full Counter capabilities (code complete)
 - [ ] Create wizard (5 steps), Counter Settings (warnings, mode lock), Undo bar, Amount sheet (note + More Options date/time)
 - [ ] Reward UI per Counter (safe replacement), lifecycle actions, reorder mode
 - **Status:** pending
@@ -86,6 +87,10 @@ platform services (haptics/audio/media/notifications/prefs) → app services + q
 | DB file `counter.db`; if absent and prototype `reward-proto.db` exists, copy via SQLite backup API then migrate (legacy file untouched) | Preserves prototype data if bundle id kept; never mutates original |
 | Restore swap uses SQLite backup API from validated staged DB into live write connection + safety snapshot rollback | No connection teardown; atomic per backup step |
 | Reminder overflow (>5 time-groups/day): first 4 groups kept, rest merged into 5th notification | Hard cap 5/day while never silently dropping a Counter |
+| typedRoutes experiment disabled | generated .expo/types is gitignored + went stale → typecheck not reproducible |
+| react-hooks/immutability+refs off only for interaction core/onboarding/audio | Reanimated shared-value API + latest-ref pattern; React Compiler not enabled |
+| Reorder mode uses accessible move up/down controls (no drag) | explicit mode per docs/03; avoids gesture conflicts; VoiceOver-friendly |
+| Statistics chart: ramp is redundant cue; height+target line+text carry meaning | dataviz validator: ramp fails categorical CVD separation (expected for continuous scale) |
 
 ## Errors Encountered
 | Error | Attempt | Resolution |

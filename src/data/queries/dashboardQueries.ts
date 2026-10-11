@@ -14,7 +14,10 @@ export const RECENT_ACTIVITY_LIMIT = 5;
  * aggregate bounded by the earliest window in play, Lifetime totals, recent
  * activity and the past-Counter count.
  */
-export async function getDashboard(db: SqlExecutor, today: CalendarDate): Promise<DashboardReadModel> {
+export async function getDashboard(
+  db: SqlExecutor,
+  today: CalendarDate,
+): Promise<DashboardReadModel> {
   const rows = await db.all<CounterRow>(
     `SELECT ${COUNTER_COLUMNS} FROM counters WHERE status = 'active' ORDER BY sort_order ASC, created_at DESC`,
   );
@@ -59,7 +62,9 @@ export async function getDashboard(db: SqlExecutor, today: CalendarDate): Promis
        WHERE c.status = 'active' ORDER BY e.logged_at DESC, e.id DESC LIMIT ?`,
       [RECENT_ACTIVITY_LIMIT],
     ),
-    db.get<{ n: number }>("SELECT COUNT(*) AS n FROM counters WHERE status IN ('completed','archived')"),
+    db.get<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM counters WHERE status IN ('completed','archived')",
+    ),
   ]);
 
   const byCounter = new Map<string, { date: string; total: number; n: number }[]>();
@@ -79,7 +84,8 @@ export async function getDashboard(db: SqlExecutor, today: CalendarDate): Promis
     let currentTotal = 0;
     let todayTotal = 0;
     for (const d of days) {
-      if (d.date >= window.start && (window.end == null || d.date < window.end)) currentTotal += d.total;
+      if (d.date >= window.start && (window.end == null || d.date < window.end))
+        currentTotal += d.total;
       if (d.date === today) {
         todayTotal += d.total;
         entriesToday += d.n;

@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { type CalendarDate, localDateOf, startOfLocalDate, addDays } from '../../domain/period/calendarDate';
+import {
+  type CalendarDate,
+  localDateOf,
+  startOfLocalDate,
+  addDays,
+} from '../../domain/period/calendarDate';
 
 /**
  * Today's local calendar date, kept current across midnight and when the app

@@ -4,10 +4,14 @@ import { type AppDatabase, writeTransaction } from '../database/writeQueue';
 import { REWARD_COLUMNS, type RewardRow, toReward } from '../mappers';
 import { loadCounter } from './counterRepository';
 
-export async function getRewardTx(tx: SqlExecutor, counterId: string): Promise<CounterReward | null> {
-  const row = await tx.get<RewardRow>(`SELECT ${REWARD_COLUMNS} FROM counter_rewards WHERE counter_id = ?`, [
-    counterId,
-  ]);
+export async function getRewardTx(
+  tx: SqlExecutor,
+  counterId: string,
+): Promise<CounterReward | null> {
+  const row = await tx.get<RewardRow>(
+    `SELECT ${REWARD_COLUMNS} FROM counter_rewards WHERE counter_id = ?`,
+    [counterId],
+  );
   return row ? toReward(row) : null;
 }
 

@@ -84,7 +84,12 @@ async function install(
   durationMs: number | null,
 ): Promise<RewardPickResult> {
   const dir = counterRewardDirectory(counterId);
-  const relativePath = rewardRelativePath(counterId, newId(), extensionOf(sourceUri, kind === 'video' ? '.mp4' : '.m4a'), kind);
+  const relativePath = rewardRelativePath(
+    counterId,
+    newId(),
+    extensionOf(sourceUri, kind === 'video' ? '.mp4' : '.m4a'),
+    kind,
+  );
   const dest = rewardFile(relativePath);
   try {
     if (!dir.exists) dir.create({ intermediates: true });
@@ -126,7 +131,10 @@ async function install(
  * The system photo picker (PHPicker) returns only the chosen item and needs
  * no library-wide permission.
  */
-export async function pickVideoReward(db: AppDatabase, counterId: string): Promise<RewardPickResult> {
+export async function pickVideoReward(
+  db: AppDatabase,
+  counterId: string,
+): Promise<RewardPickResult> {
   const res = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['videos'],
     allowsMultipleSelection: false,
@@ -143,8 +151,15 @@ export async function pickVideoReward(db: AppDatabase, counterId: string): Promi
   return install(db, counterId, asset.uri, 'video', asset.fileName ?? 'Video', durationMs);
 }
 
-export async function pickAudioReward(db: AppDatabase, counterId: string): Promise<RewardPickResult> {
-  const res = await DocumentPicker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true, multiple: false });
+export async function pickAudioReward(
+  db: AppDatabase,
+  counterId: string,
+): Promise<RewardPickResult> {
+  const res = await DocumentPicker.getDocumentAsync({
+    type: 'audio/*',
+    copyToCacheDirectory: true,
+    multiple: false,
+  });
   if (res.canceled || !res.assets?.length) return { status: 'cancelled' };
   const asset = res.assets[0]!;
   const durationMs = await probeAudioDurationMs(asset.uri);
@@ -206,7 +221,10 @@ export async function migrateLegacyGlobalReward(db: AppDatabase): Promise<void> 
   if (!legacy) return;
   const marker = '/Documents/';
   const at = legacy.uri.indexOf(marker);
-  const source = at >= 0 ? new File(Paths.document, decodeURIComponent(legacy.uri.slice(at + marker.length))) : null;
+  const source =
+    at >= 0
+      ? new File(Paths.document, decodeURIComponent(legacy.uri.slice(at + marker.length)))
+      : null;
   if (!source || !source.exists) {
     logger.warn('migration.legacy_reward_missing');
     await clearLegacyGlobalReward(db);
@@ -216,7 +234,14 @@ export async function migrateLegacyGlobalReward(db: AppDatabase): Promise<void> 
   let failures = 0;
   for (const counterId of ids) {
     try {
-      const result = await install(db, counterId, source.uri, legacy.kind, legacy.name, legacy.durationMs);
+      const result = await install(
+        db,
+        counterId,
+        source.uri,
+        legacy.kind,
+        legacy.name,
+        legacy.durationMs,
+      );
       if (result.status !== 'saved') failures += 1;
     } catch {
       failures += 1;

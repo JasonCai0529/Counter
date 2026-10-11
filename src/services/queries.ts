@@ -15,7 +15,10 @@ import { queryKeys } from './queryKeys';
 export function useDashboard() {
   const db = useDb();
   const today = useToday();
-  return useQuery({ queryKey: queryKeys.dashboard(today), queryFn: () => getDashboard(db.read, today) });
+  return useQuery({
+    queryKey: queryKeys.dashboard(today),
+    queryFn: () => getDashboard(db.read, today),
+  });
 }
 
 export function useCounterDetail(id: string | undefined) {
@@ -54,7 +57,10 @@ export function useEntries(counterId: string | undefined, window: PeriodWindow |
 export function useWindowTotal(counterId: string | undefined, window: PeriodWindow | null) {
   const db = useDb();
   return useQuery({
-    queryKey: [...queryKeys.entries(counterId ?? '-', window ? `${window.start}:${window.end}` : 'all'), 'total'],
+    queryKey: [
+      ...queryKeys.entries(counterId ?? '-', window ? `${window.start}:${window.end}` : 'all'),
+      'total',
+    ],
     enabled: !!counterId && !!window,
     queryFn: () => getWindowTotal(db.read, counterId!, window!),
   });

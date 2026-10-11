@@ -12,9 +12,9 @@ import {
 
 const LIMITS = { maxEntries: 10, maxEntryBytes: 10_000_000, maxTotalBytes: 20_000_000 };
 
-function build(entries: { name: string; bytes: Uint8Array }[]): Uint8Array {
+async function build(entries: { name: string; bytes: Uint8Array }[]): Promise<Uint8Array> {
   const parts: Uint8Array[] = [];
-  writeZip(
+  await writeZip(
     entries.map((e) => ({ name: e.name, source: bytesSource(e.bytes) })),
     { write: (b) => parts.push(b.slice()) },
   );
@@ -35,19 +35,19 @@ describe('crc32', () => {
 });
 
 describe('stored zip', () => {
-  it('round-trips multi-chunk entries', () => {
+  it('round-trips multi-chunk entries', async () => {
     const big = new Uint8Array(700_000).map((_, i) => (i * 31) % 251);
-    const zip = build([
+    const zip = await build([
       { name: 'manifest.json', bytes: new TextEncoder().encode('{"a":1}') },
       { name: 'rewards/abc/f.mp4', bytes: big },
     ]);
     const src = bytesSource(zip);
     const dir = readZipDirectory(src, LIMITS);
     expect(dir.map((d) => d.name)).toEqual(['manifest.json', 'rewards/abc/f.mp4']);
-    expect(readEntryText(src, dir[0]!)).toBe('{"a":1}');
+    expect(await readEntryText(src, dir[0]!)).toBe('{"a":1}');
     const out = new Uint8Array(big.length);
     let pos = 0;
-    extractEntry(src, dir[1]!, {
+    await extractEntry(src, dir[1]!, {
       write: (b) => {
         out.set(b, pos);
         pos += b.length;
@@ -57,20 +57,26 @@ describe('stored zip', () => {
     expect(Buffer.from(out).equals(Buffer.from(big))).toBe(true);
   });
 
-  it('detects corruption via CRC', () => {
-    const zip = build([{ name: 'counter.db', bytes: new Uint8Array(1000).fill(7) }]);
+  it('detects corruption via CRC', async () => {
+    const zip = await build([{ name: 'counter.db', bytes: new Uint8Array(1000).fill(7) }]);
     zip[100] = 0;
     const src = bytesSource(zip);
     const dir = readZipDirectory(src, LIMITS);
-    expect(() => extractEntry(src, dir[0]!, { write: () => {} })).toThrow(ZipFormatError);
+    await expect(extractEntry(src, dir[0]!, { write: () => {} })).rejects.toThrow(ZipFormatError);
   });
 
-  it('rejects non-zip data, too many entries and oversize totals', () => {
-    expect(() => readZipDirectory(textSource('hello world, not a zip file'), LIMITS)).toThrow(ZipFormatError);
-    const many = build(Array.from({ length: 11 }, (_, i) => ({ name: `f${i}`, bytes: new Uint8Array(1) })));
+  it('rejects non-zip data, too many entries and oversize totals', async () => {
+    expect(() => readZipDirectory(textSource('hello world, not a zip file'), LIMITS)).toThrow(
+      ZipFormatError,
+    );
+    const many = await build(
+      Array.from({ length: 11 }, (_, i) => ({ name: `f${i}`, bytes: new Uint8Array(1) })),
+    );
     expect(() => readZipDirectory(bytesSource(many), LIMITS)).toThrow(/too many/);
-    const large = build([{ name: 'counter.db', bytes: new Uint8Array(2000) }]);
-    expect(() => readZipDirectory(bytesSource(large), { ...LIMITS, maxEntryBytes: 1000 })).toThrow(/too large/);
+    const large = await build([{ name: 'counter.db', bytes: new Uint8Array(2000) }]);
+    expect(() => readZipDirectory(bytesSource(large), { ...LIMITS, maxEntryBytes: 1000 })).toThrow(
+      /too large/,
+    );
   });
 });
 

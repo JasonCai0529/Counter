@@ -66,6 +66,9 @@ export type AppDatabase = {
 };
 
 /** Run `fn` as one serialized transaction on the write connection. */
-export function writeTransaction<T>(db: AppDatabase, fn: (tx: SqlExecutor) => Promise<T>): Promise<T> {
+export function writeTransaction<T>(
+  db: AppDatabase,
+  fn: (tx: SqlExecutor) => Promise<T>,
+): Promise<T> {
   return db.queue.enqueue(() => inTransaction(db.writeConnection, fn));
 }

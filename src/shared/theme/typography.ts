@@ -16,7 +16,12 @@ export const type = {
   caption: { fontSize: 13, fontWeight: '600', color: color.textSecondary },
   /** Main Counter number: ~78/800, fixed width, tabular. */
   displayNumber: { fontSize: 78, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  statNumber: { fontSize: 28, fontWeight: '800', fontVariant: ['tabular-nums'], color: color.textPrimary },
+  statNumber: {
+    fontSize: 28,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    color: color.textPrimary,
+  },
   tileNumber: { fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
   tabular: { fontVariant: ['tabular-nums'] },
 } satisfies Record<string, TextStyle>;

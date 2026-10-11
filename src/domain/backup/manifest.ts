@@ -13,17 +13,14 @@ export type BackupManifest = {
   counts: { counters: number; entries: number; rewards: number };
 };
 
-export type ManifestCheck =
-  | { ok: true; manifest: BackupManifest }
-  | { ok: false; reason: string };
+export type ManifestCheck = { ok: true; manifest: BackupManifest } | { ok: false; reason: string };
 
-export function validateManifest(
-  raw: unknown,
-  supportedSchemaMax: number,
-): ManifestCheck {
-  if (typeof raw !== 'object' || raw == null) return { ok: false, reason: 'Backup manifest is missing.' };
+export function validateManifest(raw: unknown, supportedSchemaMax: number): ManifestCheck {
+  if (typeof raw !== 'object' || raw == null)
+    return { ok: false, reason: 'Backup manifest is missing.' };
   const m = raw as Record<string, unknown>;
-  if (m.format !== 'counter-backup') return { ok: false, reason: 'This file is not a Counter backup.' };
+  if (m.format !== 'counter-backup')
+    return { ok: false, reason: 'This file is not a Counter backup.' };
   if (typeof m.formatVersion !== 'number' || !Number.isInteger(m.formatVersion)) {
     return { ok: false, reason: 'Backup manifest is damaged.' };
   }
@@ -33,7 +30,11 @@ export function validateManifest(
       reason: 'This backup was made by a newer version of Counter. Update the app, then try again.',
     };
   }
-  if (typeof m.schemaVersion !== 'number' || !Number.isInteger(m.schemaVersion) || m.schemaVersion < 3) {
+  if (
+    typeof m.schemaVersion !== 'number' ||
+    !Number.isInteger(m.schemaVersion) ||
+    m.schemaVersion < 3
+  ) {
     return { ok: false, reason: 'Backup manifest is damaged.' };
   }
   if (m.schemaVersion > supportedSchemaMax) {
@@ -42,7 +43,11 @@ export function validateManifest(
       reason: 'This backup was made by a newer version of Counter. Update the app, then try again.',
     };
   }
-  if (typeof m.createdAt !== 'string' || typeof m.appVersion !== 'string' || typeof m.includesRewards !== 'boolean') {
+  if (
+    typeof m.createdAt !== 'string' ||
+    typeof m.appVersion !== 'string' ||
+    typeof m.includesRewards !== 'boolean'
+  ) {
     return { ok: false, reason: 'Backup manifest is damaged.' };
   }
   const counts = m.counts as Record<string, unknown> | undefined;

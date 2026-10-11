@@ -10,7 +10,11 @@ import {
   setCounterStatus,
   updateCounter,
 } from '../data/repositories/counterRepository';
-import { deleteEntry, recordProgress, type RecordInput } from '../data/repositories/progressRepository';
+import {
+  deleteEntry,
+  recordProgress,
+  type RecordInput,
+} from '../data/repositories/progressRepository';
 import { saveReminder } from '../data/repositories/reminderRepository';
 import type { CounterDraft, CounterStatus } from '../domain/counter/types';
 import {
@@ -34,7 +38,11 @@ import { queryKeys } from './queryKeys';
  * caches stale without refetching screens that are not visible, so the Add
  * path never triggers a broad refetch cascade (docs/07 performance rules).
  */
-export function invalidateCounter(qc: QueryClient, counterId: string, opts: { refetchActive?: boolean } = {}) {
+export function invalidateCounter(
+  qc: QueryClient,
+  counterId: string,
+  opts: { refetchActive?: boolean } = {},
+) {
   const refetchType = opts.refetchActive === false ? 'none' : 'active';
   for (const key of [
     queryKeys.dashboardAll,
@@ -108,7 +116,10 @@ export function makeCounterServices(db: AppDatabase, qc: QueryClient) {
       await reconcileReminders(db.read, 'delete-all').catch(() => undefined);
     },
     async pickReward(counterId: string, kind: 'audio' | 'video') {
-      const result = kind === 'video' ? await pickVideoReward(db, counterId) : await pickAudioReward(db, counterId);
+      const result =
+        kind === 'video'
+          ? await pickVideoReward(db, counterId)
+          : await pickAudioReward(db, counterId);
       if (result.status === 'saved') invalidateCounter(qc, counterId);
       return result;
     },
@@ -121,7 +132,10 @@ export function makeCounterServices(db: AppDatabase, qc: QueryClient) {
      * is requested (docs/08). The preference is saved either way, so turning
      * on permission later in iOS Settings starts reminders without a re-setup.
      */
-    async configureReminder(counterId: string, config: { enabled: boolean; timeMinutes: number }): Promise<ReminderChange> {
+    async configureReminder(
+      counterId: string,
+      config: { enabled: boolean; timeMinutes: number },
+    ): Promise<ReminderChange> {
       let permission = await getPermissionState();
       if (config.enabled && permission === 'undetermined') permission = await requestPermission();
       await saveReminder(db, counterId, config);

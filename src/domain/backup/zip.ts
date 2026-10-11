@@ -62,24 +62,33 @@ class Writer {
 
 /** DOS date/time for a fixed epoch; timestamps are not meaningful here. */
 const DOS_TIME = 0;
-const DOS_DATE = (2020 - 1980) << 9 | (1 << 5) | 1;
+const DOS_DATE = ((2020 - 1980) << 9) | (1 << 5) | 1;
 
-function crcOf(source: ByteSource): number {
+/** Lets the UI breathe between chunks; a no-op by default (tests, Node). */
+export type Yield = () => Promise<void>;
+const noYield: Yield = async () => undefined;
+
+async function crcOf(source: ByteSource, pause: Yield): Promise<number> {
   let crc = crc32Init();
   for (let off = 0; off < source.size; off += CHUNK_SIZE) {
     crc = crc32Update(crc, source.read(off, Math.min(CHUNK_SIZE, source.size - off)));
+    await pause();
   }
   return crc32Final(crc);
 }
 
-export function writeZip(entries: readonly ZipInput[], sink: ByteSink): number {
+export async function writeZip(
+  entries: readonly ZipInput[],
+  sink: ByteSink,
+  pause: Yield = noYield,
+): Promise<number> {
   const central: Uint8Array[] = [];
   let offset = 0;
   for (const entry of entries) {
     const name = encoder.encode(entry.name);
     const size = entry.source.size;
     if (size >= MAX_U32) throw new Error('Entry too large for archive');
-    const crc = crcOf(entry.source);
+    const crc = await crcOf(entry.source, pause);
 
     const local = new Writer(30 + name.length);
     local.u32(SIG_LOCAL);
@@ -98,6 +107,7 @@ export function writeZip(entries: readonly ZipInput[], sink: ByteSink): number {
 
     for (let off = 0; off < size; off += CHUNK_SIZE) {
       sink.write(entry.source.read(off, Math.min(CHUNK_SIZE, size - off)));
+      await pause();
     }
 
     const cd = new Writer(46 + name.length);
@@ -218,7 +228,8 @@ export function readZipDirectory(source: ByteSource, limits: ZipLimits): ZipEntr
       throw new ZipFormatError('Backup uses an unsupported format.');
     }
     if (compressed === MAX_U32) throw new ZipFormatError('Backup uses an unsupported format.');
-    if (uncompressed > limits.maxEntryBytes) throw new ZipFormatError('A file in the backup is too large.');
+    if (uncompressed > limits.maxEntryBytes)
+      throw new ZipFormatError('A file in the backup is too large.');
     total += uncompressed;
     if (total > limits.maxTotalBytes) throw new ZipFormatError('Backup is larger than allowed.');
     if (seen.has(name)) throw new ZipFormatError('Backup contains duplicate files.');
@@ -239,19 +250,26 @@ export function readZipDirectory(source: ByteSource, limits: ZipLimits): ZipEntr
 }
 
 /** Streams one entry to `sink` in chunks, verifying its CRC at the end. */
-export function extractEntry(source: ByteSource, entry: ZipEntryInfo, sink: ByteSink): void {
+export async function extractEntry(
+  source: ByteSource,
+  entry: ZipEntryInfo,
+  sink: ByteSink,
+  pause: Yield = noYield,
+): Promise<void> {
   let crc = crc32Init();
   for (let off = 0; off < entry.size; off += CHUNK_SIZE) {
     const chunk = source.read(entry.dataOffset + off, Math.min(CHUNK_SIZE, entry.size - off));
     crc = crc32Update(crc, chunk);
     sink.write(chunk);
+    await pause();
   }
-  if (crc32Final(crc) !== entry.crc) throw new ZipFormatError(`Backup file ${entry.name} is corrupt.`);
+  if (crc32Final(crc) !== entry.crc)
+    throw new ZipFormatError(`Backup file ${entry.name} is corrupt.`);
 }
 
-export function readEntryText(source: ByteSource, entry: ZipEntryInfo): string {
+export async function readEntryText(source: ByteSource, entry: ZipEntryInfo): Promise<string> {
   const parts: Uint8Array[] = [];
-  extractEntry(source, entry, { write: (b) => parts.push(b.slice()) });
+  await extractEntry(source, entry, { write: (b) => parts.push(b.slice()) });
   const all = new Uint8Array(entry.size);
   let pos = 0;
   for (const p of parts) {

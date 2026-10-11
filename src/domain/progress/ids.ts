@@ -5,8 +5,7 @@
  */
 export function newId(): string {
   const bytes = new Uint8Array(16);
-  const c = (globalThis as { crypto?: { getRandomValues?: (a: Uint8Array) => Uint8Array } })
-    .crypto;
+  const c = (globalThis as { crypto?: { getRandomValues?: (a: Uint8Array) => Uint8Array } }).crypto;
   if (c?.getRandomValues) {
     c.getRandomValues(bytes);
   } else {

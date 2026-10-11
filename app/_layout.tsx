@@ -1,0 +1,113 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+
+import { AppLifecycle } from '@/platform/lifecycle/AppLifecycle';
+import { DatabaseProvider } from '@/services/DatabaseProvider';
+import { ErrorState } from '@/shared/components';
+import { color } from '@/shared/theme';
+
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+function HideSplash() {
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
+  return null;
+}
+
+export default function RootLayout() {
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          // SQLite is local truth: caches are invalidated explicitly after
+          // mutations, and failures are real errors, not network blips.
+          queries: { staleTime: Infinity, gcTime: 5 * 60_000, retry: false, networkMode: 'always' },
+          mutations: { retry: false, networkMode: 'always' },
+        },
+      }),
+  );
+
+  return (
+    <GestureHandlerRootView style={styles.fill}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <StatusBar style="dark" />
+          <DatabaseProvider
+            renderLoading={() => <View style={styles.boot} />}
+            renderError={(error, retry) => (
+              <SafeAreaView style={styles.errorScreen}>
+                <HideSplash />
+                <ErrorState
+                  title="Counter couldn’t open your data"
+                  body={`${error.userMessage} If this keeps happening, restart your iPhone and try again.`}
+                  onRetry={retry}
+                />
+              </SafeAreaView>
+            )}
+          >
+            <HideSplash />
+            <AppLifecycle />
+            <Stack
+              screenOptions={{
+                headerStyle: { backgroundColor: color.background },
+                headerShadowVisible: false,
+                headerTintColor: color.accent,
+                headerTitleStyle: { color: color.textPrimary, fontWeight: '700' },
+                headerBackButtonDisplayMode: 'minimal',
+                contentStyle: { backgroundColor: color.background },
+              }}
+            >
+              <Stack.Screen name="index" options={{ headerShown: false, title: 'Counter' }} />
+              <Stack.Screen
+                name="onboarding/index"
+                options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }}
+              />
+              <Stack.Screen
+                name="counter/new"
+                options={{ headerShown: false, presentation: 'fullScreenModal' }}
+              />
+              <Stack.Screen
+                name="counter/[counterId]/index"
+                options={{ headerShown: false, title: 'Counter' }}
+              />
+              <Stack.Screen name="counter/[counterId]/history" options={{ title: 'History' }} />
+              <Stack.Screen name="counter/[counterId]/period/[periodKey]" options={{ title: '' }} />
+              <Stack.Screen
+                name="counter/[counterId]/statistics"
+                options={{ title: 'Statistics' }}
+              />
+              <Stack.Screen
+                name="counter/[counterId]/settings"
+                options={{ title: 'Counter settings' }}
+              />
+              <Stack.Screen name="counter/[counterId]/reward" options={{ title: 'Reward' }} />
+              <Stack.Screen name="counter/[counterId]/reminder" options={{ title: 'Reminder' }} />
+              <Stack.Screen name="past" options={{ title: 'Past Counters' }} />
+              <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
+              <Stack.Screen name="settings/data" options={{ title: 'Data & backup' }} />
+              <Stack.Screen name="settings/privacy" options={{ title: 'Privacy' }} />
+            </Stack>
+          </DatabaseProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  boot: { flex: 1, backgroundColor: color.background },
+  errorScreen: {
+    flex: 1,
+    backgroundColor: color.background,
+    padding: 20,
+    justifyContent: 'center',
+  },
+});

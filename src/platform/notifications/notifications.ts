@@ -23,7 +23,8 @@ export function configureNotificationPresentation(): void {
 
 export async function getPermissionState(): Promise<PermissionState> {
   const p = await Notifications.getPermissionsAsync();
-  if (p.granted || p.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL) return 'granted';
+  if (p.granted || p.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL)
+    return 'granted';
   return p.canAskAgain ? 'undetermined' : 'denied';
 }
 
@@ -54,7 +55,10 @@ async function schedule(plan: readonly PlannedReminder[]): Promise<void> {
     await Notifications.scheduleNotificationAsync({
       identifier: p.identifier,
       content: { title: p.title, body: p.body, sound: true, data },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(p.fireAtMs) },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: new Date(p.fireAtMs),
+      },
     });
   }
 }
@@ -79,7 +83,9 @@ export function reconcileReminders(read: SqlExecutor, reason: string): Promise<v
       try {
         const permission = await getPermissionState();
         const plan =
-          permission === 'granted' ? planReminders(await listReminderCandidates(read), Date.now()) : [];
+          permission === 'granted'
+            ? planReminders(await listReminderCandidates(read), Date.now())
+            : [];
         await schedule(plan);
         logger.info('reminders.reconciled', { reason, scheduled: plan.length, permission });
       } catch (error) {
@@ -99,7 +105,9 @@ export function reconcileRemindersSoon(read: SqlExecutor, reason: string): void 
 }
 
 /** Route for a tapped reminder: the Counter when it names one, else the Dashboard. */
-export function routeForNotification(response: Notifications.NotificationResponse | null): string | null {
+export function routeForNotification(
+  response: Notifications.NotificationResponse | null,
+): string | null {
   const data = response?.notification.request.content.data as Partial<ReminderData> | undefined;
   if (data?.kind !== 'counter-reminder' || !Array.isArray(data.counterIds)) return null;
   return data.counterIds.length === 1 ? `/counter/${data.counterIds[0]}` : '/';

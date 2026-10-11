@@ -18,9 +18,13 @@ async function hasTable(db: SqlExecutor): Promise<boolean> {
 
 export async function getLegacyGlobalReward(db: SqlExecutor): Promise<LegacyGlobalReward | null> {
   if (!(await hasTable(db))) return null;
-  const row = await db.get<{ kind: string; uri: string; name: string; bytes: number; duration_ms: number | null }>(
-    'SELECT kind, uri, name, bytes, duration_ms FROM legacy_global_reward LIMIT 1',
-  );
+  const row = await db.get<{
+    kind: string;
+    uri: string;
+    name: string;
+    bytes: number;
+    duration_ms: number | null;
+  }>('SELECT kind, uri, name, bytes, duration_ms FROM legacy_global_reward LIMIT 1');
   if (!row) return null;
   return {
     kind: row.kind === 'audio' ? 'audio' : 'video',

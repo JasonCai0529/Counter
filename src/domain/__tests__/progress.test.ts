@@ -52,14 +52,20 @@ describe('validation', () => {
   });
   it('validates whole drafts', () => {
     expect(
-      validateDraft({ title: 'Read', mode: 'amount', target: null, unit: ' pages ', period: 'lifetime' }),
+      validateDraft({
+        title: 'Read',
+        mode: 'amount',
+        target: null,
+        unit: ' pages ',
+        period: 'lifetime',
+      }),
     ).toEqual({
       ok: true,
       value: { title: 'Read', mode: 'amount', target: null, unit: 'pages', period: 'lifetime' },
     });
-    expect(validateDraft({ title: 'x', mode: 'swipe', target: null, unit: '', period: 'daily' }).ok).toBe(
-      false,
-    );
+    expect(
+      validateDraft({ title: 'x', mode: 'swipe', target: null, unit: '', period: 'daily' }).ok,
+    ).toBe(false);
   });
   it('normalises notes: empty → null, max 160', () => {
     expect(normalizeNote('   ')).toEqual({ ok: true, value: null });
@@ -83,6 +89,7 @@ describe('validation', () => {
   it('generates UUID v4 ids', () => {
     const ids = new Set(Array.from({ length: 500 }, newId));
     expect(ids.size).toBe(500);
-    for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    for (const id of ids)
+      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 });

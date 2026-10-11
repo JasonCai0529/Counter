@@ -20,10 +20,26 @@ afterEach(async () => {
 
 describe('dashboard', () => {
   it('summarises with semantically compatible metrics only', async () => {
-    const gym = await createCounter(db, { title: 'Gym', mode: 'tap', target: 2, unit: 'sessions', period: 'daily' }, T0);
-    const study = await createCounter(db, { title: 'Study', mode: 'amount', target: null, unit: 'questions', period: 'weekly' }, T0);
-    const books = await createCounter(db, { title: 'Books', mode: 'tap', target: 100, unit: '', period: 'lifetime' }, T0);
-    const old = await createCounter(db, { title: 'Old', mode: 'tap', target: null, unit: '', period: 'daily' }, T0);
+    const gym = await createCounter(
+      db,
+      { title: 'Gym', mode: 'tap', target: 2, unit: 'sessions', period: 'daily' },
+      T0,
+    );
+    const study = await createCounter(
+      db,
+      { title: 'Study', mode: 'amount', target: null, unit: 'questions', period: 'weekly' },
+      T0,
+    );
+    const books = await createCounter(
+      db,
+      { title: 'Books', mode: 'tap', target: 100, unit: '', period: 'lifetime' },
+      T0,
+    );
+    const old = await createCounter(
+      db,
+      { title: 'Old', mode: 'tap', target: null, unit: '', period: 'daily' },
+      T0,
+    );
     await setCounterStatus(db, old.id, 'archived', T0);
     const now = T0 + 10 * DAY;
     await recordProgress(db, { counterId: gym.id, value: 1 }, now);
@@ -31,7 +47,13 @@ describe('dashboard', () => {
     await recordProgress(db, { counterId: study.id, value: 25 }, now + 2);
     await recordProgress(db, { counterId: books.id, value: 1 }, T0);
     const dash = await getDashboard(db.read, '2026-10-11');
-    expect(dash.summary).toEqual({ activeCount: 3, progressedToday: 2, entriesToday: 3, targetsReached: 1, targetedCount: 2 });
+    expect(dash.summary).toEqual({
+      activeCount: 3,
+      progressedToday: 2,
+      entriesToday: 3,
+      targetsReached: 1,
+      targetedCount: 2,
+    });
     expect(dash.pastCount).toBe(1);
     const byTitle = Object.fromEntries(dash.counters.map((c) => [c.counter.title, c]));
     expect(byTitle.Gym).toMatchObject({ currentTotal: 2, fraction: 1, targetReached: true });
@@ -50,7 +72,11 @@ describe('dashboard', () => {
 
 describe('history', () => {
   it('pages period summaries, newest first, with zero periods', async () => {
-    const c = await createCounter(db, { title: 'Q', mode: 'amount', target: 40, unit: 'questions', period: 'weekly' }, T0);
+    const c = await createCounter(
+      db,
+      { title: 'Q', mode: 'amount', target: 40, unit: 'questions', period: 'weekly' },
+      T0,
+    );
     await recordProgress(db, { counterId: c.id, value: 41 }, T0 + DAY);
     await recordProgress(db, { counterId: c.id, value: 24 }, T0 + 15 * DAY);
     const page = await getPeriodHistory(db.read, c, '2026-10-29', 0, 2);
@@ -69,9 +95,16 @@ describe('history', () => {
   });
 
   it('keyset pagination has no gaps or duplicates with equal timestamps', async () => {
-    const c = await createCounter(db, { title: 'T', mode: 'tap', target: null, unit: '', period: 'lifetime' }, T0);
+    const c = await createCounter(
+      db,
+      { title: 'T', mode: 'tap', target: null, unit: '', period: 'lifetime' },
+      T0,
+    );
     const ids = new Set<string>();
-    for (let i = 0; i < 137; i++) ids.add((await recordProgress(db, { counterId: c.id, value: 1 }, T0 + Math.floor(i / 10))).entryId);
+    for (let i = 0; i < 137; i++)
+      ids.add(
+        (await recordProgress(db, { counterId: c.id, value: 1 }, T0 + Math.floor(i / 10))).entryId,
+      );
     const seen: string[] = [];
     let cursor = null;
     do {
@@ -84,7 +117,11 @@ describe('history', () => {
   });
 
   it('limits entries to one period and reflects deletions everywhere', async () => {
-    const c = await createCounter(db, { title: 'D', mode: 'tap', target: 2, unit: '', period: 'daily' }, T0);
+    const c = await createCounter(
+      db,
+      { title: 'D', mode: 'tap', target: 2, unit: '', period: 'daily' },
+      T0,
+    );
     const a = await recordProgress(db, { counterId: c.id, value: 1 }, T0);
     await recordProgress(db, { counterId: c.id, value: 1 }, T0 + 1);
     await recordProgress(db, { counterId: c.id, value: 1 }, T0 + DAY);
@@ -94,7 +131,13 @@ describe('history', () => {
     expect(stats).toMatchObject({ lifetimeTotal: 3, entryCount: 3, activeDays: 2, targetHits: 1 });
     await deleteEntry(db, a.entryId);
     stats = await getStatistics(db.read, c, '2026-10-02');
-    expect(stats).toMatchObject({ lifetimeTotal: 2, entryCount: 2, activeDays: 2, targetHits: 0, targetHitRate: 0 });
+    expect(stats).toMatchObject({
+      lifetimeTotal: 2,
+      entryCount: 2,
+      activeDays: 2,
+      targetHits: 0,
+      targetHitRate: 0,
+    });
   });
 });
 
@@ -102,16 +145,30 @@ describe('time zones', () => {
   it('records the device offset at logging time', async () => {
     // Test runs pin TZ=America/New_York (see jest configs): October is EDT.
     const t0 = new Date(2026, 9, 1, 9).getTime();
-    const c = await createCounter(db, { title: 'Trip', mode: 'tap', target: null, unit: '', period: 'daily' }, t0);
-    const r = await recordProgress(db, { counterId: c.id, value: 1 }, new Date(2026, 9, 1, 23, 30).getTime());
+    const c = await createCounter(
+      db,
+      { title: 'Trip', mode: 'tap', target: null, unit: '', period: 'daily' },
+      t0,
+    );
+    const r = await recordProgress(
+      db,
+      { counterId: c.id, value: 1 },
+      new Date(2026, 9, 1, 23, 30).getTime(),
+    );
     expect(r.localDate).toBe('2026-10-01');
-    const row = await db.read.get<{ timezone_offset_minutes: number }>('SELECT timezone_offset_minutes FROM entries');
+    const row = await db.read.get<{ timezone_offset_minutes: number }>(
+      'SELECT timezone_offset_minutes FROM entries',
+    );
     expect(row!.timezone_offset_minutes).toBe(-240);
   });
 
   it('historical local-day grouping is stable after travel', async () => {
     const t0 = new Date(2026, 9, 1, 9).getTime();
-    const c = await createCounter(db, { title: 'Trip', mode: 'tap', target: 1, unit: '', period: 'daily' }, t0);
+    const c = await createCounter(
+      db,
+      { title: 'Trip', mode: 'tap', target: 1, unit: '', period: 'daily' },
+      t0,
+    );
     // Logged at 23:30 on Oct 1 in Tokyo (+9h) — in the current zone that same
     // instant is Oct 1 10:30, but in a zone further east it would be Oct 2.
     // Grouping must follow the stored local_date, never re-derive it.
@@ -131,12 +188,20 @@ describe('time zones', () => {
 
 describe('past counters', () => {
   it('lists completed and archived with preserved history', async () => {
-    const c = await createCounter(db, { title: 'Done', mode: 'tap', target: null, unit: '', period: 'daily' }, T0);
+    const c = await createCounter(
+      db,
+      { title: 'Done', mode: 'tap', target: null, unit: '', period: 'daily' },
+      T0,
+    );
     await recordProgress(db, { counterId: c.id, value: 1 }, T0);
     await setCounterStatus(db, c.id, 'completed', T0 + 5);
     const past = await listPastCounters(db.read);
     expect(past).toHaveLength(1);
-    expect(past[0]).toMatchObject({ lifetimeTotal: 1, entryCount: 1, lastActiveDate: '2026-10-01' });
+    expect(past[0]).toMatchObject({
+      lifetimeTotal: 1,
+      entryCount: 1,
+      lastActiveDate: '2026-10-01',
+    });
     expect(past[0]!.counter.status).toBe('completed');
   });
 });

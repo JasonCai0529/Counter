@@ -1,16 +1,42 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+  type ScrollViewProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { color, HIT, radius, SCREEN_PADDING, space, type } from '../theme';
 import { Icon } from './Icon';
 
 /** Scrollable screen body on the calm ground. */
-export function Screen({ children, edges = ['bottom'], scroll = true, contentStyle, ...rest }: { children: ReactNode; edges?: Edge[]; scroll?: boolean; contentStyle?: StyleProp<ViewStyle> } & ScrollViewProps) {
+export function Screen({
+  children,
+  edges = ['bottom'],
+  scroll = true,
+  contentStyle,
+  ...rest
+}: {
+  children: ReactNode;
+  edges?: Edge[];
+  scroll?: boolean;
+  contentStyle?: StyleProp<ViewStyle>;
+} & ScrollViewProps) {
   return (
     <SafeAreaView style={styles.screen} edges={edges}>
       {scroll ? (
-        <ScrollView contentContainerStyle={[styles.content, contentStyle]} keyboardShouldPersistTaps="handled" {...rest}>
+        <ScrollView
+          contentContainerStyle={[styles.content, contentStyle]}
+          keyboardShouldPersistTaps="handled"
+          {...rest}
+        >
           {children}
         </ScrollView>
       ) : (
@@ -20,7 +46,19 @@ export function Screen({ children, edges = ['bottom'], scroll = true, contentSty
   );
 }
 
-export function Section({ title, footer, children, style, action }: { title?: string; footer?: string; children: ReactNode; style?: StyleProp<ViewStyle>; action?: ReactNode }) {
+export function Section({
+  title,
+  footer,
+  children,
+  style,
+  action,
+}: {
+  title?: string;
+  footer?: string;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  action?: ReactNode;
+}) {
   return (
     <View style={[styles.section, style]}>
       {title || action ? (
@@ -74,20 +112,45 @@ type RowProps = {
   right?: ReactNode;
 };
 
-export function Row({ label, detail, value, onPress, tone = 'default', chevron, disabled, accessibilityHint, testID, right }: RowProps) {
-  const labelColor = tone === 'destructive' ? color.destructive : tone === 'accent' ? color.accent : color.textPrimary;
+export function Row({
+  label,
+  detail,
+  value,
+  onPress,
+  tone = 'default',
+  chevron,
+  disabled,
+  accessibilityHint,
+  testID,
+  right,
+}: RowProps) {
+  const labelColor =
+    tone === 'destructive'
+      ? color.destructive
+      : tone === 'accent'
+        ? color.accent
+        : color.textPrimary;
   const body = (
     <View style={styles.row}>
       <View style={styles.rowText}>
         <Text style={[styles.rowLabel, { color: labelColor }]}>{label}</Text>
         {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
       </View>
-      {value ? <Text style={styles.rowValue} numberOfLines={1}>{value}</Text> : null}
+      {value ? (
+        <Text style={styles.rowValue} numberOfLines={1}>
+          {value}
+        </Text>
+      ) : null}
       {right}
       {chevron ? <Icon name="chevronRight" size={18} tint={color.textMuted} /> : null}
     </View>
   );
-  if (!onPress) return <View accessible accessibilityLabel={[label, value, detail].filter(Boolean).join(', ')}>{body}</View>;
+  if (!onPress)
+    return (
+      <View accessible accessibilityLabel={[label, value, detail].filter(Boolean).join(', ')}>
+        {body}
+      </View>
+    );
   return (
     <Pressable
       testID={testID}
@@ -97,28 +160,68 @@ export function Row({ label, detail, value, onPress, tone = 'default', chevron, 
       accessibilityLabel={[label, value].filter(Boolean).join(', ')}
       accessibilityHint={accessibilityHint ?? detail}
       accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [pressed && { backgroundColor: color.pressed }, disabled && { opacity: 0.45 }]}
+      style={({ pressed }) => [
+        pressed && { backgroundColor: color.pressed },
+        disabled && { opacity: 0.45 },
+      ]}
     >
       {body}
     </Pressable>
   );
 }
 
-export function SwitchRow({ label, detail, value, onValueChange, disabled, testID }: { label: string; detail?: string; value: boolean; onValueChange: (v: boolean) => void; disabled?: boolean; testID?: string }) {
+export function SwitchRow({
+  label,
+  detail,
+  value,
+  onValueChange,
+  disabled,
+  testID,
+}: {
+  label: string;
+  detail?: string;
+  value: boolean;
+  onValueChange: (v: boolean) => void;
+  disabled?: boolean;
+  testID?: string;
+}) {
   return (
     <View style={styles.row}>
       <View style={styles.rowText}>
         <Text style={styles.rowLabel}>{label}</Text>
         {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
       </View>
-      <Switch testID={testID} value={value} onValueChange={onValueChange} disabled={disabled} trackColor={{ true: color.accent }} accessibilityLabel={label} />
+      <Switch
+        testID={testID}
+        value={value}
+        onValueChange={onValueChange}
+        disabled={disabled}
+        trackColor={{ true: color.accent }}
+        accessibilityLabel={label}
+      />
     </View>
   );
 }
 
-export function StatTile({ label, value, unit, caption, style }: { label: string; value: string; unit?: string; caption?: string; style?: StyleProp<ViewStyle> }) {
+export function StatTile({
+  label,
+  value,
+  unit,
+  caption,
+  style,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  caption?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
   return (
-    <View style={[styles.stat, style]} accessible accessibilityLabel={`${label}: ${value}${unit ? ` ${unit}` : ''}${caption ? `. ${caption}` : ''}`}>
+    <View
+      style={[styles.stat, style]}
+      accessible
+      accessibilityLabel={`${label}: ${value}${unit ? ` ${unit}` : ''}${caption ? `. ${caption}` : ''}`}
+    >
       <Text style={styles.statLabel}>{label}</Text>
       <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
         {value}
@@ -129,17 +232,35 @@ export function StatTile({ label, value, unit, caption, style }: { label: string
   );
 }
 
-export function EmptyState({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
+export function EmptyState({
+  title,
+  body,
+  action,
+}: {
+  title: string;
+  body?: string;
+  action?: ReactNode;
+}) {
   return (
     <View style={styles.empty}>
-      <Text style={styles.emptyTitle} accessibilityRole="header">{title}</Text>
+      <Text style={styles.emptyTitle} accessibilityRole="header">
+        {title}
+      </Text>
       {body ? <Text style={styles.emptyBody}>{body}</Text> : null}
       {action}
     </View>
   );
 }
 
-export function ErrorState({ title = 'This couldn’t load.', body, onRetry }: { title?: string; body?: string; onRetry?: () => void }) {
+export function ErrorState({
+  title = 'This couldn’t load.',
+  body,
+  onRetry,
+}: {
+  title?: string;
+  body?: string;
+  onRetry?: () => void;
+}) {
   return (
     <View style={styles.empty} accessibilityLiveRegion="polite">
       <Text style={styles.emptyTitle}>{title}</Text>
@@ -165,20 +286,58 @@ export function LoadingState({ label = 'Loading' }: { label?: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.background },
   fill: { flex: 1 },
-  content: { paddingHorizontal: SCREEN_PADDING, paddingTop: space.md, paddingBottom: space.x4, gap: space.xxl },
+  content: {
+    paddingHorizontal: SCREEN_PADDING,
+    paddingTop: space.md,
+    paddingBottom: space.x4,
+    gap: space.xxl,
+  },
   section: { gap: space.sm },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 },
+  sectionHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 28,
+  },
   sectionTitle: { ...type.sectionTitle },
-  sectionFooter: { ...type.caption, fontWeight: '500', lineHeight: 18, paddingHorizontal: space.xxs },
+  sectionFooter: {
+    ...type.caption,
+    fontWeight: '500',
+    lineHeight: 18,
+    paddingHorizontal: space.xxs,
+  },
   card: { backgroundColor: color.card, borderRadius: radius.card, padding: space.lg },
   group: { backgroundColor: color.card, borderRadius: radius.card - 4, overflow: 'hidden' },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: color.surface, marginLeft: space.md },
-  row: { minHeight: HIT + 8, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: color.surface,
+    marginLeft: space.md,
+  },
+  row: {
+    minHeight: HIT + 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
   rowText: { flex: 1, gap: 2 },
   rowLabel: { fontSize: 17, fontWeight: '500' },
   rowDetail: { ...type.caption, fontWeight: '500', lineHeight: 17 },
-  rowValue: { fontSize: 16, color: color.textSecondary, fontVariant: ['tabular-nums'], maxWidth: '50%' },
-  stat: { flex: 1, minWidth: '44%', backgroundColor: color.card, borderRadius: radius.control + 2, padding: space.md, gap: 4 },
+  rowValue: {
+    fontSize: 16,
+    color: color.textSecondary,
+    fontVariant: ['tabular-nums'],
+    maxWidth: '50%',
+  },
+  stat: {
+    flex: 1,
+    minWidth: '44%',
+    backgroundColor: color.card,
+    borderRadius: radius.control + 2,
+    padding: space.md,
+    gap: 4,
+  },
   statLabel: { ...type.caption, fontWeight: '600' },
   statValue: { ...type.statNumber },
   statUnit: { fontSize: 15, fontWeight: '600', color: color.textSecondary },

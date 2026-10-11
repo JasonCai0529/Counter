@@ -1,11 +1,6 @@
 import type { Counter } from '../counter/types';
 import { type CalendarDate } from '../period/calendarDate';
-import {
-  isRepeating,
-  periodBounds,
-  periodIndexFor,
-  type PeriodWindow,
-} from '../period/periods';
+import { isRepeating, periodBounds, periodIndexFor, type PeriodWindow } from '../period/periods';
 
 /** One row of SQL aggregation: everything recorded on a calendar day. */
 export type DailyAggregate = { date: CalendarDate; total: number; count: number };

@@ -8,7 +8,9 @@ import { type AppDatabase, writeTransaction } from '../database/writeQueue';
 import { COUNTER_COLUMNS, type CounterRow, toCounter } from '../mappers';
 
 export async function loadCounter(tx: SqlExecutor, id: string): Promise<Counter> {
-  const row = await tx.get<CounterRow>(`SELECT ${COUNTER_COLUMNS} FROM counters WHERE id = ?`, [id]);
+  const row = await tx.get<CounterRow>(`SELECT ${COUNTER_COLUMNS} FROM counters WHERE id = ?`, [
+    id,
+  ]);
   if (!row) throw new AppError('counter_not_found', { detail: id });
   return toCounter(row);
 }
@@ -17,7 +19,11 @@ export async function loadCounter(tx: SqlExecutor, id: string): Promise<Counter>
  * New Counters go to the top of the active order so the one just created is
  * the first thing seen on the Dashboard. Anchor = local creation date.
  */
-export function createCounter(db: AppDatabase, draft: CounterDraft, now = Date.now()): Promise<Counter> {
+export function createCounter(
+  db: AppDatabase,
+  draft: CounterDraft,
+  now = Date.now(),
+): Promise<Counter> {
   const valid = validateDraft(draft);
   if (!valid.ok) return Promise.reject(new AppError('validation', { userMessage: valid.error }));
   const d = valid.value;
@@ -54,7 +60,10 @@ export function updateCounter(
   return writeTransaction(db, async (tx) => {
     const current = await loadCounter(tx, id);
     if (current.mode !== d.mode) {
-      const n = await tx.get<{ n: number }>('SELECT COUNT(*) AS n FROM entries WHERE counter_id = ?', [id]);
+      const n = await tx.get<{ n: number }>(
+        'SELECT COUNT(*) AS n FROM entries WHERE counter_id = ?',
+        [id],
+      );
       if ((n?.n ?? 0) > 0) throw new AppError('mode_locked');
     }
     await tx.run(
@@ -99,15 +108,18 @@ export function setCounterStatus(
 }
 
 /** Persists a manual order for active Counters in one transaction. */
-export function reorderActiveCounters(db: AppDatabase, orderedIds: readonly string[], now = Date.now()) {
+export function reorderActiveCounters(
+  db: AppDatabase,
+  orderedIds: readonly string[],
+  now = Date.now(),
+) {
   return writeTransaction(db, async (tx) => {
     let i = 0;
     for (const id of orderedIds) {
-      await tx.run("UPDATE counters SET sort_order = ?, updated_at = ? WHERE id = ? AND status = 'active'", [
-        i++,
-        now,
-        id,
-      ]);
+      await tx.run(
+        "UPDATE counters SET sort_order = ?, updated_at = ? WHERE id = ? AND status = 'active'",
+        [i++, now, id],
+      );
     }
   });
 }

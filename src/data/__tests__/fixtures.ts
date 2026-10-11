@@ -27,7 +27,13 @@ export function buildV3(
   data: {
     tasks?: LegacyTask[];
     entries?: LegacyEntry[];
-    media?: { kind: string; uri: string; name: string; bytes: number; duration_ms: number | null } | null;
+    media?: {
+      kind: string;
+      uri: string;
+      name: string;
+      bytes: number;
+      duration_ms: number | null;
+    } | null;
   },
 ): void {
   const db = new Database(file);
@@ -53,27 +59,51 @@ export function buildV3(
     'INSERT INTO tasks (id, title, mode, target, unit, period, anchor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
   );
   for (const task of data.tasks ?? []) {
-    t.run(task.id, task.title, task.mode, task.target, task.unit, task.period ?? 'daily', task.anchor, task.created_at);
+    t.run(
+      task.id,
+      task.title,
+      task.mode,
+      task.target,
+      task.unit,
+      task.period ?? 'daily',
+      task.anchor,
+      task.created_at,
+    );
   }
-  const e = db.prepare('INSERT INTO entries (id, task_id, value, logged_at, local_date) VALUES (?, ?, ?, ?, ?)');
-  for (const entry of data.entries ?? []) e.run(entry.id, entry.task_id, entry.value, entry.logged_at, entry.local_date);
+  const e = db.prepare(
+    'INSERT INTO entries (id, task_id, value, logged_at, local_date) VALUES (?, ?, ?, ?, ?)',
+  );
+  for (const entry of data.entries ?? [])
+    e.run(entry.id, entry.task_id, entry.value, entry.logged_at, entry.local_date);
   if (data.media) {
     db.prepare(
       'INSERT INTO media (id, kind, uri, name, bytes, duration_ms, added_at) VALUES (1, ?, ?, ?, ?, ?, 0)',
-    ).run(data.media.kind, data.media.uri, data.media.name, data.media.bytes, data.media.duration_ms);
+    ).run(
+      data.media.kind,
+      data.media.uri,
+      data.media.name,
+      data.media.bytes,
+      data.media.duration_ms,
+    );
   }
   db.close();
 }
 
 /** A prototype v0 database: one global entries table, no tasks. */
-export function buildV0(file: string, entries: { id: string; value: number; logged_at: number; local_date: string }[]) {
+export function buildV0(
+  file: string,
+  entries: { id: string; value: number; logged_at: number; local_date: string }[],
+) {
   const db = new Database(file);
   db.exec(
     'CREATE TABLE entries (id TEXT PRIMARY KEY, value REAL NOT NULL, logged_at INTEGER NOT NULL, local_date TEXT NOT NULL);',
   );
-  const e = db.prepare('INSERT INTO entries (id, value, logged_at, local_date) VALUES (?, ?, ?, ?)');
+  const e = db.prepare(
+    'INSERT INTO entries (id, value, logged_at, local_date) VALUES (?, ?, ?, ?)',
+  );
   for (const entry of entries) e.run(entry.id, entry.value, entry.logged_at, entry.local_date);
   db.close();
 }
 
-export const ms = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min).getTime();
+export const ms = (y: number, m: number, d: number, h = 12, min = 0) =>
+  new Date(y, m - 1, d, h, min).getTime();

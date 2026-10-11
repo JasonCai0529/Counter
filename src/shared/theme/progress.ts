@@ -10,11 +10,35 @@
 export const RAMP = ['#459B61', '#089C7C', '#0B9893', '#0394A6', '#008FBB', '#2985D3', '#5A79D9'];
 
 /** Same hue path at the darkest lightness that still clears 3.5:1 on CARD. */
-export const TEXT_RAMP = ['#299453', '#0A9375', '#08928D', '#0390A2', '#098CB8', '#0686DF', '#597CEB'];
+export const TEXT_RAMP = [
+  '#299453',
+  '#0A9375',
+  '#08928D',
+  '#0390A2',
+  '#098CB8',
+  '#0686DF',
+  '#597CEB',
+];
 
 /** Add-button tones: lightness dropped in OKLCH, hue and chroma held. */
-export const FACE_RAMP = ['#227C44', '#047A61', '#057773', '#007482', '#076F92', '#0467AD', '#3F5BB8'];
-export const BASE_RAMP = ['#045D2D', '#015A47', '#025854', '#05555F', '#03516B', '#004A80', '#263D97'];
+export const FACE_RAMP = [
+  '#227C44',
+  '#047A61',
+  '#057773',
+  '#007482',
+  '#076F92',
+  '#0467AD',
+  '#3F5BB8',
+];
+export const BASE_RAMP = [
+  '#045D2D',
+  '#015A47',
+  '#025854',
+  '#05555F',
+  '#03516B',
+  '#004A80',
+  '#263D97',
+];
 
 /** Even spacing, precomputed — interpolateColor needs this inside a worklet. */
 export const RAMP_STOPS = TEXT_RAMP.map((_, i) => i / (TEXT_RAMP.length - 1));

@@ -130,7 +130,12 @@ export function computeStatistics(
   const bars: ChartBar[] = periods
     .slice(0, span)
     .reverse()
-    .map((p) => ({ key: p.key, label: barLabel(p.window), total: p.total, isCurrent: p.isCurrent }));
+    .map((p) => ({
+      key: p.key,
+      label: barLabel(p.window),
+      total: p.total,
+      isCurrent: p.isCurrent,
+    }));
 
   return {
     ...base,

@@ -7,7 +7,12 @@ import type { CounterReward } from '../../domain/reward/types';
 import type { PeriodSummary } from '../../domain/statistics/periodSummaries';
 import type { StatisticsReadModel } from '../../domain/statistics/statistics';
 
-export type RecentPeriod = { key: CalendarDate; window: PeriodWindow; total: number; isCurrent: boolean };
+export type RecentPeriod = {
+  key: CalendarDate;
+  window: PeriodWindow;
+  total: number;
+  isCurrent: boolean;
+};
 
 export type DashboardCounter = {
   counter: Counter;

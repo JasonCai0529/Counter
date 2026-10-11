@@ -29,7 +29,15 @@ describe('fresh install', () => {
 describe('V3 → V4 fixtures', () => {
   const anchor = ms(2026, 9, 1, 9);
   const tasks = [
-    { id: 'lx1-tap', title: 'Gym', mode: 'tap' as const, target: 3, unit: 'sessions', anchor, created_at: anchor },
+    {
+      id: 'lx1-tap',
+      title: 'Gym',
+      mode: 'tap' as const,
+      target: 3,
+      unit: 'sessions',
+      anchor,
+      created_at: anchor,
+    },
     {
       id: 'lx2-amt',
       title: '  Study  ',
@@ -40,18 +48,77 @@ describe('V3 → V4 fixtures', () => {
       anchor: anchor + 1000,
       created_at: anchor + 1000,
     },
-    { id: 'lx3-none', title: 'Reading', mode: 'tap' as const, target: null, unit: '', anchor: anchor + 2000, created_at: anchor + 2000 },
-    { id: 'lx4-blank', title: '   ', mode: 'tap' as const, target: 5, unit: '', period: 'monthly' as const, anchor: anchor + 3000, created_at: anchor + 3000 },
+    {
+      id: 'lx3-none',
+      title: 'Reading',
+      mode: 'tap' as const,
+      target: null,
+      unit: '',
+      anchor: anchor + 2000,
+      created_at: anchor + 2000,
+    },
+    {
+      id: 'lx4-blank',
+      title: '   ',
+      mode: 'tap' as const,
+      target: 5,
+      unit: '',
+      period: 'monthly' as const,
+      anchor: anchor + 3000,
+      created_at: anchor + 3000,
+    },
   ];
   const entries = [
-    { id: 'e1', task_id: 'lx1-tap', value: 1, logged_at: ms(2026, 9, 1, 10), local_date: '2026-09-01' },
-    { id: 'e2', task_id: 'lx1-tap', value: 1, logged_at: ms(2026, 9, 2, 10), local_date: '2026-09-02' },
-    { id: 'e3', task_id: 'lx2-amt', value: 45.5, logged_at: ms(2026, 9, 3, 10), local_date: '2026-09-03' },
-    { id: 'e4', task_id: 'lx2-amt', value: 30, logged_at: ms(2026, 9, 20, 10), local_date: '2026-09-20' },
-    { id: 'e5', task_id: 'lx3-none', value: 1, logged_at: ms(2026, 9, 4, 23, 50), local_date: '2026-09-04' },
+    {
+      id: 'e1',
+      task_id: 'lx1-tap',
+      value: 1,
+      logged_at: ms(2026, 9, 1, 10),
+      local_date: '2026-09-01',
+    },
+    {
+      id: 'e2',
+      task_id: 'lx1-tap',
+      value: 1,
+      logged_at: ms(2026, 9, 2, 10),
+      local_date: '2026-09-02',
+    },
+    {
+      id: 'e3',
+      task_id: 'lx2-amt',
+      value: 45.5,
+      logged_at: ms(2026, 9, 3, 10),
+      local_date: '2026-09-03',
+    },
+    {
+      id: 'e4',
+      task_id: 'lx2-amt',
+      value: 30,
+      logged_at: ms(2026, 9, 20, 10),
+      local_date: '2026-09-20',
+    },
+    {
+      id: 'e5',
+      task_id: 'lx3-none',
+      value: 1,
+      logged_at: ms(2026, 9, 4, 23, 50),
+      local_date: '2026-09-04',
+    },
     { id: 'e6', task_id: null, value: 1, logged_at: ms(2026, 8, 1), local_date: '2026-08-01' },
-    { id: 'e7', task_id: 'lx4-blank', value: -2, logged_at: ms(2026, 9, 5), local_date: '2026-09-05' },
-    { id: 'e8', task_id: 'lx4-blank', value: 4, logged_at: ms(2026, 9, 5), local_date: '2026-09-05' },
+    {
+      id: 'e7',
+      task_id: 'lx4-blank',
+      value: -2,
+      logged_at: ms(2026, 9, 5),
+      local_date: '2026-09-05',
+    },
+    {
+      id: 'e8',
+      task_id: 'lx4-blank',
+      value: 4,
+      logged_at: ms(2026, 9, 5),
+      local_date: '2026-09-05',
+    },
   ];
 
   it('preserves ids, totals, titles, anchors, order and parks the global reward', async () => {
@@ -70,13 +137,26 @@ describe('V3 → V4 fixtures', () => {
     const db = await openTestDb(paths);
     expect(version(db.file)).toBe(4);
 
-    const counters = await db.read.all<{ id: string; title: string; mode: string; target: number | null; period: string; anchor_date: string; status: string; sort_order: number }>(
+    const counters = await db.read.all<{
+      id: string;
+      title: string;
+      mode: string;
+      target: number | null;
+      period: string;
+      anchor_date: string;
+      status: string;
+      sort_order: number;
+    }>(
       'SELECT id, title, mode, target, period, anchor_date, status, sort_order FROM counters ORDER BY sort_order',
     );
     // Prototype showed newest first; that order is kept.
     expect(counters.map((c) => c.id)).toEqual(['lx4-blank', 'lx3-none', 'lx2-amt', 'lx1-tap']);
     expect(counters.find((c) => c.id === 'lx4-blank')!.title).toBe(LEGACY_UNTITLED);
-    expect(counters.find((c) => c.id === 'lx2-amt')!).toMatchObject({ title: 'Study', period: 'weekly', target: 120 });
+    expect(counters.find((c) => c.id === 'lx2-amt')!).toMatchObject({
+      title: 'Study',
+      period: 'weekly',
+      target: 120,
+    });
     expect(counters.find((c) => c.id === 'lx3-none')!.target).toBeNull();
     expect(counters.every((c) => c.status === 'active')).toBe(true);
     expect(counters.every((c) => c.anchor_date === localDateOf(anchor))).toBe(true);
@@ -90,9 +170,12 @@ describe('V3 → V4 fixtures', () => {
       { counter_id: 'lx3-none', t: 1, n: 1 },
       { counter_id: 'lx4-blank', t: 4, n: 1 },
     ]);
-    const e5 = await db.read.get<{ local_date: string; created_at: number; logged_at: number; note: null }>(
-      "SELECT local_date, created_at, logged_at, note FROM entries WHERE id = 'e5'",
-    );
+    const e5 = await db.read.get<{
+      local_date: string;
+      created_at: number;
+      logged_at: number;
+      note: null;
+    }>("SELECT local_date, created_at, logged_at, note FROM entries WHERE id = 'e5'");
     expect(e5).toMatchObject({ local_date: '2026-09-04', note: null });
     expect(e5!.created_at).toBe(e5!.logged_at);
     // Orphan (NULL task) and non-positive rows are not carried over.
@@ -100,7 +183,11 @@ describe('V3 → V4 fixtures', () => {
 
     const legacy = await db.read.all<{ kind: string }>('SELECT kind FROM legacy_global_reward');
     expect(legacy).toEqual([{ kind: 'video' }]);
-    expect(await db.read.get("SELECT name FROM sqlite_master WHERE name IN ('tasks','media','legacy_entries','legacy_tasks')")).toBeNull();
+    expect(
+      await db.read.get(
+        "SELECT name FROM sqlite_master WHERE name IN ('tasks','media','legacy_entries','legacy_tasks')",
+      ),
+    ).toBeNull();
 
     const dash = await getDashboard(db.read, '2026-09-04');
     expect(dash.counters.find((c) => c.counter.id === 'lx3-none')!.fraction).toBeNull();
@@ -112,7 +199,9 @@ describe('V3 → V4 fixtures', () => {
     buildV3(paths.file, {});
     const db = await openTestDb(paths);
     expect(version(db.file)).toBe(4);
-    expect(await db.read.get<{ n: number }>('SELECT COUNT(*) AS n FROM counters')).toEqual({ n: 0 });
+    expect(await db.read.get<{ n: number }>('SELECT COUNT(*) AS n FROM counters')).toEqual({
+      n: 0,
+    });
     await db.dispose();
   });
 
@@ -120,11 +209,21 @@ describe('V3 → V4 fixtures', () => {
     const paths = tempDbFile();
     const many = Array.from({ length: 3000 }, (_, i) => {
       const t = ms(2025, 1, 1, 8) + i * 3 * 3_600_000;
-      return { id: `m${String(i).padStart(5, '0')}`, task_id: 'lx1-tap', value: 1, logged_at: t, local_date: localDateOf(t) };
+      return {
+        id: `m${String(i).padStart(5, '0')}`,
+        task_id: 'lx1-tap',
+        value: 1,
+        logged_at: t,
+        local_date: localDateOf(t),
+      };
     });
     buildV3(paths.file, { tasks: [tasks[0]!], entries: many });
     const db = await openTestDb(paths);
-    expect(await db.read.get<{ n: number; t: number }>('SELECT COUNT(*) AS n, SUM(value) AS t FROM entries')).toEqual({ n: 3000, t: 3000 });
+    expect(
+      await db.read.get<{ n: number; t: number }>(
+        'SELECT COUNT(*) AS n, SUM(value) AS t FROM entries',
+      ),
+    ).toEqual({ n: 3000, t: 3000 });
     await db.dispose();
   });
 
@@ -135,10 +234,12 @@ describe('V3 → V4 fixtures', () => {
     // an entries id collision inside the legacy table is impossible, so force
     // a NOT NULL failure via a task with a NULL mode column instead.
     const raw = new Database(paths.file);
-    raw.exec("CREATE TABLE counters (id TEXT PRIMARY KEY);"); // name clash → CREATE TABLE IF NOT EXISTS keeps wrong shape
+    raw.exec('CREATE TABLE counters (id TEXT PRIMARY KEY);'); // name clash → CREATE TABLE IF NOT EXISTS keeps wrong shape
     raw.close();
     const conn = nodeConnection(paths.file);
-    await expect(migrateDatabase(conn, logger)).rejects.toMatchObject({ code: 'db_migration_failed' });
+    await expect(migrateDatabase(conn, logger)).rejects.toMatchObject({
+      code: 'db_migration_failed',
+    });
     await conn.close();
     expect(version(paths.file)).toBe(3);
     const check = new Database(paths.file);
@@ -153,8 +254,12 @@ describe('V3 → V4 fixtures', () => {
     const db = await openTestDb(paths);
     const again = await db.reopen();
     const third = await again.reopen();
-    expect(await third.read.get<{ n: number }>('SELECT COUNT(*) AS n FROM entries')).toEqual({ n: 6 });
-    expect(await third.read.get<{ n: number }>('SELECT COUNT(*) AS n FROM counters')).toEqual({ n: 4 });
+    expect(await third.read.get<{ n: number }>('SELECT COUNT(*) AS n FROM entries')).toEqual({
+      n: 6,
+    });
+    expect(await third.read.get<{ n: number }>('SELECT COUNT(*) AS n FROM counters')).toEqual({
+      n: 4,
+    });
     await third.dispose();
   });
 
@@ -173,7 +278,9 @@ describe('V3 → V4 fixtures', () => {
 describe('legacy v0 database', () => {
   it('walks v0 → v4; pre-v1 global entries are unreachable and dropped', async () => {
     const paths = tempDbFile();
-    buildV0(paths.file, [{ id: 'old', value: 3, logged_at: ms(2026, 1, 1), local_date: '2026-01-01' }]);
+    buildV0(paths.file, [
+      { id: 'old', value: 3, logged_at: ms(2026, 1, 1), local_date: '2026-01-01' },
+    ]);
     const db = await openTestDb(paths);
     expect(version(db.file)).toBe(4);
     expect(await db.read.get<{ n: number }>('SELECT COUNT(*) AS n FROM entries')).toEqual({ n: 0 });

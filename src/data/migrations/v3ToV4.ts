@@ -1,4 +1,8 @@
-import { isCalendarDate, localDateOf, timezoneOffsetMinutesAt } from '../../domain/period/calendarDate';
+import {
+  isCalendarDate,
+  localDateOf,
+  timezoneOffsetMinutesAt,
+} from '../../domain/period/calendarDate';
 import type { Logger } from '../../platform/logging/logger';
 import { SCHEMA_V4 } from '../database/schema';
 import type { SqlExecutor } from '../database/types';
@@ -51,7 +55,11 @@ const BATCH = 500;
  *   per-Counter folders happens after commit, best-effort, so a media failure
  *   can never roll back progress.
  */
-export async function migrateV3ToV4(db: SqlExecutor, now: number, log: Logger): Promise<V3ToV4Report> {
+export async function migrateV3ToV4(
+  db: SqlExecutor,
+  now: number,
+  log: Logger,
+): Promise<V3ToV4Report> {
   const tasks = await db.all<LegacyTask>(
     'SELECT id, title, mode, target, unit, period, anchor, created_at FROM tasks ORDER BY created_at DESC, id ASC',
   );
@@ -66,8 +74,10 @@ export async function migrateV3ToV4(db: SqlExecutor, now: number, log: Logger): 
   );
   const droppedOrphans = orphanRow?.n ?? 0;
   const droppedInvalid = invalidRow?.n ?? 0;
-  if (droppedOrphans > 0) log.warn('migration.v4.orphan_entries_dropped', { count: droppedOrphans });
-  if (droppedInvalid > 0) log.warn('migration.v4.nonpositive_entries_dropped', { count: droppedInvalid });
+  if (droppedOrphans > 0)
+    log.warn('migration.v4.orphan_entries_dropped', { count: droppedOrphans });
+  if (droppedInvalid > 0)
+    log.warn('migration.v4.nonpositive_entries_dropped', { count: droppedInvalid });
 
   const hasMedia = await tableExists(db, 'media');
 
@@ -117,7 +127,15 @@ export async function migrateV3ToV4(db: SqlExecutor, now: number, log: Logger): 
       await db.run(
         `INSERT INTO entries (id, counter_id, value, note, logged_at, local_date, timezone_offset_minutes, created_at)
          VALUES (?, ?, ?, NULL, ?, ?, ?, ?)`,
-        [e.id, e.task_id, e.value, e.logged_at, localDate, timezoneOffsetMinutesAt(e.logged_at), e.logged_at],
+        [
+          e.id,
+          e.task_id,
+          e.value,
+          e.logged_at,
+          localDate,
+          timezoneOffsetMinutesAt(e.logged_at),
+          e.logged_at,
+        ],
       );
     }
     lastId = rows[rows.length - 1]!.id;
@@ -144,7 +162,8 @@ export async function migrateV3ToV4(db: SqlExecutor, now: number, log: Logger): 
     'SELECT COUNT(*) AS n, SUM(value) AS total FROM entries',
   );
   if ((counters?.n ?? -1) !== tasks.length) throw new Error('migration v4: counter count mismatch');
-  if ((migrated?.n ?? -1) !== (expected?.n ?? 0)) throw new Error('migration v4: entry count mismatch');
+  if ((migrated?.n ?? -1) !== (expected?.n ?? 0))
+    throw new Error('migration v4: entry count mismatch');
   if (Math.abs((migrated?.total ?? 0) - (expected?.total ?? 0)) > 1e-6) {
     throw new Error('migration v4: entry total mismatch');
   }

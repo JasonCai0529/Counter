@@ -18,7 +18,10 @@ describe('reminder planner', () => {
   it('schedules nothing for disabled or inactive counters', () => {
     expect(
       planReminders(
-        [candidate({ counterId: 'a', enabled: false }), candidate({ counterId: 'b', active: false })],
+        [
+          candidate({ counterId: 'a', enabled: false }),
+          candidate({ counterId: 'b', active: false }),
+        ],
         at(9),
       ),
     ).toEqual([]);
@@ -33,7 +36,10 @@ describe('reminder planner', () => {
   });
 
   it('skips today when progress already exists today', () => {
-    const plan = planReminders([candidate({ counterId: 'a', lastProgressDate: '2026-10-11' })], at(9));
+    const plan = planReminders(
+      [candidate({ counterId: 'a', lastProgressDate: '2026-10-11' })],
+      at(9),
+    );
     expect(plan[0]!.date).toBe('2026-10-12');
     expect(plan).toHaveLength(6);
   });
@@ -69,7 +75,8 @@ describe('reminder planner', () => {
   it('uses neutral, non-punitive copy', () => {
     const plan = planReminders([candidate({ counterId: 'a', title: 'Gym' })], at(9));
     const text = `${plan[0]!.title} ${plan[0]!.body}`.toLowerCase();
-    for (const word of ['streak', 'miss', 'lose', 'fail', 'broke']) expect(text).not.toContain(word);
+    for (const word of ['streak', 'miss', 'lose', 'fail', 'broke'])
+      expect(text).not.toContain(word);
   });
 
   it('formats times', () => {

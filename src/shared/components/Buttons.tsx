@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { color, HIT, radius, space, type } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -14,7 +22,15 @@ type ButtonProps = {
   testID?: string;
 };
 
-export function PrimaryButton({ label, onPress, disabled, busy, accessibilityHint, style, testID }: ButtonProps) {
+export function PrimaryButton({
+  label,
+  onPress,
+  disabled,
+  busy,
+  accessibilityHint,
+  style,
+  testID,
+}: ButtonProps) {
   const off = disabled || busy;
   return (
     <Pressable
@@ -25,37 +41,83 @@ export function PrimaryButton({ label, onPress, disabled, busy, accessibilityHin
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!off, busy: !!busy }}
-      style={({ pressed }) => [styles.primary, off && styles.disabled, pressed && styles.primaryPressed, style]}
-    >
-      {busy ? <ActivityIndicator color={color.onAccent} /> : <Text style={styles.primaryText}>{label}</Text>}
-    </Pressable>
-  );
-}
-
-export function SecondaryButton({ label, onPress, disabled, busy, accessibilityHint, style, testID, tone = 'default' }: ButtonProps & { tone?: 'default' | 'destructive' }) {
-  const off = disabled || busy;
-  return (
-    <Pressable
-      testID={testID}
-      onPress={onPress}
-      disabled={off}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: !!off, busy: !!busy }}
-      style={({ pressed }) => [styles.secondary, off && styles.disabled, pressed && styles.secondaryPressed, style]}
+      style={({ pressed }) => [
+        styles.primary,
+        off && styles.disabled,
+        pressed && styles.primaryPressed,
+        style,
+      ]}
     >
       {busy ? (
-        <ActivityIndicator color={color.accent} />
+        <ActivityIndicator color={color.onAccent} />
       ) : (
-        <Text style={[styles.secondaryText, tone === 'destructive' && { color: color.destructive }]}>{label}</Text>
+        <Text style={styles.primaryText}>{label}</Text>
       )}
     </Pressable>
   );
 }
 
-export function TextButton({ label, onPress, disabled, tone = 'accent', accessibilityLabel, testID }: { label: string; onPress: () => void; disabled?: boolean; tone?: 'accent' | 'subtle' | 'destructive'; accessibilityLabel?: string; testID?: string }) {
-  const tint = tone === 'accent' ? color.accent : tone === 'destructive' ? color.destructive : color.textSecondary;
+export function SecondaryButton({
+  label,
+  onPress,
+  disabled,
+  busy,
+  accessibilityHint,
+  style,
+  testID,
+  tone = 'default',
+}: ButtonProps & { tone?: 'default' | 'destructive' }) {
+  const off = disabled || busy;
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      disabled={off}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: !!off, busy: !!busy }}
+      style={({ pressed }) => [
+        styles.secondary,
+        off && styles.disabled,
+        pressed && styles.secondaryPressed,
+        style,
+      ]}
+    >
+      {busy ? (
+        <ActivityIndicator color={color.accent} />
+      ) : (
+        <Text
+          style={[styles.secondaryText, tone === 'destructive' && { color: color.destructive }]}
+        >
+          {label}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+export function TextButton({
+  label,
+  onPress,
+  disabled,
+  tone = 'accent',
+  accessibilityLabel,
+  testID,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  tone?: 'accent' | 'subtle' | 'destructive';
+  accessibilityLabel?: string;
+  testID?: string;
+}) {
+  const tint =
+    tone === 'accent'
+      ? color.accent
+      : tone === 'destructive'
+        ? color.destructive
+        : color.textSecondary;
   return (
     <Pressable
       testID={testID}
@@ -65,14 +127,34 @@ export function TextButton({ label, onPress, disabled, tone = 'accent', accessib
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [styles.text, pressed && { opacity: 0.55 }, disabled && styles.disabled]}
+      style={({ pressed }) => [
+        styles.text,
+        pressed && { opacity: 0.55 },
+        disabled && styles.disabled,
+      ]}
     >
       <Text style={[styles.textLabel, { color: tint }]}>{label}</Text>
     </Pressable>
   );
 }
 
-export function IconButton({ icon, onPress, accessibilityLabel, tint, disabled, testID, children }: { icon: IconName; onPress: () => void; accessibilityLabel: string; tint?: string; disabled?: boolean; testID?: string; children?: ReactNode }) {
+export function IconButton({
+  icon,
+  onPress,
+  accessibilityLabel,
+  tint,
+  disabled,
+  testID,
+  children,
+}: {
+  icon: IconName;
+  onPress: () => void;
+  accessibilityLabel: string;
+  tint?: string;
+  disabled?: boolean;
+  testID?: string;
+  children?: ReactNode;
+}) {
   return (
     <Pressable
       testID={testID}
@@ -81,7 +163,11 @@ export function IconButton({ icon, onPress, accessibilityLabel, tint, disabled, 
       hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [styles.icon, pressed && { backgroundColor: color.pressed }, disabled && styles.disabled]}
+      style={({ pressed }) => [
+        styles.icon,
+        pressed && { backgroundColor: color.pressed },
+        disabled && styles.disabled,
+      ]}
     >
       <View>
         <Icon name={icon} tint={tint} />
@@ -115,5 +201,11 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   text: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.xxs },
   textLabel: { fontSize: 17, fontWeight: '600' },
-  icon: { width: HIT, height: HIT, borderRadius: HIT / 2, alignItems: 'center', justifyContent: 'center' },
+  icon: {
+    width: HIT,
+    height: HIT,
+    borderRadius: HIT / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

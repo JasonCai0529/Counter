@@ -17,10 +17,32 @@ export type IconName =
   | 'bell';
 
 /** A small, consistent stroke icon set. Decorative: callers own the a11y label. */
-export function Icon({ name, size = 24, tint = color.accent, strokeWidth = 2.2 }: { name: IconName; size?: number; tint?: string; strokeWidth?: number }) {
-  const common = { stroke: tint, strokeWidth, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
+export function Icon({
+  name,
+  size = 24,
+  tint = color.accent,
+  strokeWidth = 2.2,
+}: {
+  name: IconName;
+  size?: number;
+  tint?: string;
+  strokeWidth?: number;
+}) {
+  const common = {
+    stroke: tint,
+    strokeWidth,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    fill: 'none',
+  };
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden importantForAccessibility="no">
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    >
       {name === 'chevronLeft' && <Path d="M15 4 L7 12 L15 20" {...common} strokeWidth={2.5} />}
       {name === 'chevronRight' && <Path d="M9 5 L16 12 L9 19" {...common} />}
       {name === 'plus' && <Path d="M12 5 V19 M5 12 H19" {...common} strokeWidth={2.5} />}
@@ -50,9 +72,14 @@ export function Icon({ name, size = 24, tint = color.accent, strokeWidth = 2.2 }
           <Path d="M4 6 H20 M4 12 H20 M4 18 H14" {...common} />
         </>
       )}
-      {name === 'chart' && <Path d="M5 19 V12 M10 19 V6 M15 19 V10 M20 19 V4" {...common} strokeWidth={2.6} />}
+      {name === 'chart' && (
+        <Path d="M5 19 V12 M10 19 V6 M15 19 V10 M20 19 V4" {...common} strokeWidth={2.6} />
+      )}
       {name === 'bell' && (
-        <Path d="M6 16 V11 A6 6 0 0 1 18 11 V16 L19.5 18 H4.5 Z M10 20.5 A2 2 0 0 0 14 20.5" {...common} />
+        <Path
+          d="M6 16 V11 A6 6 0 0 1 18 11 V16 L19.5 18 H4.5 Z M10 20.5 A2 2 0 0 0 14 20.5"
+          {...common}
+        />
       )}
     </Svg>
   );

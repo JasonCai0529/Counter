@@ -10,3 +10,5 @@
 - Phase 1 config + Phase 2 domain layer done: 74 domain unit tests pass; tsc clean.
 - Data layer: schema/migrations/repos/queries; 32 integration tests + 74 unit tests pass.
 - Theme/UI kit/platform (haptics, sounds port, rewards, notifications, prefs)/services+query hooks committed.
+- Interaction core ported; Dashboard (instrument tiles) built. Fixed stale-total effect dependency bug before first run.
+- All screens built (settings, history, period detail, statistics+chart, reward, reminder, past, app settings, data&backup, privacy, onboarding, wizard). Backup/restore service + restore SQL validation (5 int tests). App builds & launches on simulator. Lint+typecheck clean.

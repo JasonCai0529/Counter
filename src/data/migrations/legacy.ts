@@ -30,7 +30,9 @@ export async function legacyV0toV1(db: SqlExecutor): Promise<void> {
   if (!cols.some((c) => c.name === 'task_id')) {
     await db.exec('ALTER TABLE entries ADD COLUMN task_id TEXT');
   }
-  await db.exec('CREATE INDEX IF NOT EXISTS idx_entries_task ON entries(task_id); PRAGMA user_version = 1;');
+  await db.exec(
+    'CREATE INDEX IF NOT EXISTS idx_entries_task ON entries(task_id); PRAGMA user_version = 1;',
+  );
 }
 
 /** v1 → v2: single global reward clip. */

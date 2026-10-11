@@ -1,0 +1,177 @@
+import { router, Stack } from 'expo-router';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import type { CounterReadModel } from '../../data/queries/readModels';
+import { PERIOD_LABEL, windowRange } from '../../domain/period/format';
+import type { PeriodSummary } from '../../domain/statistics/periodSummaries';
+import { usePeriodHistory } from '../../services/queries';
+import { ErrorState, LoadingState } from '../../shared/components';
+import { userMessageOf } from '../../shared/errors/AppError';
+import { formatValue } from '../../shared/formatting/numbers';
+import {
+  color,
+  radius,
+  rampAt,
+  SCREEN_PADDING,
+  space,
+  TARGETLESS_FILL,
+  type,
+} from '../../shared/theme';
+import { EntriesList } from './EntriesList';
+
+function Intro({ text }: { text: string }) {
+  return <Text style={styles.intro}>{text}</Text>;
+}
+
+/** History answers "what actually happened?" (docs/03). */
+export function HistoryScreen({ detail }: { detail: CounterReadModel }) {
+  const { counter } = detail;
+  if (counter.period === 'lifetime') {
+    return (
+      <>
+        <Stack.Screen options={{ title: 'History' }} />
+        <EntriesList
+          counter={counter}
+          window={null}
+          emptyTitle="Nothing recorded yet."
+          header={
+            <Intro
+              text={`Every entry for ${counter.title}, newest first. Tap an entry to delete it.`}
+            />
+          }
+        />
+      </>
+    );
+  }
+  return <PeriodHistory detail={detail} />;
+}
+
+function PeriodHistory({ detail }: { detail: CounterReadModel }) {
+  const { counter } = detail;
+  const q = usePeriodHistory(counter);
+  const rows = q.data?.pages.flatMap((p) => p.periods) ?? [];
+  const best = Math.max(1, ...rows.map((r) => r.total));
+  const denom = counter.target ?? best;
+
+  if (q.isPending) return <LoadingState label="Loading history" />;
+  if (q.isError)
+    return (
+      <View style={styles.pad}>
+        <ErrorState body={userMessageOf(q.error)} onRetry={() => q.refetch()} />
+      </View>
+    );
+
+  return (
+    <FlatList
+      data={rows}
+      keyExtractor={(r) => r.key}
+      contentContainerStyle={styles.content}
+      ListHeaderComponent={
+        <Intro
+          text={`${PERIOD_LABEL[counter.period]} periods for ${counter.title}. Tap one to see its entries.`}
+        />
+      }
+      onEndReachedThreshold={0.5}
+      onEndReached={() => {
+        if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
+      }}
+      ListFooterComponent={
+        q.isFetchingNextPage ? (
+          <ActivityIndicator style={styles.more} color={color.textSecondary} />
+        ) : null
+      }
+      renderItem={({ item }) => (
+        <PeriodRow
+          row={item}
+          target={counter.target}
+          unit={counter.unit}
+          denom={denom}
+          onPress={() => router.push(`/counter/${counter.id}/period/${item.key}`)}
+        />
+      )}
+    />
+  );
+}
+
+function PeriodRow({
+  row,
+  target,
+  unit,
+  denom,
+  onPress,
+}: {
+  row: PeriodSummary;
+  target: number | null;
+  unit: string;
+  denom: number;
+  onPress: () => void;
+}) {
+  const fill = Math.min(1, row.total / denom);
+  const amount =
+    target != null ? `${formatValue(row.total)} / ${formatValue(target)}` : formatValue(row.total);
+  const range = windowRange(row.window);
+  const status = row.isCurrent ? 'In progress' : row.hit ? 'Target reached' : null;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${range}${row.isCurrent ? ', current period' : ''}: ${amount}${unit ? ` ${unit}` : ''}${row.hit ? ', target reached' : ''}`}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: color.field }]}
+    >
+      <View style={styles.rowTop}>
+        <Text style={styles.when}>{range}</Text>
+        <Text style={[styles.amount, row.total === 0 && styles.zero]}>
+          {amount}
+          {unit ? <Text style={styles.unit}> {unit}</Text> : null}
+        </Text>
+      </View>
+      <View style={styles.track}>
+        {fill > 0 ? (
+          <View
+            style={[
+              styles.fill,
+              {
+                width: `${Math.max(fill * 100, 3)}%`,
+                backgroundColor: target != null ? rampAt(fill) : TARGETLESS_FILL,
+              },
+            ]}
+          />
+        ) : null}
+      </View>
+      {status ? <Text style={[styles.status, row.hit && styles.statusHit]}>{status}</Text> : null}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: SCREEN_PADDING, paddingBottom: space.x4, gap: space.xs },
+  pad: { paddingHorizontal: SCREEN_PADDING },
+  intro: {
+    ...type.secondary,
+    fontSize: 15,
+    paddingHorizontal: SCREEN_PADDING + 4,
+    paddingTop: space.sm,
+    paddingBottom: space.sm,
+  },
+  row: {
+    backgroundColor: color.card,
+    borderRadius: radius.control + 4,
+    padding: space.md,
+    gap: space.xs,
+  },
+  rowTop: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
+  when: { flex: 1, fontSize: 16, fontWeight: '600', color: color.textPrimary },
+  amount: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: color.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  zero: { color: color.textSecondary, fontWeight: '600' },
+  unit: { color: color.textSecondary, fontWeight: '600', fontSize: 14 },
+  track: { height: 6, borderRadius: 3, backgroundColor: color.surface, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 3 },
+  status: { ...type.caption, fontWeight: '600' },
+  statusHit: { color: '#3E5FAF' },
+  more: { paddingVertical: space.lg },
+});

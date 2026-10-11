@@ -49,7 +49,15 @@ export const TextField = forwardRef<TextInput, FieldProps>(function TextField(
 });
 
 export const NumericField = forwardRef<TextInput, FieldProps>(function NumericField(props, ref) {
-  return <TextField ref={ref} keyboardType="decimal-pad" inputMode="decimal" {...props} style={[styles.numeric, props.style]} />;
+  return (
+    <TextField
+      ref={ref}
+      keyboardType="decimal-pad"
+      inputMode="decimal"
+      {...props}
+      style={[styles.numeric, props.style]}
+    />
+  );
 });
 
 const styles = StyleSheet.create({

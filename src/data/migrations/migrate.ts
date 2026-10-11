@@ -75,7 +75,8 @@ export async function migrateDatabase(
     for (const table of V4_TABLES) {
       if (!(await tableExists(db, table))) throw new Error(`schema check: missing ${table}`);
     }
-    if ((await userVersion(db)) !== SCHEMA_VERSION) throw new Error('schema check: version not advanced');
+    if ((await userVersion(db)) !== SCHEMA_VERSION)
+      throw new Error('schema check: version not advanced');
     return { from, to: version, created: false, v4 };
   } catch (error) {
     log.error('db.migration_failed', { from }, error);

@@ -10,7 +10,13 @@
  */
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 export type LogContext = Record<string, string | number | boolean | null | undefined>;
-export type LogEvent = { at: number; level: LogLevel; event: string; context?: LogContext; error?: string };
+export type LogEvent = {
+  at: number;
+  level: LogLevel;
+  event: string;
+  context?: LogContext;
+  error?: string;
+};
 
 const BUFFER_SIZE = 200;
 const buffer: LogEvent[] = [];
@@ -30,13 +36,22 @@ function describe(error: unknown): string | undefined {
   if (error == null) return undefined;
   if (error instanceof Error) {
     const code = (error as { code?: unknown }).code;
-    return `${error.name}${typeof code === 'string' ? `(${code})` : ''}: ${error.message}`.slice(0, 300);
+    return `${error.name}${typeof code === 'string' ? `(${code})` : ''}: ${error.message}`.slice(
+      0,
+      300,
+    );
   }
   return String(error).slice(0, 300);
 }
 
 function write(level: LogLevel, event: string, context?: LogContext, error?: unknown) {
-  const entry: LogEvent = { at: Date.now(), level, event, context: sanitize(context), error: describe(error) };
+  const entry: LogEvent = {
+    at: Date.now(),
+    level,
+    event,
+    context: sanitize(context),
+    error: describe(error),
+  };
   buffer.push(entry);
   if (buffer.length > BUFFER_SIZE) buffer.shift();
   if (isDev && process.env.JEST_WORKER_ID == null) {
@@ -50,8 +65,10 @@ function write(level: LogLevel, event: string, context?: LogContext, error?: unk
 export const logger = {
   debug: (event: string, context?: LogContext) => write('debug', event, context),
   info: (event: string, context?: LogContext) => write('info', event, context),
-  warn: (event: string, context?: LogContext, error?: unknown) => write('warn', event, context, error),
-  error: (event: string, context?: LogContext, error?: unknown) => write('error', event, context, error),
+  warn: (event: string, context?: LogContext, error?: unknown) =>
+    write('warn', event, context, error),
+  error: (event: string, context?: LogContext, error?: unknown) =>
+    write('error', event, context, error),
   recent: (): readonly LogEvent[] => buffer.slice(),
 };
 

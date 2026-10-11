@@ -41,3 +41,7 @@ Brief pins palette + iOS system font + light mode (docs/04). Freedom spent on la
   ```
 - Principles: calm tonal surfaces, no drop shadows, separators are SURFACE hairlines; motion only answers actions (MICRO/CEREMONY untouched). Avoid prototype's "A · B" middle-dot joins and letter-spaced caps (keypad label).
 - Review vs generic defaults: not cream/serif, not dark+acid, not broadsheet; avoided SaaS identical-card kit by giving summary (sentence), cards (instrument tiles), activity (grouped list) different forms; no eyebrow labels; no "→" on buttons; step indicator only in wizard (a real sequence) and onboarding pager.
+
+## Dataviz check (Statistics chart)
+- validate_palette on RAMP vs CARD #F3F7F2: lightness/chroma/contrast PASS (all ≥3:1); CVD + normal-vision adjacent separation FAIL — expected: RAMP is a continuous magnitude scale, not a categorical palette.
+- Consequence: ramp color is never the sole carrier of meaning. Bar height = value; target attainment = dashed target line + text ("Reached"/hit counts); single series → no legend; direct labels only on current + best bars; press a bar for its value; History list is the table view.
