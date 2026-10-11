@@ -1,0 +1,21 @@
+# docs/07 rapid-tap standard (simulator form): 15 fast taps → 15 persisted, survives restart.
+# Physical-device Release-build feel must still be judged by hand.
+appId: com.jason.counter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- runFlow:
+    file: subflows/create_tap.yaml
+    env: { TITLE: 'Push-ups', TARGET: '20', UNIT: 'sets' }
+- tapOn:
+    id: 'add-button'
+    repeat: 15
+    delay: 40
+- extendedWaitUntil:
+    visible: '15 of 20 sets today'
+    timeout: 8000
+- takeScreenshot: e2e/09-after-rapid
+- launchApp:
+    stopApp: true
+- assertVisible: 'Push-ups, 15 of 20 sets, today'

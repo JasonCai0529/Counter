@@ -5,10 +5,10 @@ Build the production Counter V1 app at the repository root, following docs/00–
 `Counter/` is a prototype used only as reference (interaction core is ported, not built around).
 
 ## Current Phase
-Phase 9 — E2E journeys 01–08 pass on simulator; Release build + privacy inspection + docs + final report
+Phase 9 — code complete; Release build passes all simulator E2E journeys; device/TestFlight gates outstanding
 
 ## Next Step
-Reward media E2E (simctl addmedia video) → RNTL component tests → Release-configuration build check + privacy manifest inspection → eas.json → README/release-status doc → final report.
+Done for this session. Remaining work requires a physical iPhone + Apple account: device Release parity (haptics/audio/rapid taps), VoiceOver/Dynamic Type pass, notification DST/timezone/terminated-tap matrix, Save-to-Files on device, TestFlight. See IMPLEMENTATION_STATUS.md.
 
 ## Key layout decision
 - Production app lives at repo root: `app/` (Expo Router), `src/` (domain/data/features/platform/shared), `assets/`.

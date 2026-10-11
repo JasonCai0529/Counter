@@ -46,7 +46,9 @@ src/shared/             Theme tokens, UI kit, formatting, errors, hooks
 | `npm run format:check` | pass |
 | `npm test` — domain + interaction + RNTL component | 101 tests pass |
 | `npm run test:integration` — real SQLite (better-sqlite3) | 37 tests pass |
-| Maestro journeys 01–08 on iPhone 17 Pro simulator (iOS 26.5) | pass |
+| Maestro journeys 01–04, 06–09 on iPhone 17 Pro simulator (iOS 26.5), **Debug and Release** builds | pass |
+| Maestro journey 05 (backup → *Save to Files* → restore) | backup verified; simulator's Files UI never opened from the share sheet (see below) |
+| `expo prebuild --clean` + `expo run:ios --configuration Release` | builds, installs, runs |
 
 Integration coverage includes: V3→V4 fixtures (tap, amount, targetless, blank title, many periods,
 global reward, NULL-owner orphans, non-positive values), forced migration failure (version stays 3,
@@ -59,7 +61,7 @@ E2E coverage: onboarding → create → tap/undo → single crossing → restart
 history → delete; period change warning; archive/restore; complete/reopen; reminder opt-in with
 contextual permission (7 local notifications scheduled); backup archive (verified independently with
 `unzip -t` and `sqlite3`); restore after Delete All; video reward inside CEREMONY (verified by screen
-recording); multi-Counter dashboard and reorder.
+recording); multi-Counter dashboard and reorder; 15 rapid taps → exactly 15 persisted across restart.
 
 ## Release criteria status (docs/10)
 
