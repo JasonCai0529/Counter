@@ -5,11 +5,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppLifecycle } from '@/platform/lifecycle/AppLifecycle';
 import { DatabaseProvider } from '@/services/DatabaseProvider';
-import { ErrorState } from '@/shared/components';
+import { ErrorState, SafeArea } from '@/shared/components';
 import { color } from '@/shared/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -36,20 +36,20 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={styles.fill}>
-      <SafeAreaProvider>
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <QueryClientProvider client={queryClient}>
           <StatusBar style="dark" />
           <DatabaseProvider
             renderLoading={() => <View style={styles.boot} />}
             renderError={(error, retry) => (
-              <SafeAreaView style={styles.errorScreen}>
+              <SafeArea style={styles.errorScreen}>
                 <HideSplash />
                 <ErrorState
                   title="Counter couldn’t open your data"
                   body={`${error.userMessage} If this keeps happening, restart your iPhone and try again.`}
                   onRetry={retry}
                 />
-              </SafeAreaView>
+              </SafeArea>
             )}
           >
             <HideSplash />
@@ -62,6 +62,8 @@ export default function RootLayout() {
                 headerTitleStyle: { color: color.textPrimary, fontWeight: '700' },
                 headerBackButtonDisplayMode: 'minimal',
                 contentStyle: { backgroundColor: color.background },
+                // Swipe right from anywhere on a screen to go back, not only the edge.
+                fullScreenGestureEnabled: true,
               }}
             >
               <Stack.Screen name="index" options={{ headerShown: false, title: 'Counter' }} />

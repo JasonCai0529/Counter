@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useSharedValue, withSpring, withTiming, Easing } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../../shared/components/SafeArea';
 
 import { haptics } from '../../platform/haptics/haptics';
 import { preferences } from '../../platform/preferences/preferences';
@@ -64,7 +64,7 @@ export function OnboardingScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+    <SafeArea style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.skipRow}>
         {page < PAGES.length - 1 ? (
           <TextButton label="Skip" tone="subtle" onPress={() => finish(false)} />
@@ -162,7 +162,7 @@ export function OnboardingScreen() {
           />
         )}
       </View>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -170,10 +170,16 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.background },
   skipRow: { alignItems: 'flex-end', paddingHorizontal: SCREEN_PADDING },
   page: { paddingHorizontal: SCREEN_PADDING + 4, justifyContent: 'center', gap: space.md },
-  visual: { height: 260, alignItems: 'flex-start', justifyContent: 'center' },
+  visual: { height: 260, alignItems: 'center', justifyContent: 'center' },
   gaugeNumber: { fontSize: 52, fontWeight: '800', fontVariant: ['tabular-nums'], color: '#0390A2' },
   gaugeOf: { fontSize: 15, fontWeight: '700', color: color.textSecondary },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, maxWidth: 320 },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: space.xs,
+    maxWidth: 320,
+  },
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 9,

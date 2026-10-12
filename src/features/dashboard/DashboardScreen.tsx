@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../../shared/components/SafeArea';
 
 import type { DashboardReadModel } from '../../data/queries/readModels';
 import { dayHeading } from '../../domain/period/format';
@@ -97,20 +97,20 @@ export function DashboardScreen() {
 
   if (query.isPending) {
     return (
-      <SafeAreaView style={styles.screen} edges={['top']}>
+      <SafeArea style={styles.screen} edges={['top']}>
         {header}
         <LoadingState label="Loading Counters" />
-      </SafeAreaView>
+      </SafeArea>
     );
   }
   if (query.isError || !data) {
     return (
-      <SafeAreaView style={styles.screen} edges={['top']}>
+      <SafeArea style={styles.screen} edges={['top']}>
         {header}
         <View style={styles.pad}>
           <ErrorState body={userMessageOf(query.error)} onRetry={() => query.refetch()} />
         </View>
-      </SafeAreaView>
+      </SafeArea>
     );
   }
 
@@ -129,7 +129,7 @@ export function DashboardScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
+    <SafeArea style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll}>
         {header}
 
@@ -252,7 +252,7 @@ export function DashboardScreen() {
           </View>
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

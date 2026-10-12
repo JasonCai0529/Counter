@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { SafeArea } from '../../shared/components/SafeArea';
 
 import type { CounterMode, CounterPeriod } from '../../domain/counter/types';
 import { COUNTER_PERIODS } from '../../domain/counter/types';
@@ -98,143 +99,155 @@ export function CreateCounterScreen() {
     }
   };
 
+  // Swipe right (the iOS back gesture) walks back one question; on the first
+  // question it leaves the wizard. Vertical drags stay with the ScrollView.
+  const swipeBack = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetX(24)
+    .failOffsetY([-14, 14])
+    .onEnd((e) => {
+      if (e.translationX > 70 || e.velocityX > 650) back();
+    });
+
   const unitExample = mode === 'tap' ? 'sessions, workouts, applications' : 'minutes, pages, miles';
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-        <View style={styles.top}>
-          <IconButton
-            icon={step === 0 ? 'close' : 'chevronLeft'}
-            onPress={back}
-            accessibilityLabel={step === 0 ? 'Cancel' : 'Previous question'}
-          />
-          <View
-            style={styles.steps}
-            accessible
-            accessibilityLabel={`Question ${step + 1} of ${STEPS}`}
-          >
-            {Array.from({ length: STEPS }, (_, i) => (
-              <View key={i} style={[styles.stepBar, i <= step && styles.stepBarOn]} />
-            ))}
+    <SafeArea style={styles.screen} edges={['top', 'bottom']}>
+      <GestureDetector gesture={swipeBack}>
+        <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+          <View style={styles.top}>
+            <IconButton
+              icon={step === 0 ? 'close' : 'chevronLeft'}
+              onPress={back}
+              accessibilityLabel={step === 0 ? 'Cancel' : 'Previous question'}
+            />
+            <View
+              style={styles.steps}
+              accessible
+              accessibilityLabel={`Question ${step + 1} of ${STEPS}`}
+            >
+              {Array.from({ length: STEPS }, (_, i) => (
+                <View key={i} style={[styles.stepBar, i <= step && styles.stepBarOn]} />
+              ))}
+            </View>
+            <View style={styles.topSpacer} />
           </View>
-          <View style={styles.topSpacer} />
-        </View>
 
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          {step === 0 ? (
-            <>
-              <Text style={type.question} accessibilityRole="header">
-                What are you making progress on?
-              </Text>
-              <TextField
-                ref={titleRef}
-                testID="title-input"
-                value={title}
-                onChangeText={(t) => {
-                  setTitle(t);
-                  setError(null);
-                }}
-                placeholder="Gym, Reading, Job applications"
-                autoFocus
-                maxLength={TITLE_MAX}
-                returnKeyType="next"
-                onSubmitEditing={next}
-                accessibilityLabel="Counter name"
-                error={error}
-              />
-            </>
-          ) : null}
+          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+            {step === 0 ? (
+              <>
+                <Text style={type.question} accessibilityRole="header">
+                  What are you making progress on?
+                </Text>
+                <TextField
+                  ref={titleRef}
+                  testID="title-input"
+                  value={title}
+                  onChangeText={(t) => {
+                    setTitle(t);
+                    setError(null);
+                  }}
+                  placeholder="Gym, Reading, Job applications"
+                  autoFocus
+                  maxLength={TITLE_MAX}
+                  returnKeyType="next"
+                  onSubmitEditing={next}
+                  accessibilityLabel="Counter name"
+                  error={error}
+                />
+              </>
+            ) : null}
 
-          {step === 1 ? (
-            <>
-              <Text style={type.question} accessibilityRole="header">
-                How do you want to count?
-              </Text>
-              <ChoiceList
-                options={MODE_OPTIONS}
-                value={mode}
-                onChange={(m) => (haptics.selection(), setMode(m))}
-                accessibilityLabel="Counting mode"
-              />
-            </>
-          ) : null}
+            {step === 1 ? (
+              <>
+                <Text style={type.question} accessibilityRole="header">
+                  How do you want to count?
+                </Text>
+                <ChoiceList
+                  options={MODE_OPTIONS}
+                  value={mode}
+                  onChange={(m) => (haptics.selection(), setMode(m))}
+                  accessibilityLabel="Counting mode"
+                />
+              </>
+            ) : null}
 
-          {step === 2 ? (
-            <>
-              <Text style={type.question} accessibilityRole="header">
-                Do you have a target?
-              </Text>
-              <Text style={styles.hint}>
-                Optional. A target gives you a milestone to celebrate. Without one, every bit still
-                adds up.
-              </Text>
-              <NumericField
-                testID="target-input"
-                value={targetText}
-                onChangeText={(t) => {
-                  setTargetText(t);
-                  setError(null);
-                }}
-                placeholder="No target"
-                autoFocus
-                accessibilityLabel="Target"
-                error={error ?? (!target.ok ? target.error : null)}
-              />
-            </>
-          ) : null}
+            {step === 2 ? (
+              <>
+                <Text style={type.question} accessibilityRole="header">
+                  Do you have a target?
+                </Text>
+                <Text style={styles.hint}>
+                  Optional. A target gives you a milestone to celebrate. Without one, every bit
+                  still adds up.
+                </Text>
+                <NumericField
+                  testID="target-input"
+                  value={targetText}
+                  onChangeText={(t) => {
+                    setTargetText(t);
+                    setError(null);
+                  }}
+                  placeholder="No target"
+                  autoFocus
+                  accessibilityLabel="Target"
+                  error={error ?? (!target.ok ? target.error : null)}
+                />
+              </>
+            ) : null}
 
-          {step === 3 ? (
-            <>
-              <Text style={type.question} accessibilityRole="header">
-                What does the number represent?
-              </Text>
-              <Text style={styles.hint}>Optional. For example: {unitExample}.</Text>
-              <TextField
-                testID="unit-input"
-                value={unit}
-                onChangeText={setUnit}
-                placeholder="Unit"
-                autoFocus
-                maxLength={UNIT_MAX}
-                returnKeyType="next"
-                onSubmitEditing={next}
-                accessibilityLabel="Unit"
-              />
-            </>
-          ) : null}
+            {step === 3 ? (
+              <>
+                <Text style={type.question} accessibilityRole="header">
+                  What does the number represent?
+                </Text>
+                <Text style={styles.hint}>Optional. For example: {unitExample}.</Text>
+                <TextField
+                  testID="unit-input"
+                  value={unit}
+                  onChangeText={setUnit}
+                  placeholder="Unit"
+                  autoFocus
+                  maxLength={UNIT_MAX}
+                  returnKeyType="next"
+                  onSubmitEditing={next}
+                  accessibilityLabel="Unit"
+                />
+              </>
+            ) : null}
 
-          {step === 4 ? (
-            <>
-              <Text style={type.question} accessibilityRole="header">
-                How should progress be measured?
-              </Text>
-              <ChoiceList
-                options={PERIOD_OPTIONS}
-                value={period}
-                onChange={(p) => (haptics.selection(), setPeriod(p))}
-                accessibilityLabel="Period"
-              />
-              {error ? <Text style={styles.error}>{error}</Text> : null}
-            </>
-          ) : null}
-        </ScrollView>
+            {step === 4 ? (
+              <>
+                <Text style={type.question} accessibilityRole="header">
+                  How should progress be measured?
+                </Text>
+                <ChoiceList
+                  options={PERIOD_OPTIONS}
+                  value={period}
+                  onChange={(p) => (haptics.selection(), setPeriod(p))}
+                  accessibilityLabel="Period"
+                />
+                {error ? <Text style={styles.error}>{error}</Text> : null}
+              </>
+            ) : null}
+          </ScrollView>
 
-        <View style={styles.bottom}>
-          {blank ? <TextButton label="Skip" onPress={next} tone="subtle" /> : null}
-          <PrimaryButton
-            testID="wizard-next"
-            label={
-              step === STEPS - 1 ? 'Start counting' : blank ? 'Continue without one' : 'Continue'
-            }
-            onPress={next}
-            disabled={step === 0 ? !titleCheck.ok : false}
-            busy={busy}
-            style={styles.cta}
-          />
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          <View style={styles.bottom}>
+            {blank ? <TextButton label="Skip" onPress={next} tone="subtle" /> : null}
+            <PrimaryButton
+              testID="wizard-next"
+              label={
+                step === STEPS - 1 ? 'Start counting' : blank ? 'Continue without one' : 'Continue'
+              }
+              onPress={next}
+              disabled={step === 0 ? !titleCheck.ok : false}
+              busy={busy}
+              style={styles.cta}
+            />
+          </View>
+        </KeyboardAvoidingView>
+      </GestureDetector>
+    </SafeArea>
   );
 }
 

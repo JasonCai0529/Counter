@@ -4,3 +4,4 @@ export * from './confirm';
 export * from './Fields';
 export * from './Icon';
 export * from './Layout';
+export * from './SafeArea';

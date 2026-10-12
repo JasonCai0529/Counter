@@ -11,7 +11,9 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
+import type { Edge } from 'react-native-safe-area-context';
+
+import { SafeArea } from './SafeArea';
 
 import { color, HIT, radius, SCREEN_PADDING, space, type } from '../theme';
 import { Icon } from './Icon';
@@ -30,7 +32,7 @@ export function Screen({
   contentStyle?: StyleProp<ViewStyle>;
 } & ScrollViewProps) {
   return (
-    <SafeAreaView style={styles.screen} edges={edges}>
+    <SafeArea style={styles.screen} edges={edges}>
       {scroll ? (
         <ScrollView
           contentContainerStyle={[styles.content, contentStyle]}
@@ -42,7 +44,7 @@ export function Screen({
       ) : (
         <View style={[styles.content, styles.fill, contentStyle]}>{children}</View>
       )}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

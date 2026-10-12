@@ -94,6 +94,10 @@ Done for this session. Remaining work requires a physical iPhone + Apple account
 | Exported backup kept in Caches/backups until next export/launch/Delete All | iOS resolves share sheet before Files copies the file (found on simulator) |
 | Settings Save button in nav bar | body button was below the fold |
 | Undo bar floats under header | bottom placement covered History/Statistics links |
+| MICRO particles 30×80pt → 16×34–48pt (user-requested after device test) | rapid-tap lag on iPhone 15 Pro Max |
+| Post-tap bookkeeping (a11y label render, invalidation) debounced 450 ms | full-screen re-render between rapid taps |
+| SafeArea via useSafeAreaInsets + initialWindowMetrics | SafeAreaView gave 0 top inset in header-less screens on device |
+| fullScreenGestureEnabled; wizard is a push with its own swipe (back one question) | user: swipe should go back |
 
 ## Errors Encountered
 | Error | Attempt | Resolution |
