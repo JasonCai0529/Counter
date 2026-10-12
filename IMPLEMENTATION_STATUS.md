@@ -84,7 +84,7 @@ Legend: ✅ done and verified here · 🟡 implemented, needs device/manual veri
 
 - Physical-device Release validation of the protected interaction (docs/04, 07, 10) has not been performed.
 - Privacy-policy URL is unset; the full policy is shown in-app until it is published.
-- Bundle id `com.jason.counter` differs from the prototype's `com.jason.counterproto`; the legacy-DB import only runs if the final app keeps the prototype's id (or is installed over it).
+- Bundle id is `com.jason.progresscounter` (`com.jason.counter` is registered to another Apple team). The prototype (`com.jason.counterproto`) installs separately; its data is only imported if the final app uses the prototype's id.
 - Reward video EXIF/location metadata is not stripped from Counter's private copy (stays on device; not included anywhere but user-made backups).
 - Reorder uses accessible move-up/down controls rather than drag.
 - Dark mode intentionally not implemented (D-033); colors are semantic tokens.

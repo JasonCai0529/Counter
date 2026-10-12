@@ -21,3 +21,4 @@
 - RNTL component tests added (17); total unit+component 101 pass; lint + prettier clean.
 - eas.json, portrait-only orientation, in-app privacy policy (URL via expo.extra), IMPLEMENTATION_STATUS.md; npm run verify PASS (101 + 37). Native project inspected: empty entitlements, only photo purpose string.
 - Release configuration: clean prebuild + build OK; journeys 01,02,03,04,06,07,08,09 PASS on Release binary (09 = 15 rapid taps persisted). Added keepPreviousData across midnight. Session end state: code complete; device/TestFlight gates outstanding.
+- Installed signed Release build on physical iPhone 15 Pro Max (team C7986C3579, bundle com.jason.progresscounter); awaiting user to trust developer profile.
