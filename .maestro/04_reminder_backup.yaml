@@ -1,5 +1,5 @@
 # Reminder opt-in with contextual permission; Data & backup creates a backup and opens the share sheet
-appId: com.jason.counter
+appId: com.jason.progresscounter
 ---
 - launchApp:
     clearState: true

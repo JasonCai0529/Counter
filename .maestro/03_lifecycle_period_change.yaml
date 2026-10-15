@@ -1,5 +1,5 @@
 # docs/07 E2E 4, 5, 7: Archive → Past → Restore; Complete → Reopen; period change warning → history preserved
-appId: com.jason.counter
+appId: com.jason.progresscounter
 ---
 - launchApp:
     clearState: true

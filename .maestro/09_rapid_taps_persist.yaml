@@ -1,6 +1,6 @@
 # docs/07 rapid-tap standard (simulator form): 15 fast taps → 15 persisted, survives restart.
 # Physical-device Release-build feel must still be judged by hand.
-appId: com.jason.counter
+appId: com.jason.progresscounter
 ---
 - launchApp:
     clearState: true

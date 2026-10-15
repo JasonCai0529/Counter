@@ -235,7 +235,7 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
       <Section title="Reward and reminder">
         <Group>
           <Row
-            label="Reward"
+            label="Reward clip"
             detail={
               counter.target == null && reward
                 ? 'Plays only when a target is reached. Set a target to use it.'

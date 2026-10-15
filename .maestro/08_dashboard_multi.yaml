@@ -1,5 +1,5 @@
 # Dashboard with several Counters (design review + reorder mode)
-appId: com.jason.counter
+appId: com.jason.progresscounter
 ---
 - launchApp:
     clearState: true

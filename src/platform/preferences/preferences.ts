@@ -8,6 +8,7 @@ import { logger } from '../logging/logger';
  */
 const ONBOARDING_KEY = 'onboarding.completed.v1';
 const PERMISSION_EXPLAINED_KEY = 'notifications.explained.v1';
+const rewardNudgeKey = (counterId: string) => `reward.nudged.v1.${counterId}`;
 
 function readFlag(key: string): boolean {
   try {
@@ -31,4 +32,7 @@ export const preferences = {
   setCompletedOnboarding: (v = true) => writeFlag(ONBOARDING_KEY, v),
   hasSeenNotificationExplainer: () => readFlag(PERMISSION_EXPLAINED_KEY),
   setSeenNotificationExplainer: () => writeFlag(PERMISSION_EXPLAINED_KEY, true),
+  /** The post-celebration "add a reward clip" suggestion is offered once per Counter. */
+  hasSeenRewardNudge: (counterId: string) => readFlag(rewardNudgeKey(counterId)),
+  setSeenRewardNudge: (counterId: string) => writeFlag(rewardNudgeKey(counterId), true),
 };

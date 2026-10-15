@@ -1,6 +1,6 @@
 # Per-Counter video reward: choose from Photos → cross target → reel plays inside CEREMONY.
 # Precondition: a short video in the simulator's Photos (xcrun simctl addmedia).
-appId: com.jason.counter
+appId: com.jason.progresscounter
 ---
 - launchApp:
     clearState: true
@@ -20,12 +20,14 @@ appId: com.jason.counter
 - tapOn: 'Start counting'
 - tapOn: 'Run settings'
 - scrollUntilVisible:
-    element: 'Reward, None'
-- tapOn: 'Reward, None'
+    element: 'Reward clip, None'
+- tapOn: 'Reward clip, None'
 - tapOn: 'Choose a video.*'
 - extendedWaitUntil:
     visible: 'Videos'
     timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: e2e/07-photo-picker
 - tapOn:
     point: '15%,24%'
@@ -37,7 +39,7 @@ appId: com.jason.counter
     timeout: 15000
 - takeScreenshot: e2e/07-reward-saved
 - tapOn: 'Counter settings'
-- assertVisible: 'Reward, Video.*'
+- assertVisible: 'Reward clip, Video.*'
 - tapOn: 'Counter'
 - tapOn:
     id: 'add-button'

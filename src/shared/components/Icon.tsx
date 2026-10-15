@@ -14,7 +14,8 @@ export type IconName =
   | 'arrowDown'
   | 'history'
   | 'chart'
-  | 'bell';
+  | 'bell'
+  | 'gift';
 
 /** A small, consistent stroke icon set. Decorative: callers own the a11y label. */
 export function Icon({
@@ -80,6 +81,15 @@ export function Icon({
           d="M6 16 V11 A6 6 0 0 1 18 11 V16 L19.5 18 H4.5 Z M10 20.5 A2 2 0 0 0 14 20.5"
           {...common}
         />
+      )}
+      {name === 'gift' && (
+        <>
+          <Path d="M4 10 H20 V13 H4 Z M5.5 13 V20 H18.5 V13 M12 10 V20" {...common} />
+          <Path
+            d="M12 10 C10.5 6.5 6.5 5.5 6.8 8 C7 9.6 10 10 12 10 C14 10 17 9.6 17.2 8 C17.5 5.5 13.5 6.5 12 10 Z"
+            {...common}
+          />
+        </>
       )}
     </Svg>
   );

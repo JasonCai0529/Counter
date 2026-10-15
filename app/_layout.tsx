@@ -89,7 +89,7 @@ export default function RootLayout() {
                 name="counter/[counterId]/settings"
                 options={{ title: 'Counter settings' }}
               />
-              <Stack.Screen name="counter/[counterId]/reward" options={{ title: 'Reward' }} />
+              <Stack.Screen name="counter/[counterId]/reward" options={{ title: 'Reward clip' }} />
               <Stack.Screen name="counter/[counterId]/reminder" options={{ title: 'Reminder' }} />
               <Stack.Screen name="past" options={{ title: 'Past Counters' }} />
               <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />

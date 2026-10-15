@@ -1,7 +1,7 @@
 # Restore half of the backup gate. Precondition: a .counterbackup with a
 # "Pages" Counter (42 pages) exists in Files › On My iPhone (journey 05 or a
 # manual copy). Delete All → Restore → data returns; reminders reconciled.
-appId: com.jason.counter
+appId: com.jason.progresscounter
 ---
 - launchApp
 - scrollUntilVisible:

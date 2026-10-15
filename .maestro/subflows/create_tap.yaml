@@ -1,4 +1,4 @@
-appId: com.jason.counter
+appId: com.jason.progresscounter
 ---
 - tapOn:
     id: 'create-counter'

@@ -1,5 +1,5 @@
 # docs/10 backup/restore gate: data → backup → Files → Delete All → restore → data back
-appId: com.jason.counter
+appId: com.jason.progresscounter
 ---
 - launchApp:
     clearState: true

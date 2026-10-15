@@ -17,13 +17,92 @@ import {
   Card,
   confirm,
   Group,
+  Icon,
   Row,
   Screen,
   Section,
   SecondaryButton,
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
+import { formatValue } from '../../shared/formatting/numbers';
 import { color, radius, space, type } from '../../shared/theme';
+import { MiniGauge } from '../dashboard/MiniGauge';
+
+/** The sequence the reward joins, shown before anything is chosen. */
+function HowItWorks({ target }: { target: number | null }) {
+  const steps = [
+    {
+      key: 'reach',
+      visual: (
+        <MiniGauge size={46} fraction={1}>
+          <Icon name="check" size={16} />
+        </MiniGauge>
+      ),
+      label: target != null ? `You reach ${formatValue(target)}` : 'You reach your target',
+    },
+    {
+      key: 'celebrate',
+      visual: (
+        <View style={styles.burst}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <View
+              key={i}
+              style={[
+                styles.spark,
+                {
+                  backgroundColor: [
+                    '#FFC93C',
+                    '#FF6B6B',
+                    '#5CC8FF',
+                    '#8DEE99',
+                    '#D89AFF',
+                    '#2985D3',
+                  ][i],
+                  transform: [{ rotate: `${i * 60}deg` }, { translateY: -15 }],
+                },
+              ]}
+            />
+          ))}
+        </View>
+      ),
+      label: 'Counter celebrates',
+    },
+    {
+      key: 'play',
+      visual: (
+        <View style={styles.playBadge}>
+          <Icon name="gift" size={24} tint={color.onAccent} />
+        </View>
+      ),
+      label: 'Your clip plays',
+    },
+  ];
+  return (
+    <Card style={styles.how}>
+      <View
+        style={styles.steps}
+        accessible
+        accessibilityLabel={steps.map((st) => st.label).join(', then ')}
+      >
+        {steps.map((st, i) => (
+          <View key={st.key} style={styles.stepWrap}>
+            <View style={styles.step}>
+              <View style={styles.visual}>{st.visual}</View>
+              <Text style={styles.stepLabel}>{st.label}</Text>
+            </View>
+            {i < steps.length - 1 ? (
+              <Icon name="chevronRight" size={16} tint={color.textMuted} />
+            ) : null}
+          </View>
+        ))}
+      </View>
+      <Text style={styles.howBody}>
+        Pick a song, a cheer, a clip of someone you love — anything that makes reaching the target
+        feel like yours. It plays only on the moment you cross the target.
+      </Text>
+    </Card>
+  );
+}
 
 function VideoPreview({ uri }: { uri: string }) {
   const player = useVideoPlayer({ uri }, (p) => {
@@ -101,10 +180,12 @@ export function RewardScreen({ detail }: { detail: CounterReadModel }) {
 
   return (
     <Screen>
-      <Text style={styles.intro}>
-        A personal reward plays at the end of the celebration when you reach your target. Without
-        one, Counter’s built-in celebration still plays.
-      </Text>
+      <HowItWorks target={counter.target} />
+      {message ? (
+        <Text style={styles.message} accessibilityLiveRegion="polite">
+          {message}
+        </Text>
+      ) : null}
       {counter.target == null ? (
         <Card style={styles.note}>
           <Text style={styles.noteText}>
@@ -114,7 +195,7 @@ export function RewardScreen({ detail }: { detail: CounterReadModel }) {
       ) : null}
 
       {reward ? (
-        <Section title="Current reward">
+        <Section title="Your reward clip">
           <Card style={styles.current}>
             <Text style={type.bodyStrong} numberOfLines={2}>
               {reward.originalName}
@@ -137,8 +218,8 @@ export function RewardScreen({ detail }: { detail: CounterReadModel }) {
       ) : null}
 
       <Section
-        title={reward ? 'Replace' : 'Choose a reward'}
-        footer={`Videos up to ${VIDEO_MAX_BYTES / 1024 / 1024} MB and ${VIDEO_MAX_MS / 1000} seconds. Sounds up to ${AUDIO_MAX_MS / 1000} seconds. Counter keeps its own private copy.`}
+        title={reward ? 'Replace your clip' : 'Choose your clip'}
+        footer={`Videos up to ${VIDEO_MAX_BYTES / 1024 / 1024} MB and ${VIDEO_MAX_MS / 1000} seconds. Sounds up to ${AUDIO_MAX_MS / 1000} seconds. Counter keeps its own private copy. Without a clip, the built-in celebration still plays.`}
       >
         <Group>
           <Row
@@ -158,12 +239,6 @@ export function RewardScreen({ detail }: { detail: CounterReadModel }) {
         </Group>
       </Section>
 
-      {message ? (
-        <Text style={styles.message} accessibilityLiveRegion="polite">
-          {message}
-        </Text>
-      ) : null}
-
       {reward ? (
         <Group>
           <Row label="Remove reward" tone="destructive" onPress={remove} disabled={busy != null} />
@@ -174,7 +249,23 @@ export function RewardScreen({ detail }: { detail: CounterReadModel }) {
 }
 
 const styles = StyleSheet.create({
-  intro: { ...type.secondary, fontSize: 16, lineHeight: 22 },
+  how: { gap: space.md, paddingVertical: space.md },
+  steps: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  stepWrap: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  step: { flex: 1, alignItems: 'center', gap: space.xs },
+  visual: { height: 50, alignItems: 'center', justifyContent: 'center' },
+  stepLabel: { fontSize: 13, fontWeight: '600', color: color.textPrimary, textAlign: 'center' },
+  burst: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
+  spark: { position: 'absolute', width: 9, height: 9, borderRadius: 5 },
+  playBadge: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: color.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  howBody: { ...type.secondary, fontSize: 15, lineHeight: 21 },
   note: { padding: space.md },
   noteText: { ...type.secondary, color: color.textPrimary },
   current: { gap: space.xs },

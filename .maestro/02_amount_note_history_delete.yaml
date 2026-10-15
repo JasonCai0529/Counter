@@ -1,5 +1,5 @@
 # docs/07 E2E 2: Amount Counter → amount + note → History → delete → total updates
-appId: com.jason.counter
+appId: com.jason.progresscounter
 ---
 - launchApp:
     clearState: true
