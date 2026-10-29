@@ -13,9 +13,18 @@ export function isTargetCrossing(before: number, after: number, target: number |
   return target != null && target > 0 && before < target && after >= target;
 }
 
-/** Fraction toward target for visuals; null for targetless Counters (never 0). */
-export function progressFraction(total: number, target: number | null): number | null {
+/**
+ * Fraction toward target for visuals; null for targetless Counters (never 0).
+ * In-one-go Counters are all or nothing: 0 until an attempt reaches the
+ * target, then 1 — a near miss is not partial progress toward it.
+ */
+export function progressFraction(
+  total: number,
+  target: number | null,
+  goal: 'total' | 'single' = 'total',
+): number | null {
   if (target == null || target <= 0) return null;
+  if (goal === 'single') return total >= target ? 1 : 0;
   return Math.max(0, total / target);
 }
 

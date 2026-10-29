@@ -43,6 +43,7 @@ export async function validateStagedDatabase(db: SqlExecutor): Promise<RestoreCh
        (SELECT COUNT(*) FROM counters WHERE length(trim(title)) = 0 OR mode NOT IN ('tap','amount')
           OR period NOT IN ('daily','weekly','monthly','lifetime') OR status NOT IN ('active','completed','archived')
           OR (target IS NOT NULL AND NOT (target > 0))
+          OR goal NOT IN ('total','single') OR (goal = 'single' AND (mode <> 'amount' OR target IS NULL))
           OR anchor_date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]') +
        (SELECT COUNT(*) FROM entries WHERE NOT (value > 0) OR counter_id IS NULL
           OR (note IS NOT NULL AND length(note) > 160)

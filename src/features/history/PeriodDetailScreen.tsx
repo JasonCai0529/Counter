@@ -19,7 +19,8 @@ export function PeriodDetailScreen({
 }) {
   const { counter } = detail;
   const window = windowFromKey(counter.period, counter.anchorDate, periodKey);
-  const total = useWindowTotal(counter.id, window);
+  const oneGo = counter.goal === 'single';
+  const total = useWindowTotal(counter.id, window, counter.goal);
   if (!window) {
     return (
       <Screen>
@@ -43,7 +44,7 @@ export function PeriodDetailScreen({
           <View
             style={styles.header}
             accessible
-            accessibilityLabel={`${formatValue(t)}${counter.target != null ? ` of ${formatValue(counter.target)}` : ''} ${counter.unit}`}
+            accessibilityLabel={`${oneGo ? 'Best attempt ' : ''}${formatValue(t)}${counter.target != null ? ` of ${formatValue(counter.target)}` : ''} ${counter.unit}`}
           >
             <Text style={styles.total}>
               {total.data ? formatValue(t) : ' '}
@@ -53,7 +54,11 @@ export function PeriodDetailScreen({
             </Text>
             <Text style={styles.meta}>
               {[
-                counter.unit || null,
+                oneGo
+                  ? counter.unit
+                    ? `${counter.unit}, best attempt`
+                    : 'best attempt'
+                  : counter.unit || null,
                 total.data ? plural(total.data.entryCount, 'entry', 'entries') : null,
                 reached ? 'target reached' : null,
               ]

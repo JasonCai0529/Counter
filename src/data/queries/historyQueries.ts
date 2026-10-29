@@ -3,16 +3,23 @@ import type { CalendarDate } from '../../domain/period/calendarDate';
 import type { PeriodWindow } from '../../domain/period/periods';
 import { type DailyAggregate, summarizePeriods } from '../../domain/statistics/periodSummaries';
 import type { SqlExecutor, SqlValue } from '../database/types';
-import { ENTRY_COLUMNS, type EntryRow, toEntry } from '../mappers';
+import { ENTRY_COLUMNS, type EntryRow, measureAggregate, toEntry } from '../mappers';
 import type { EntriesPage, EntryCursor, HistoryPage } from './readModels';
 
 export const PERIOD_PAGE_SIZE = 30;
 export const ENTRY_PAGE_SIZE = 50;
 
-/** Compact per-day aggregation; SQLite does the summing (docs/06). */
-export function getDailyAggregates(db: SqlExecutor, counterId: string): Promise<DailyAggregate[]> {
+/**
+ * Compact per-day aggregation; SQLite does the summing (docs/06). For one-go
+ * Counters a day's value is its best attempt.
+ */
+export function getDailyAggregates(
+  db: SqlExecutor,
+  counterId: string,
+  goal: Counter['goal'] = 'total',
+): Promise<DailyAggregate[]> {
   return db.all<DailyAggregate>(
-    `SELECT local_date AS date, SUM(value) AS total, COUNT(*) AS count
+    `SELECT local_date AS date, ${measureAggregate(goal)}(value) AS total, COUNT(*) AS count
      FROM entries WHERE counter_id = ? GROUP BY local_date ORDER BY local_date ASC`,
     [counterId],
   );
@@ -26,7 +33,7 @@ export async function getPeriodHistory(
   offset = 0,
   limit = PERIOD_PAGE_SIZE,
 ): Promise<HistoryPage> {
-  const aggregates = await getDailyAggregates(db, counter.id);
+  const aggregates = await getDailyAggregates(db, counter.id, counter.goal);
   const all = summarizePeriods(counter, aggregates, today);
   const periods = all.slice(offset, offset + limit);
   return { periods, hasMore: offset + limit < all.length, nextOffset: offset + periods.length };
@@ -71,11 +78,17 @@ export async function getEntriesPage(
   };
 }
 
-export async function getWindowTotal(db: SqlExecutor, counterId: string, window: PeriodWindow) {
+export async function getWindowTotal(
+  db: SqlExecutor,
+  counterId: string,
+  window: PeriodWindow,
+  goal: Counter['goal'] = 'total',
+) {
+  const agg = measureAggregate(goal);
   const row = await db.get<{ total: number | null; n: number }>(
     window.end == null
-      ? 'SELECT SUM(value) AS total, COUNT(*) AS n FROM entries WHERE counter_id = ? AND local_date >= ?'
-      : 'SELECT SUM(value) AS total, COUNT(*) AS n FROM entries WHERE counter_id = ? AND local_date >= ? AND local_date < ?',
+      ? `SELECT ${agg}(value) AS total, COUNT(*) AS n FROM entries WHERE counter_id = ? AND local_date >= ?`
+      : `SELECT ${agg}(value) AS total, COUNT(*) AS n FROM entries WHERE counter_id = ? AND local_date >= ? AND local_date < ?`,
     window.end == null ? [counterId, window.start] : [counterId, window.start, window.end],
   );
   return { total: row?.total ?? 0, entryCount: row?.n ?? 0 };

@@ -1,0 +1,139 @@
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { interpolateColor, type SharedValue, useAnimatedProps } from 'react-native-reanimated';
+import Svg, { Circle } from 'react-native-svg';
+
+import type { RecentPeriod } from '../../data/queries/readModels';
+import { shortDate, stripLabels, windowRange } from '../../domain/period/format';
+import { formatValue } from '../../shared/formatting/numbers';
+import { color, RAMP, RAMP_STOPS, rampAt, TARGETLESS_FILL } from '../../shared/theme';
+
+const R = 11;
+const STROKE = 3;
+const BOX = (R + STROKE) * 2;
+const CIRC = 2 * Math.PI * R;
+const DISC = R - STROKE / 2;
+const DISC_OPACITY = 0.18;
+
+function Ring({ fill, reached, neutral }: { fill: number; reached: boolean; neutral: boolean }) {
+  const p = Math.max(0, Math.min(1, fill));
+  const tone = neutral ? TARGETLESS_FILL : rampAt(p);
+  return (
+    <Svg width={BOX} height={BOX}>
+      <Circle cx={BOX / 2} cy={BOX / 2} r={R} stroke={color.surface} strokeWidth={STROKE} fill="none" />
+      {reached ? <Circle cx={BOX / 2} cy={BOX / 2} r={DISC} fill={tone} fillOpacity={DISC_OPACITY} /> : null}
+      {p > 0 ? (
+        <Circle
+          cx={BOX / 2}
+          cy={BOX / 2}
+          r={R}
+          stroke={tone}
+          strokeWidth={STROKE}
+          strokeLinecap="round"
+          fill="none"
+          strokeDasharray={`${CIRC} ${CIRC}`}
+          strokeDashoffset={CIRC * (1 - p)}
+          transform={`rotate(-90 ${BOX / 2} ${BOX / 2})`}
+        />
+      ) : null}
+    </Svg>
+  );
+}
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+/**
+ * The current period, driven by the gauge's own count — it fills as you tap
+ * without a database call or a React render on the press path (protected).
+ */
+function LiveRing({ live, denom, markReached, neutral }: { live: SharedValue<number>; denom: number; markReached: boolean; neutral: boolean }) {
+  // rampAt is plain JS and would crash in a worklet; interpolateColor walks the same ramp.
+  const arc = useAnimatedProps(() => {
+    const p = Math.max(0, Math.min(1, live.value / denom));
+    return {
+      strokeDashoffset: CIRC * (1 - p),
+      stroke: neutral ? TARGETLESS_FILL : interpolateColor(p, RAMP_STOPS, RAMP),
+    };
+  });
+  const disc = useAnimatedProps(() => {
+    const p = live.value / denom;
+    return {
+      fillOpacity: markReached && p >= 1 ? DISC_OPACITY : 0,
+      fill: interpolateColor(Math.min(1, Math.max(0, p)), RAMP_STOPS, RAMP),
+    };
+  });
+  return (
+    <Svg width={BOX} height={BOX}>
+      <Circle cx={BOX / 2} cy={BOX / 2} r={R} stroke={color.surface} strokeWidth={STROKE} fill="none" />
+      <AnimatedCircle cx={BOX / 2} cy={BOX / 2} r={DISC} animatedProps={disc} />
+      <AnimatedCircle
+        cx={BOX / 2}
+        cy={BOX / 2}
+        r={R}
+        strokeWidth={STROKE}
+        strokeLinecap="round"
+        fill="none"
+        strokeDasharray={`${CIRC} ${CIRC}`}
+        animatedProps={arc}
+        transform={`rotate(-90 ${BOX / 2} ${BOX / 2})`}
+      />
+    </Svg>
+  );
+}
+
+/**
+ * Mini rings for fast temporal context (docs/03). With a target a full ring
+ * means the target was met. Without one, rings are scaled against the best
+ * period on show in a neutral tone — relative evidence, not a percentage.
+ */
+export function CounterRecentPeriods({
+  rows,
+  target,
+  live,
+  liveTotal,
+  allOrNothing = false,
+}: {
+  rows: RecentPeriod[];
+  target: number | null;
+  live: SharedValue<number>;
+  liveTotal: number;
+  /** In-one-go: a period's ring is empty or full, never part-way. */
+  allOrNothing?: boolean;
+}) {
+  if (rows.length === 0) return null;
+  const targeted = target != null && target > 0;
+  const denom = targeted ? target : Math.max(1, liveTotal, ...rows.map((r) => r.total));
+  return (
+    <View style={styles.row} accessibilityRole="summary" accessibilityLabel="Recent periods">
+      {rows.map((r) => {
+        const [top, bottom] = stripLabels(r.window);
+        // The current ring is live; its query total can lag behind taps.
+        const total = r.isCurrent ? liveTotal : r.total;
+        const when = r.window.period === 'daily' || r.window.end == null ? shortDate(r.window.start) : windowRange(r.window);
+        const label = `${r.isCurrent ? 'Current, ' : ''}${when}: ${allOrNothing ? 'best attempt ' : ''}${formatValue(total)}${targeted ? ` of ${formatValue(target)}` : ''}${targeted && total >= target ? ', target reached' : ''}`;
+        const fill = allOrNothing ? (r.total >= denom ? 1 : 0) : r.total / denom;
+        return (
+          <View key={r.key} style={styles.cell} accessible accessibilityLabel={label}>
+            {r.isCurrent ? (
+              <LiveRing live={live} denom={denom} markReached={targeted} neutral={!targeted} />
+            ) : (
+              <Ring fill={fill} reached={targeted && r.total >= denom} neutral={!targeted} />
+            )}
+            <Text style={[styles.label, r.isCurrent && styles.labelNow]}>{top}</Text>
+            <Text style={[styles.sub, r.isCurrent && styles.subNow]}>{bottom}</Text>
+            {r.isCurrent ? <View style={styles.nowDot} /> : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  cell: { alignItems: 'center', minWidth: 30 },
+  label: { color: color.textSecondary, fontSize: 10.5, fontWeight: '600', marginTop: 4 },
+  labelNow: { color: color.textPrimary, fontWeight: '800' },
+  sub: { color: color.textSecondary, fontSize: 9.5, fontWeight: '600', fontVariant: ['tabular-nums'], opacity: 0.75, marginTop: 1 },
+  subNow: { color: color.textPrimary, opacity: 1 },
+  nowDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: color.textPrimary, marginTop: 3 },
+});

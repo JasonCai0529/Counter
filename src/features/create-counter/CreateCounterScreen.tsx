@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } f
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeArea } from '../../shared/components/SafeArea';
 
-import type { CounterMode, CounterPeriod } from '../../domain/counter/types';
+import type { CounterGoal, CounterMode, CounterPeriod } from '../../domain/counter/types';
 import { COUNTER_PERIODS } from '../../domain/counter/types';
 import { parseTarget, TITLE_MAX, UNIT_MAX, validateTitle } from '../../domain/counter/validation';
 import { PERIOD_DESCRIPTION, PERIOD_LABEL } from '../../domain/period/format';
@@ -23,6 +23,9 @@ import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
 
 const STEPS = 5;
 
+/** What the "How do you want to count?" question chooses: a mode plus a goal. */
+export type CountStyle = 'tap' | 'amount' | 'single';
+
 export const MODE_OPTIONS = [
   {
     value: 'tap' as const,
@@ -34,7 +37,27 @@ export const MODE_OPTIONS = [
     title: 'Enter an amount',
     detail: 'Type how much each time. Good for minutes, pages, miles.',
   },
+  {
+    value: 'single' as const,
+    title: 'In one go',
+    detail:
+      'Log each attempt. The target only counts when one attempt reaches it: 10 push-ups in a row, not 1 + 1 + 8.',
+  },
 ];
+
+export const COUNT_STYLE_LABEL: Record<CountStyle, string> = {
+  tap: 'One tap at a time',
+  amount: 'Enter an amount',
+  single: 'In one go',
+};
+
+export function countStyleOf(c: { mode: CounterMode; goal: CounterGoal }): CountStyle {
+  return c.goal === 'single' ? 'single' : c.mode;
+}
+
+export function fromCountStyle(style: CountStyle): { mode: CounterMode; goal: CounterGoal } {
+  return style === 'single' ? { mode: 'amount', goal: 'single' } : { mode: style, goal: 'total' };
+}
 
 export const PERIOD_OPTIONS = COUNTER_PERIODS.map((p) => ({
   value: p,
@@ -50,7 +73,7 @@ export function CreateCounterScreen() {
   const services = useCounterServices();
   const [step, setStep] = useState(0);
   const [title, setTitle] = useState('');
-  const [mode, setMode] = useState<CounterMode>('tap');
+  const [style, setStyle] = useState<CountStyle>('tap');
   const [targetText, setTargetText] = useState('');
   const [unit, setUnit] = useState('');
   const [period, setPeriod] = useState<CounterPeriod>('daily');
@@ -59,10 +82,17 @@ export function CreateCounterScreen() {
   const titleRef = useRef<TextInput>(null);
 
   const titleCheck = validateTitle(title);
-  const target = parseTarget(targetText);
+  const oneGo = style === 'single';
+  const parsed = parseTarget(targetText);
+  // In one go only means something against a number to reach.
+  const target: typeof parsed =
+    oneGo && parsed.ok && parsed.value == null
+      ? { ok: false, error: 'Set how many you want to reach in one go.' }
+      : parsed;
 
   const canContinue = step === 0 ? titleCheck.ok : step === 2 ? target.ok : true;
-  const blank = (step === 2 && targetText.trim() === '') || (step === 3 && unit.trim() === '');
+  const blank =
+    (step === 2 && targetText.trim() === '' && !oneGo) || (step === 3 && unit.trim() === '');
 
   const back = () => {
     haptics.selection();
@@ -86,7 +116,7 @@ export function CreateCounterScreen() {
     try {
       const counter = await services.createCounter({
         title,
-        mode,
+        ...fromCountStyle(style),
         target: target.ok ? target.value : null,
         unit,
         period,
@@ -109,7 +139,12 @@ export function CreateCounterScreen() {
       if (e.translationX > 70 || e.velocityX > 650) back();
     });
 
-  const unitExample = mode === 'tap' ? 'sessions, workouts, applications' : 'minutes, pages, miles';
+  const unitExample =
+    style === 'tap'
+      ? 'sessions, workouts, applications'
+      : style === 'single'
+        ? 'push-ups, seconds, laps'
+        : 'minutes, pages, miles';
 
   return (
     <SafeArea style={styles.screen} edges={['top', 'bottom']}>
@@ -165,8 +200,8 @@ export function CreateCounterScreen() {
                 </Text>
                 <ChoiceList
                   options={MODE_OPTIONS}
-                  value={mode}
-                  onChange={(m) => (haptics.selection(), setMode(m))}
+                  value={style}
+                  onChange={(m) => (haptics.selection(), setStyle(m))}
                   accessibilityLabel="Counting mode"
                 />
               </>
@@ -175,11 +210,12 @@ export function CreateCounterScreen() {
             {step === 2 ? (
               <>
                 <Text style={type.question} accessibilityRole="header">
-                  Do you have a target?
+                  {oneGo ? 'How many in one go?' : 'Do you have a target?'}
                 </Text>
                 <Text style={styles.hint}>
-                  Optional. A target gives you a milestone to celebrate. Without one, every bit
-                  still adds up.
+                  {oneGo
+                    ? 'The target is reached only when a single attempt gets there, without stopping. Smaller attempts are still kept in your history.'
+                    : 'Optional. A target gives you a milestone to celebrate. Without one, every bit still adds up.'}
                 </Text>
                 <NumericField
                   testID="target-input"
@@ -188,10 +224,10 @@ export function CreateCounterScreen() {
                     setTargetText(t);
                     setError(null);
                   }}
-                  placeholder="No target"
+                  placeholder={oneGo ? 'For example, 10' : 'No target'}
                   autoFocus
-                  accessibilityLabel="Target"
-                  error={error ?? (!target.ok ? target.error : null)}
+                  accessibilityLabel={oneGo ? 'Target in one go' : 'Target'}
+                  error={error ?? (!parsed.ok ? parsed.error : null)}
                 />
               </>
             ) : null}
@@ -240,7 +276,7 @@ export function CreateCounterScreen() {
                 step === STEPS - 1 ? 'Start counting' : blank ? 'Continue without one' : 'Continue'
               }
               onPress={next}
-              disabled={step === 0 ? !titleCheck.ok : false}
+              disabled={step === 0 ? !titleCheck.ok : step === 2 && oneGo ? !target.ok : false}
               busy={busy}
               style={styles.cta}
             />

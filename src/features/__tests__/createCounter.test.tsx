@@ -48,6 +48,7 @@ describe('creation wizard', () => {
     expect(mockCreate).toHaveBeenCalledWith({
       title: ' Study ',
       mode: 'amount',
+      goal: 'total',
       target: 40,
       unit: 'questions',
       period: 'weekly',
@@ -62,5 +63,32 @@ describe('creation wizard', () => {
     expect(screen.getByText('Continue without one')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('target-input'), '0');
     expect(screen.getByText('A target must be a number above zero, or left empty.')).toBeTruthy();
+  });
+
+  it('In one go requires a target and creates an Amount Counter with goal single', async () => {
+    mockCreate.mockResolvedValue({ id: 'c2' });
+    await renderWithProviders(<CreateCounterScreen />);
+    await fireEvent.changeText(screen.getByTestId('title-input'), 'Push-ups');
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.press(screen.getByLabelText(/^In one go/));
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    expect(screen.getByText('How many in one go?')).toBeTruthy();
+    // No skipping: the target is the whole point.
+    expect(screen.queryByText('Continue without one')).toBeNull();
+    expect(screen.getByTestId('wizard-next')).toBeDisabled();
+    await fireEvent.changeText(screen.getByTestId('target-input'), '10');
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.changeText(screen.getByTestId('unit-input'), 'reps');
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.press(screen.getByText('Start counting'));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/counter/c2'));
+    expect(mockCreate).toHaveBeenCalledWith({
+      title: 'Push-ups',
+      mode: 'amount',
+      goal: 'single',
+      target: 10,
+      unit: 'reps',
+      period: 'daily',
+    });
   });
 });

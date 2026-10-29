@@ -44,6 +44,9 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
   }
 
   const repeating = counter.period !== 'lifetime';
+  /** In one go: every figure is an attempt, never a sum of attempts. */
+  const oneGo = counter.goal === 'single';
+  const heroLabel = oneGo ? 'Best attempt ever' : 'All-time total';
   const noun = periodNoun(counter.period);
   const chartWidth = width - SCREEN_PADDING * 2 - space.lg * 2;
 
@@ -52,23 +55,23 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
       <View
         style={styles.hero}
         accessible
-        accessibilityLabel={`All-time total ${formatValue(s.lifetimeTotal)} ${unit}. ${plural(s.entryCount, 'entry', 'entries')} since ${mediumDate(s.trackingSince)}.`}
+        accessibilityLabel={`${heroLabel} ${formatValue(s.lifetimeTotal)} ${unit}. ${plural(s.entryCount, 'entry', 'entries')} since ${mediumDate(s.trackingSince)}.`}
       >
-        <Text style={styles.heroLabel}>All-time total</Text>
+        <Text style={styles.heroLabel}>{heroLabel}</Text>
         <Text style={styles.heroValue}>
           {formatValue(s.lifetimeTotal)}
           {unit ? <Text style={styles.heroUnit}> {unit}</Text> : null}
         </Text>
         <Text style={styles.heroSub}>
-          {plural(s.entryCount, 'entry', 'entries')} since {mediumDate(s.trackingSince)},{' '}
-          {plural(s.trackingDays, 'day')} of tracking.
+          {plural(s.entryCount, oneGo ? 'attempt' : 'entry', oneGo ? 'attempts' : 'entries')} since{' '}
+          {mediumDate(s.trackingSince)}, {plural(s.trackingDays, 'day')} of tracking.
         </Text>
       </View>
 
       <Section title="Current progress">
         <View style={styles.tiles}>
           <StatTile
-            label={PERIOD_THIS[counter.period]}
+            label={oneGo ? `${PERIOD_THIS[counter.period]}, best` : PERIOD_THIS[counter.period]}
             value={
               counter.target != null
                 ? `${formatValue(s.currentTotal)} / ${formatValue(counter.target)}`
@@ -108,7 +111,7 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
         >
           <View style={styles.tiles}>
             <StatTile
-              label={`Average per ${noun}`}
+              label={oneGo ? `Average best per ${noun}` : `Average per ${noun}`}
               value={
                 s.averagePerCompletedPeriod != null ? formatValue(s.averagePerCompletedPeriod) : '—'
               }
@@ -126,8 +129,8 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
 
       {repeating && counter.target != null && s.targetHits != null ? (
         <Section
-          title="Target"
-          footer="Periods still in progress only count once their target is reached — an unfinished period is never a miss."
+          title={oneGo ? 'Target in one go' : 'Target'}
+          footer={`${oneGo ? 'A period counts when one attempt reaches the target. ' : ''}Periods still in progress only count once their target is reached — an unfinished period is never a miss.`}
         >
           <View style={styles.tiles}>
             <StatTile
@@ -144,17 +147,26 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
       ) : null}
 
       {!repeating && counter.target != null ? (
-        <Section title="Target">
+        <Section title={oneGo ? 'Target in one go' : 'Target'}>
           <View style={styles.tiles}>
-            <StatTile
-              label="Toward target"
-              value={formatPercent(Math.min(1, s.lifetimeTotal / counter.target))}
-              caption={
-                s.lifetimeTotal >= counter.target
-                  ? 'Reached'
-                  : `${formatValue(counter.target - s.lifetimeTotal)} to go`
-              }
-            />
+            {oneGo ? (
+              // All or nothing: no percentage toward a target attempts don't add up to.
+              <StatTile
+                label="Reached in one go"
+                value={s.lifetimeTotal >= counter.target ? 'Yes' : 'Not yet'}
+                caption={`Best ${formatValue(s.lifetimeTotal)} of ${formatValue(counter.target)}`}
+              />
+            ) : (
+              <StatTile
+                label="Toward target"
+                value={formatPercent(Math.min(1, s.lifetimeTotal / counter.target))}
+                caption={
+                  s.lifetimeTotal >= counter.target
+                    ? 'Reached'
+                    : `${formatValue(counter.target - s.lifetimeTotal)} to go`
+                }
+              />
+            )}
           </View>
         </Section>
       ) : null}

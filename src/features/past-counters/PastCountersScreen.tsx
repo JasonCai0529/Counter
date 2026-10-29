@@ -91,7 +91,7 @@ function PastCard({
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
-        accessibilityLabel={`${counter.title}. ${formatValue(item.lifetimeTotal)}${counter.unit ? ` ${counter.unit}` : ''} in total. ${verb}. Open`}
+        accessibilityLabel={`${counter.title}. ${counter.goal === 'single' ? 'Best attempt ' : ''}${formatValue(item.lifetimeTotal)}${counter.unit ? ` ${counter.unit}` : ''}${counter.goal === 'single' ? '' : ' in total'}. ${verb}. Open`}
         style={({ pressed }) => [styles.cardMain, pressed && { opacity: 0.7 }]}
       >
         <Text style={type.counterTitle}>{counter.title}</Text>
@@ -100,6 +100,7 @@ function PastCard({
           {counter.unit ? <Text style={styles.unit}> {counter.unit}</Text> : null}
         </Text>
         <Text style={styles.meta}>
+          {counter.goal === 'single' ? 'best attempt, ' : ''}
           {plural(item.entryCount, 'entry', 'entries')},{' '}
           {PERIOD_LABEL[counter.period].toLowerCase()}, since {mediumDate(counter.anchorDate)}
         </Text>

@@ -18,6 +18,7 @@ const counter = (over: Partial<Counter>): Counter => ({
   id: 'c',
   title: 'Gym',
   mode: 'tap',
+  goal: 'total',
   target: 3,
   unit: 'sessions',
   period: 'daily',

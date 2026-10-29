@@ -32,6 +32,7 @@ export type RecentActivityItem = {
   title: string;
   unit: string;
   mode: Counter['mode'];
+  goal: Counter['goal'];
   value: number;
   note: string | null;
   loggedAt: number;

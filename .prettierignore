@@ -1,4 +1,6 @@
-Counter/
+/Counter/
+# Protected interaction core, ported verbatim from the prototype's formatting.
+src/features/counter/
 reference/
 node_modules/
 ios/

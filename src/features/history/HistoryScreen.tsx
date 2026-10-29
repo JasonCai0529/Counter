@@ -68,7 +68,7 @@ function PeriodHistory({ detail }: { detail: CounterReadModel }) {
       contentContainerStyle={styles.content}
       ListHeaderComponent={
         <Intro
-          text={`${PERIOD_LABEL[counter.period]} periods for ${counter.title}. Tap one to see its entries.`}
+          text={`${PERIOD_LABEL[counter.period]} periods for ${counter.title}.${counter.goal === 'single' ? ' Each shows its best attempt in one go.' : ''} Tap one to see its entries.`}
         />
       }
       onEndReachedThreshold={0.5}
@@ -86,6 +86,7 @@ function PeriodHistory({ detail }: { detail: CounterReadModel }) {
           target={counter.target}
           unit={counter.unit}
           denom={denom}
+          oneGo={counter.goal === 'single'}
           onPress={() => router.push(`/counter/${counter.id}/period/${item.key}`)}
         />
       )}
@@ -98,17 +99,21 @@ function PeriodRow({
   target,
   unit,
   denom,
+  oneGo,
   onPress,
 }: {
   row: PeriodSummary;
   target: number | null;
   unit: string;
   denom: number;
+  oneGo: boolean;
   onPress: () => void;
 }) {
-  const fill = Math.min(1, row.total / denom);
-  const amount =
-    target != null ? `${formatValue(row.total)} / ${formatValue(target)}` : formatValue(row.total);
+  // In one go: the bar is full only when one attempt reached the target.
+  const fill = oneGo ? (row.hit ? 1 : 0) : Math.min(1, row.total / denom);
+  const amount = `${oneGo && row.total > 0 ? 'best ' : ''}${
+    target != null ? `${formatValue(row.total)} / ${formatValue(target)}` : formatValue(row.total)
+  }`;
   const range = windowRange(row.window);
   const status = row.isCurrent ? 'In progress' : row.hit ? 'Target reached' : null;
   return (

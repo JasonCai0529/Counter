@@ -19,7 +19,7 @@ import {
   Section,
   TextButton,
 } from '../../shared/components';
-import { formatDelta, plural } from '../../shared/formatting/numbers';
+import { formatEntryValue, plural } from '../../shared/formatting/numbers';
 import { formatClock, formatLongDate } from '../../shared/formatting/time';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { useNow } from '../../shared/hooks/useNow';
@@ -209,7 +209,7 @@ export function DashboardScreen() {
                       key={a.entryId}
                       onPress={() => router.push(`/counter/${a.counterId}`)}
                       accessibilityRole="button"
-                      accessibilityLabel={`${a.title}, ${formatDelta(a.value, a.unit)}, ${activityWhen(a.loggedAt, a.localDate, data.today)}`}
+                      accessibilityLabel={`${a.title}, ${formatEntryValue(a.value, a.unit, a.goal)}, ${activityWhen(a.loggedAt, a.localDate, data.today)}`}
                       style={({ pressed }) => [
                         styles.activity,
                         pressed && { backgroundColor: color.pressed },
@@ -219,7 +219,7 @@ export function DashboardScreen() {
                         {a.title}
                       </Text>
                       <Text style={styles.activityValue} numberOfLines={1}>
-                        {formatDelta(a.value, a.unit)}
+                        {formatEntryValue(a.value, a.unit, a.goal)}
                       </Text>
                       <Text style={styles.activityTime}>
                         {activityWhen(a.loggedAt, a.localDate, data.today)}

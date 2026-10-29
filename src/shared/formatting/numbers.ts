@@ -8,6 +8,16 @@ export function formatValue(v: number): string {
   });
 }
 
+/** "10 reps" — an in-one-go attempt stands alone, it doesn't add. */
+export function formatAttempt(value: number, unit: string): string {
+  return unit ? `${formatValue(value)} ${unit}` : formatValue(value);
+}
+
+/** An entry as shown in lists: "+60 min", or "10 reps" for an in-one-go attempt. */
+export function formatEntryValue(value: number, unit: string, goal: 'total' | 'single'): string {
+  return goal === 'single' ? formatAttempt(value, unit) : formatDelta(value, unit);
+}
+
 /** "+1 session", "+60 min", "+25" */
 export function formatDelta(value: number, unit: string): string {
   return unit ? `+${formatValue(value)} ${unit}` : `+${formatValue(value)}`;

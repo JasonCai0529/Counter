@@ -1,8 +1,9 @@
+import { combineMeasure } from '../../domain/counter/types';
 import { periodContaining } from '../../domain/period/periods';
 import { progressFraction } from '../../domain/progress/rules';
 import type { CalendarDate } from '../../domain/period/calendarDate';
 import type { SqlExecutor } from '../database/types';
-import { COUNTER_COLUMNS, type CounterRow, toCounter } from '../mappers';
+import { COUNTER_COLUMNS, type CounterRow, MIXED_MEASURE, toCounter } from '../mappers';
 import { bucketRecent, stripWindows } from './counterQueries';
 import type { DashboardCounter, DashboardReadModel, RecentActivityItem } from './readModels';
 
@@ -36,14 +37,14 @@ export async function getDashboard(
     counters.length === 0
       ? Promise.resolve([] as { counter_id: string; date: string; total: number; n: number }[])
       : db.all<{ counter_id: string; date: string; total: number; n: number }>(
-          `SELECT e.counter_id, e.local_date AS date, SUM(e.value) AS total, COUNT(*) AS n
+          `SELECT e.counter_id, e.local_date AS date, ${MIXED_MEASURE} AS total, COUNT(*) AS n
            FROM entries e JOIN counters c ON c.id = e.counter_id
            WHERE c.status = 'active' AND e.local_date >= ?
            GROUP BY e.counter_id, e.local_date`,
           [earliest],
         ),
     db.all<{ counter_id: string; total: number }>(
-      `SELECT e.counter_id, SUM(e.value) AS total FROM entries e JOIN counters c ON c.id = e.counter_id
+      `SELECT e.counter_id, ${MIXED_MEASURE} AS total FROM entries e JOIN counters c ON c.id = e.counter_id
        WHERE c.status = 'active' AND c.period = 'lifetime' GROUP BY e.counter_id`,
     ),
     db.all<{
@@ -56,8 +57,9 @@ export async function getDashboard(
       title: string;
       unit: string;
       mode: string;
+      goal: string;
     }>(
-      `SELECT e.id, e.counter_id, e.value, e.note, e.logged_at, e.local_date, c.title, c.unit, c.mode
+      `SELECT e.id, e.counter_id, e.value, e.note, e.logged_at, e.local_date, c.title, c.unit, c.mode, c.goal
        FROM entries e JOIN counters c ON c.id = e.counter_id
        WHERE c.status = 'active' ORDER BY e.logged_at DESC, e.id DESC LIMIT ?`,
       [RECENT_ACTIVITY_LIMIT],
@@ -85,15 +87,15 @@ export async function getDashboard(
     let todayTotal = 0;
     for (const d of days) {
       if (d.date >= window.start && (window.end == null || d.date < window.end))
-        currentTotal += d.total;
+        currentTotal = combineMeasure(counter.goal, currentTotal, d.total);
       if (d.date === today) {
-        todayTotal += d.total;
+        todayTotal = combineMeasure(counter.goal, todayTotal, d.total);
         entriesToday += d.n;
       }
     }
     if (window.end == null) currentTotal = lifetimeTotals.get(counter.id) ?? 0;
     if (todayTotal > 0) progressedToday += 1;
-    const fraction = progressFraction(currentTotal, counter.target);
+    const fraction = progressFraction(currentTotal, counter.target, counter.goal);
     const targetReached = counter.target != null && currentTotal >= counter.target;
     if (counter.target != null) targetedCount += 1;
     if (targetReached) targetsReached += 1;
@@ -104,7 +106,7 @@ export async function getDashboard(
       fraction,
       targetReached,
       todayTotal,
-      recent: bucketRecent(windows, days),
+      recent: bucketRecent(windows, days, counter.goal),
     };
   });
 
@@ -114,6 +116,7 @@ export async function getDashboard(
     title: r.title,
     unit: r.unit,
     mode: r.mode === 'amount' ? 'amount' : 'tap',
+    goal: r.goal === 'single' ? 'single' : 'total',
     value: r.value,
     note: r.note,
     loggedAt: r.logged_at,

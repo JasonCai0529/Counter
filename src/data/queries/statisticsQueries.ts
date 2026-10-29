@@ -9,5 +9,5 @@ export async function getStatistics(
   counter: Counter,
   today: CalendarDate,
 ): Promise<StatisticsReadModel> {
-  return computeStatistics(counter, await getDailyAggregates(db, counter.id), today);
+  return computeStatistics(counter, await getDailyAggregates(db, counter.id, counter.goal), today);
 }

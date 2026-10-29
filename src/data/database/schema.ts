@@ -1,8 +1,9 @@
 /** Production schema version. PRAGMA user_version advances only after success. */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /**
- * docs/06 schema. Derived truth (totals, target reached, streaks, periods) is
+ * docs/06 schema as of v4 — frozen: the v3→v4 migration builds exactly this.
+ * Later versions are applied on top (see SCHEMA_V5_STEP). Derived truth (totals, target reached, streaks, periods) is
  * deliberately absent: it is recomputed from raw entries + configuration.
  */
 export const SCHEMA_V4 = `
@@ -59,6 +60,14 @@ CREATE INDEX IF NOT EXISTS idx_counters_status_sort ON counters(status, sort_ord
 CREATE INDEX IF NOT EXISTS idx_entries_counter_logged ON entries(counter_id, logged_at DESC);
 CREATE INDEX IF NOT EXISTS idx_entries_counter_local_date ON entries(counter_id, local_date);
 CREATE INDEX IF NOT EXISTS idx_entries_logged ON entries(logged_at DESC);
+`;
+
+/**
+ * v4 → v5: how a Counter's target is reached. Existing Counters keep the
+ * cumulative meaning; no entry is touched.
+ */
+export const SCHEMA_V5_STEP = `
+ALTER TABLE counters ADD COLUMN goal TEXT NOT NULL DEFAULT 'total' CHECK (goal IN ('total','single'));
 `;
 
 export const V4_TABLES = ['counters', 'entries', 'counter_rewards', 'counter_reminders'] as const;

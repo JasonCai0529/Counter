@@ -11,10 +11,13 @@ import { PROGRESS_TRACK, rampAt } from '../../shared/theme';
 export function MiniGauge({
   size = 92,
   fraction,
+  solid,
   children,
 }: {
   size?: number;
   fraction: number | null;
+  /** No section ticks: the in-one-go band is empty or full. */
+  solid?: boolean;
   children?: React.ReactNode;
 }) {
   const stroke = Math.round(size * 0.1);
@@ -32,7 +35,7 @@ export function MiniGauge({
   const d = `M ${a.x} ${a.y} A ${r} ${r} 0 1 1 ${b.x} ${b.y}`;
   const len = 2 * Math.PI * r * (sweep / 360);
   const p = fraction == null ? 0 : Math.max(0, Math.min(1, fraction));
-  const ticks = Array.from({ length: 11 }, (_, i) => {
+  const ticks = Array.from({ length: solid ? 0 : 11 }, (_, i) => {
     const deg = start - capDeg + ((sweep + 2 * capDeg) * (i + 1)) / 12;
     const rad = (deg * Math.PI) / 180;
     const inner = r - stroke * 0.22;

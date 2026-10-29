@@ -1,4 +1,4 @@
-import type { Counter } from '../counter/types';
+import { combineMeasure, type Counter, type CounterGoal } from '../counter/types';
 import { type CalendarDate, addDays, daysBetween, parseYMD } from '../period/calendarDate';
 import { monthLong, monthShort, windowRange } from '../period/format';
 import { isRepeating, periodContaining, type PeriodWindow } from '../period/periods';
@@ -16,6 +16,7 @@ export type ChartBar = {
 export type StatisticsReadModel = {
   currentWindow: PeriodWindow;
   currentTotal: number;
+  /** All-time total, or the best attempt ever for one-go Counters. */
   lifetimeTotal: number;
   entryCount: number;
   activeDays: number;
@@ -44,7 +45,9 @@ const CHART_SPAN: Record<Counter['period'], number> = {
   lifetime: 12,
 };
 
-type Config = Pick<Counter, 'period' | 'anchorDate' | 'target'>;
+type Config = Pick<Counter, 'period' | 'anchorDate' | 'target'> & {
+  goal?: Counter['goal'];
+};
 
 function barLabel(window: PeriodWindow): string {
   const { m, d } = parseYMD(window.start);
@@ -63,13 +66,14 @@ export function computeStatistics(
   aggregates: readonly DailyAggregate[],
   today: CalendarDate,
 ): StatisticsReadModel {
+  const goal = counter.goal ?? 'total';
   let lifetimeTotal = 0;
   let entryCount = 0;
   let activeDays = 0;
   let activeDaysLast30 = 0;
   const since30 = addDays(today, -29);
   for (const a of aggregates) {
-    lifetimeTotal += a.total;
+    lifetimeTotal = combineMeasure(goal, lifetimeTotal, a.total);
     entryCount += a.count;
     if (a.count > 0) {
       activeDays += 1;
@@ -103,7 +107,7 @@ export function computeStatistics(
       targetHits: null,
       targetHitRate: null,
       targetEvaluatedPeriods: null,
-      chart: lifetimeMonthlyChart(aggregates, today),
+      chart: lifetimeMonthlyChart(aggregates, today, goal),
     };
   }
 
@@ -129,6 +133,12 @@ export function computeStatistics(
   }
 
   const span = CHART_SPAN[counter.period];
+  const spanLabel =
+    counter.period === 'daily'
+      ? 'Last 14 days'
+      : counter.period === 'weekly'
+        ? 'Last 12 weeks'
+        : 'Last 12 months';
   const bars: ChartBar[] = periods
     .slice(0, span)
     .reverse()
@@ -155,12 +165,7 @@ export function computeStatistics(
     chart: {
       bars,
       target: counter.target,
-      caption:
-        counter.period === 'daily'
-          ? 'Last 14 days'
-          : counter.period === 'weekly'
-            ? 'Last 12 weeks'
-            : 'Last 12 months',
+      caption: goal === 'single' ? `Best attempt, ${spanLabel.toLowerCase()}` : spanLabel,
     },
   };
 }
@@ -168,6 +173,7 @@ export function computeStatistics(
 function lifetimeMonthlyChart(
   aggregates: readonly DailyAggregate[],
   today: CalendarDate,
+  goal: CounterGoal,
 ): StatisticsReadModel['chart'] {
   const { y, m } = parseYMD(today);
   const buckets: ChartBar[] = [];
@@ -189,7 +195,14 @@ function lifetimeMonthlyChart(
   }
   for (const a of aggregates) {
     const bar = index.get(a.date.slice(0, 7));
-    if (bar) bar.total += a.total;
+    if (bar) bar.total = combineMeasure(goal, bar.total, a.total);
   }
-  return { bars: buckets, target: null, caption: 'Added per month, last 12 months' };
+  return {
+    bars: buckets,
+    target: null,
+    caption:
+      goal === 'single'
+        ? 'Best attempt per month, last 12 months'
+        : 'Added per month, last 12 months',
+  };
 }

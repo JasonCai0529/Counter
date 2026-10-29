@@ -8,6 +8,7 @@ const counter: Counter = {
   id: 'c1',
   title: 'Snooker',
   mode: 'amount',
+  goal: 'total',
   target: 120,
   unit: 'min',
   period: 'daily',

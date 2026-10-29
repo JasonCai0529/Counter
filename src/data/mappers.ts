@@ -1,5 +1,6 @@
 import {
   type Counter,
+  isCounterGoal,
   isCounterMode,
   isCounterPeriod,
   isCounterStatus,
@@ -12,6 +13,7 @@ export type CounterRow = {
   id: string;
   title: string;
   mode: string;
+  goal: string;
   target: number | null;
   unit: string;
   period: string;
@@ -25,13 +27,14 @@ export type CounterRow = {
 };
 
 export const COUNTER_COLUMNS =
-  'id, title, mode, target, unit, period, anchor_date, status, sort_order, created_at, updated_at, completed_at, archived_at';
+  'id, title, mode, goal, target, unit, period, anchor_date, status, sort_order, created_at, updated_at, completed_at, archived_at';
 
 export function toCounter(r: CounterRow): Counter {
   return {
     id: r.id,
     title: r.title,
     mode: isCounterMode(r.mode) ? r.mode : 'tap',
+    goal: isCounterGoal(r.goal) ? r.goal : 'total',
     target: r.target != null && r.target > 0 ? r.target : null,
     unit: r.unit ?? '',
     period: isCounterPeriod(r.period) ? r.period : 'daily',
@@ -116,3 +119,14 @@ export function toReminder(r: ReminderRow): CounterReminder {
     updatedAt: r.updated_at,
   };
 }
+
+/**
+ * SQL aggregate for a period's measure. Constant fragments only — never
+ * built from user input.
+ */
+export function measureAggregate(goal: Counter['goal']): 'MAX' | 'SUM' {
+  return goal === 'single' ? 'MAX' : 'SUM';
+}
+
+/** Per-row measure for queries grouped across Counters (`c` = counters alias). */
+export const MIXED_MEASURE = "CASE WHEN c.goal = 'single' THEN MAX(e.value) ELSE SUM(e.value) END";

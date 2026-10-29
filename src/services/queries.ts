@@ -59,15 +59,20 @@ export function useEntries(counterId: string | undefined, window: PeriodWindow |
   });
 }
 
-export function useWindowTotal(counterId: string | undefined, window: PeriodWindow | null) {
+export function useWindowTotal(
+  counterId: string | undefined,
+  window: PeriodWindow | null,
+  goal: Counter['goal'] = 'total',
+) {
   const db = useDb();
   return useQuery({
     queryKey: [
       ...queryKeys.entries(counterId ?? '-', window ? `${window.start}:${window.end}` : 'all'),
       'total',
+      goal,
     ],
     enabled: !!counterId && !!window,
-    queryFn: () => getWindowTotal(db.read, counterId!, window!),
+    queryFn: () => getWindowTotal(db.read, counterId!, window!, goal),
   });
 }
 

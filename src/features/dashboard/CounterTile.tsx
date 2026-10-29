@@ -12,12 +12,13 @@ import { MiniBars, MiniGauge } from './MiniGauge';
  */
 export function CounterTile({ item, onPress }: { item: DashboardCounter; onPress: () => void }) {
   const { counter, currentTotal, fraction, targetReached } = item;
-  const period = PERIOD_THIS[counter.period];
+  const oneGo = counter.goal === 'single';
+  const period = oneGo ? `${PERIOD_THIS[counter.period]}, in one go` : PERIOD_THIS[counter.period];
   const valueColor = fraction == null ? color.textPrimary : textRampAt(Math.min(1, fraction));
   const label = [
     counter.title,
     counter.target != null
-      ? `${formatValue(currentTotal)} of ${formatValue(counter.target)}${counter.unit ? ` ${counter.unit}` : ''}`
+      ? `${oneGo ? 'best attempt ' : ''}${formatValue(currentTotal)} of ${formatValue(counter.target)}${counter.unit ? ` ${counter.unit}` : ''}`
       : `${formatValue(currentTotal)}${counter.unit ? ` ${counter.unit}` : ''}`,
     period.toLowerCase(),
     targetReached ? 'target reached' : null,
@@ -39,7 +40,7 @@ export function CounterTile({ item, onPress }: { item: DashboardCounter; onPress
       </Text>
       <View style={styles.gaugeRow}>
         {counter.target != null ? (
-          <MiniGauge fraction={fraction}>
+          <MiniGauge fraction={fraction} solid={oneGo}>
             <Text
               style={[styles.value, { color: valueColor }]}
               numberOfLines={1}

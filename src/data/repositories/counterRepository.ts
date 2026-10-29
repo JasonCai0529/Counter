@@ -35,9 +35,9 @@ export function createCounter(
     const id = newId();
     const anchorDate = localDateOf(now);
     await tx.run(
-      `INSERT INTO counters (id, title, mode, target, unit, period, anchor_date, status, sort_order, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
-      [id, d.title, d.mode, d.target, d.unit, d.period, anchorDate, sortOrder, now, now],
+      `INSERT INTO counters (id, title, mode, goal, target, unit, period, anchor_date, status, sort_order, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
+      [id, d.title, d.mode, d.goal, d.target, d.unit, d.period, anchorDate, sortOrder, now, now],
     );
     return loadCounter(tx, id);
   });
@@ -45,7 +45,7 @@ export function createCounter(
 
 /**
  * Configuration edits never rewrite entries and never touch anchor_date.
- * Mode can change only while the Counter has no entries (D-014); the check
+ * Mode and goal can change only while the Counter has no entries (D-014); the check
  * runs inside the same transaction as the update.
  */
 export function updateCounter(
@@ -59,7 +59,8 @@ export function updateCounter(
   const d = valid.value;
   return writeTransaction(db, async (tx) => {
     const current = await loadCounter(tx, id);
-    if (current.mode !== d.mode) {
+    // How a target is reached is part of what the history means, like mode.
+    if (current.mode !== d.mode || current.goal !== d.goal) {
       const n = await tx.get<{ n: number }>(
         'SELECT COUNT(*) AS n FROM entries WHERE counter_id = ?',
         [id],
@@ -67,8 +68,8 @@ export function updateCounter(
       if ((n?.n ?? 0) > 0) throw new AppError('mode_locked');
     }
     await tx.run(
-      'UPDATE counters SET title = ?, mode = ?, target = ?, unit = ?, period = ?, updated_at = ? WHERE id = ?',
-      [d.title, d.mode, d.target, d.unit, d.period, now, id],
+      'UPDATE counters SET title = ?, mode = ?, goal = ?, target = ?, unit = ?, period = ?, updated_at = ? WHERE id = ?',
+      [d.title, d.mode, d.goal, d.target, d.unit, d.period, now, id],
     );
     return loadCounter(tx, id);
   });

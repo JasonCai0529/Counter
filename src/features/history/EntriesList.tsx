@@ -10,7 +10,7 @@ import { useEntries } from '../../services/queries';
 import { useCounterServices } from '../../services/useCounterServices';
 import { confirm, EmptyState, ErrorState, LoadingState, notify } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
-import { formatDelta } from '../../shared/formatting/numbers';
+import { formatEntryValue } from '../../shared/formatting/numbers';
 import { formatClock } from '../../shared/formatting/time';
 import { useToday } from '../../shared/hooks/useToday';
 import { color, radius, SCREEN_PADDING, space, type } from '../../shared/theme';
@@ -51,7 +51,7 @@ export function EntriesList({
     haptics.destructiveConfirmation();
     const ok = await confirm({
       title: 'Delete this entry?',
-      message: `${formatDelta(e.value, counter.unit)} on ${dayHeading(e.localDate, today)} at ${formatClock(e.loggedAt)}${e.note ? ` (“${e.note}”)` : ''} will be removed from your history and totals.`,
+      message: `${formatEntryValue(e.value, counter.unit, counter.goal)} on ${dayHeading(e.localDate, today)} at ${formatClock(e.loggedAt)}${e.note ? ` (“${e.note}”)` : ''} will be removed from your history and ${counter.goal === 'single' ? 'best attempts' : 'totals'}.`,
       confirmLabel: 'Delete entry',
       destructive: true,
     });
@@ -115,7 +115,7 @@ export function EntriesList({
           <Pressable
             onPress={() => remove(item)}
             accessibilityRole="button"
-            accessibilityLabel={`${formatDelta(item.value, counter.unit)} at ${formatClock(item.loggedAt)}${item.note ? `, note: ${item.note}` : ''}`}
+            accessibilityLabel={`${formatEntryValue(item.value, counter.unit, counter.goal)} at ${formatClock(item.loggedAt)}${item.note ? `, note: ${item.note}` : ''}`}
             accessibilityHint="Double tap to delete this entry"
             style={({ pressed }) => [
               styles.row,
@@ -127,7 +127,9 @@ export function EntriesList({
           >
             <View style={styles.rowMain}>
               <Text style={styles.value}>
-                {counter.mode === 'tap' ? '+1' : formatDelta(item.value, counter.unit)}
+                {counter.mode === 'tap'
+                  ? '+1'
+                  : formatEntryValue(item.value, counter.unit, counter.goal)}
               </Text>
               {item.note ? (
                 <Text style={styles.note} numberOfLines={3}>

@@ -1,4 +1,4 @@
-import type { CounterMode } from '../../domain/counter/types';
+import { combineMeasure, type CounterGoal, type CounterMode } from '../../domain/counter/types';
 import { localDateOf, timezoneOffsetMinutesAt } from '../../domain/period/calendarDate';
 import { periodContaining, type PeriodWindow } from '../../domain/period/periods';
 import { newId } from '../../domain/progress/ids';
@@ -12,6 +12,7 @@ import type { DeleteOutcome, RecordOutcome } from '../../domain/progress/types';
 import { AppError } from '../../shared/errors/AppError';
 import type { SqlExecutor } from '../database/types';
 import { type AppDatabase, writeTransaction } from '../database/writeQueue';
+import { measureAggregate } from '../mappers';
 import { loadCounter } from './counterRepository';
 
 export type RecordInput = {
@@ -23,19 +24,22 @@ export type RecordInput = {
   loggedAt?: number;
 };
 
+/** A period's measure: its total, or its best single attempt for one-go Counters. */
 export async function windowTotal(
   tx: SqlExecutor,
   counterId: string,
   w: PeriodWindow,
+  goal: CounterGoal = 'total',
 ): Promise<number> {
+  const agg = measureAggregate(goal);
   const row =
     w.end == null
       ? await tx.get<{ t: number | null }>(
-          'SELECT SUM(value) AS t FROM entries WHERE counter_id = ?',
+          `SELECT ${agg}(value) AS t FROM entries WHERE counter_id = ?`,
           [counterId],
         )
       : await tx.get<{ t: number | null }>(
-          'SELECT SUM(value) AS t FROM entries WHERE counter_id = ? AND local_date >= ? AND local_date < ?',
+          `SELECT ${agg}(value) AS t FROM entries WHERE counter_id = ? AND local_date >= ? AND local_date < ?`,
           [counterId, w.start, w.end],
         );
   return row?.t ?? 0;
@@ -73,7 +77,7 @@ export function recordProgress(
     const currentWindow = periodContaining(counter.period, counter.anchorDate, localDateOf(now));
     const inCurrentPeriod = entryWindow.start === currentWindow.start;
 
-    const before = await windowTotal(tx, counter.id, entryWindow);
+    const before = await windowTotal(tx, counter.id, entryWindow, counter.goal);
     const entryId = newId();
     await tx.run(
       `INSERT INTO entries (id, counter_id, value, note, logged_at, local_date, timezone_offset_minutes, created_at)
@@ -89,7 +93,8 @@ export function recordProgress(
         now,
       ],
     );
-    const after = before + value;
+    // One-go: a shorter attempt never adds to a longer one.
+    const after = combineMeasure(counter.goal, before, value);
     return {
       entryId,
       counterId: counter.id,

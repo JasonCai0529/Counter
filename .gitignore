@@ -10,8 +10,9 @@ web-build/
 *.tsbuildinfo
 coverage/
 
-# prototype reference (separate git repository, read-only reference)
-Counter/
+# prototype reference (separate git repository, read-only reference).
+# Anchored: core.ignorecase would otherwise also match src/features/counter/.
+/Counter/
 
 # macOS / editors
 .DS_Store

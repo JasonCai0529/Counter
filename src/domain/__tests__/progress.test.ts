@@ -61,7 +61,14 @@ describe('validation', () => {
       }),
     ).toEqual({
       ok: true,
-      value: { title: 'Read', mode: 'amount', target: null, unit: 'pages', period: 'lifetime' },
+      value: {
+        title: 'Read',
+        mode: 'amount',
+        goal: 'total',
+        target: null,
+        unit: 'pages',
+        period: 'lifetime',
+      },
     });
     expect(
       validateDraft({ title: 'x', mode: 'swipe', target: null, unit: '', period: 'daily' }).ok,

@@ -39,6 +39,7 @@ const detail = (entryCount: number): CounterReadModel => ({
     id: 'c1',
     title: 'Gym',
     mode: 'tap',
+    goal: 'total',
     target: null,
     unit: 'sessions',
     period: 'daily',

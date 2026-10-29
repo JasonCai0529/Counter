@@ -17,11 +17,11 @@ const version = (file: string) => {
 };
 
 describe('fresh install', () => {
-  it('creates schema v4 and is idempotent', async () => {
+  it('creates the current schema and is idempotent', async () => {
     const db = await openTestDb();
     expect(version(db.file)).toBe(SCHEMA_VERSION);
     const again = await migrateDatabase(db.writeConnection, logger);
-    expect(again).toMatchObject({ from: 4, to: 4, created: false });
+    expect(again).toMatchObject({ from: SCHEMA_VERSION, to: SCHEMA_VERSION, created: false });
     await db.dispose();
   });
 });
@@ -135,7 +135,7 @@ describe('V3 → V4 fixtures', () => {
       },
     });
     const db = await openTestDb(paths);
-    expect(version(db.file)).toBe(4);
+    expect(version(db.file)).toBe(SCHEMA_VERSION);
 
     const counters = await db.read.all<{
       id: string;
@@ -198,7 +198,7 @@ describe('V3 → V4 fixtures', () => {
     const paths = tempDbFile();
     buildV3(paths.file, {});
     const db = await openTestDb(paths);
-    expect(version(db.file)).toBe(4);
+    expect(version(db.file)).toBe(SCHEMA_VERSION);
     expect(await db.read.get<{ n: number }>('SELECT COUNT(*) AS n FROM counters')).toEqual({
       n: 0,
     });
@@ -276,13 +276,13 @@ describe('V3 → V4 fixtures', () => {
 });
 
 describe('legacy v0 database', () => {
-  it('walks v0 → v4; pre-v1 global entries are unreachable and dropped', async () => {
+  it('walks v0 → current; pre-v1 global entries are unreachable and dropped', async () => {
     const paths = tempDbFile();
     buildV0(paths.file, [
       { id: 'old', value: 3, logged_at: ms(2026, 1, 1), local_date: '2026-01-01' },
     ]);
     const db = await openTestDb(paths);
-    expect(version(db.file)).toBe(4);
+    expect(version(db.file)).toBe(SCHEMA_VERSION);
     expect(await db.read.get<{ n: number }>('SELECT COUNT(*) AS n FROM entries')).toEqual({ n: 0 });
     await db.dispose();
   });

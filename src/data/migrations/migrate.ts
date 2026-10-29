@@ -1,6 +1,6 @@
 import type { Logger } from '../../platform/logging/logger';
 import { AppError } from '../../shared/errors/AppError';
-import { SCHEMA_V4, SCHEMA_VERSION, V4_TABLES } from '../database/schema';
+import { SCHEMA_V4, SCHEMA_V5_STEP, SCHEMA_VERSION, V4_TABLES } from '../database/schema';
 import type { SqlConnection } from '../database/types';
 import { inTransaction } from '../database/writeQueue';
 import { legacyV0toV1, legacyV1toV2, legacyV2toV3, tableExists } from './legacy';
@@ -40,6 +40,7 @@ export async function migrateDatabase(
       if (!legacy) {
         await inTransaction(db, async (tx) => {
           await tx.exec(SCHEMA_V4);
+          await tx.exec(SCHEMA_V5_STEP);
           await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
         });
         log.info('db.created', { version: SCHEMA_VERSION });
@@ -70,6 +71,15 @@ export async function migrateDatabase(
         droppedOrphans: v4.droppedOrphans,
         droppedInvalid: v4.droppedInvalid,
       });
+    }
+
+    if (version < 5) {
+      await inTransaction(db, async (tx) => {
+        await tx.exec(SCHEMA_V5_STEP);
+        await tx.exec('PRAGMA user_version = 5');
+      });
+      version = 5;
+      log.info('db.migrated.v5');
     }
 
     for (const table of V4_TABLES) {

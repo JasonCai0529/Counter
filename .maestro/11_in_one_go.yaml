@@ -1,0 +1,65 @@
+# In one go: 4 + 4 + 8 is not 10. Only a single attempt of 10 reaches the target.
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Push-ups'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'In one go.*'
+- takeScreenshot: e2e/11-wizard-style
+- tapOn:
+    id: 'wizard-next'
+- assertVisible: 'How many in one go?'
+- assertNotVisible: 'Continue without one'
+- inputText: '10'
+- tapOn:
+    id: 'wizard-next'
+- inputText: 'reps'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Start counting'
+- assertVisible: 'Best attempt today: 0 of 10 reps in one go'
+- takeScreenshot: e2e/11-empty
+- tapOn:
+    id: 'add-button'
+- assertVisible: 'Log an attempt'
+- inputText: '4'
+- tapOn:
+    id: 'amount-submit'
+- tapOn:
+    id: 'add-button'
+- inputText: '4'
+- tapOn:
+    id: 'amount-submit'
+- tapOn:
+    id: 'add-button'
+- inputText: '8'
+- tapOn:
+    id: 'amount-submit'
+# 16 reps in total, but no single attempt reached 10.
+- extendedWaitUntil:
+    visible: 'Best attempt today: 8 of 10 reps in one go'
+    timeout: 3000
+- assertNotVisible: 'Target reached. Dismiss celebration'
+- takeScreenshot: e2e/11-near-miss
+- tapOn:
+    id: 'add-button'
+- inputText: '10'
+- tapOn:
+    id: 'amount-submit'
+- extendedWaitUntil:
+    visible: 'Target reached. Dismiss celebration'
+    timeout: 5000
+- takeScreenshot: e2e/11-ceremony
+- tapOn: 'Target reached. Dismiss celebration'
+- extendedWaitUntil:
+    visible: 'Target reached in one go today. Best attempt 10 reps'
+    timeout: 5000
+- takeScreenshot: e2e/11-reached
+- tapOn: 'History'
+- assertVisible: '.*best 10 / 10 reps.*'
+- takeScreenshot: e2e/11-history

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { CounterReadModel } from '../../data/queries/readModels';
-import type { CounterMode, CounterPeriod } from '../../domain/counter/types';
+import type { CounterPeriod } from '../../domain/counter/types';
 import { parseTarget, TITLE_MAX, UNIT_MAX, validateTitle } from '../../domain/counter/validation';
 import { PERIOD_LABEL } from '../../domain/period/format';
 import { formatReminderTime } from '../../domain/reminder/types';
@@ -24,13 +24,20 @@ import {
 import { userMessageOf } from '../../shared/errors/AppError';
 import { formatValue, plural } from '../../shared/formatting/numbers';
 import { color, space, type } from '../../shared/theme';
-import { MODE_OPTIONS, PERIOD_OPTIONS } from '../create-counter/CreateCounterScreen';
+import {
+  COUNT_STYLE_LABEL,
+  type CountStyle,
+  countStyleOf,
+  fromCountStyle,
+  MODE_OPTIONS,
+  PERIOD_OPTIONS,
+} from '../create-counter/CreateCounterScreen';
 
 export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) {
   const { counter, entryCount, reward, reminder } = detail;
   const services = useCounterServices();
   const [title, setTitle] = useState(counter.title);
-  const [mode, setMode] = useState<CounterMode>(counter.mode);
+  const [style, setStyle] = useState<CountStyle>(countStyleOf(counter));
   // The prototype rendered a null target as the text "null"; empty means none.
   const [targetText, setTargetText] = useState(
     counter.target != null ? String(counter.target) : '',
@@ -42,10 +49,15 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
 
   const hasHistory = entryCount > 0;
   const titleCheck = validateTitle(title);
-  const target = parseTarget(targetText);
+  const oneGo = style === 'single';
+  const parsed = parseTarget(targetText);
+  const target: typeof parsed =
+    oneGo && parsed.ok && parsed.value == null
+      ? { ok: false, error: 'In one go needs a target to reach.' }
+      : parsed;
   const dirty =
     title.trim() !== counter.title ||
-    mode !== counter.mode ||
+    style !== countStyleOf(counter) ||
     (target.ok ? target.value : NaN) !== counter.target ||
     unit.trim() !== counter.unit ||
     period !== counter.period;
@@ -73,7 +85,13 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
     setBusy(true);
     setError(null);
     try {
-      await services.updateCounter(counter.id, { title, mode, target: target.value, unit, period });
+      await services.updateCounter(counter.id, {
+        title,
+        ...fromCountStyle(style),
+        target: target.value,
+        unit,
+        period,
+      });
       haptics.selection();
       router.back();
     } catch (e) {
@@ -166,11 +184,13 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
           label="Target"
           value={targetText}
           onChangeText={setTargetText}
-          placeholder="No target"
+          placeholder={oneGo ? 'Required' : 'No target'}
           hint={
-            counter.target != null && targetText.trim() === ''
-              ? 'Without a target there is no percentage and no celebration.'
-              : 'Leave empty for no target.'
+            oneGo
+              ? 'Reached only when a single attempt gets there.'
+              : counter.target != null && targetText.trim() === ''
+                ? 'Without a target there is no percentage and no celebration.'
+                : 'Leave empty for no target.'
           }
           error={target.ok ? null : target.error}
           testID="settings-target"
@@ -196,15 +216,15 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
           <Group>
             <Row
               label="Mode"
-              value={counter.mode === 'tap' ? 'One tap at a time' : 'Enter an amount'}
+              value={COUNT_STYLE_LABEL[countStyleOf(counter)]}
               accessibilityHint="Locked"
             />
           </Group>
         ) : (
           <ChoiceList
             options={MODE_OPTIONS}
-            value={mode}
-            onChange={setMode}
+            value={style}
+            onChange={setStyle}
             accessibilityLabel="Counting mode"
           />
         )}
@@ -258,7 +278,7 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
         title="Lifecycle"
         footer={
           counter.target != null
-            ? `Target: ${formatValue(counter.target)}${counter.unit ? ` ${counter.unit}` : ''} per ${PERIOD_LABEL[counter.period].toLowerCase()} period.`
+            ? `Target: ${formatValue(counter.target)}${counter.unit ? ` ${counter.unit}` : ''}${counter.goal === 'single' ? ' in one go' : ''} per ${PERIOD_LABEL[counter.period].toLowerCase()} period.`
             : undefined
         }
       >

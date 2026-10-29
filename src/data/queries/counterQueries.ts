@@ -3,6 +3,7 @@ import type { SqlExecutor } from '../database/types';
 import {
   COUNTER_COLUMNS,
   type CounterRow,
+  measureAggregate,
   type ReminderRow,
   REWARD_COLUMNS,
   type RewardRow,
@@ -11,7 +12,7 @@ import {
   toReward,
 } from '../mappers';
 import type { CounterReadModel, RecentPeriod } from './readModels';
-import type { Counter } from '../../domain/counter/types';
+import { combineMeasure, type Counter, type CounterGoal } from '../../domain/counter/types';
 import type { CalendarDate } from '../../domain/period/calendarDate';
 
 /** Mini-ring strip span by cadence; Lifetime shows the last seven days. */
@@ -39,11 +40,13 @@ export function stripWindows(counter: Counter, today: CalendarDate) {
 export function bucketRecent(
   windows: ReturnType<typeof stripWindows>,
   daily: readonly { date: string; total: number }[],
+  goal: CounterGoal = 'total',
 ): RecentPeriod[] {
   return windows.map((w, i) => {
     let total = 0;
     for (const d of daily)
-      if (d.date >= w.start && (w.end == null || d.date < w.end)) total += d.total;
+      if (d.date >= w.start && (w.end == null || d.date < w.end))
+        total = combineMeasure(goal, total, d.total);
     return { key: w.start, window: w, total, isCurrent: i === windows.length - 1 };
   });
 }
@@ -59,15 +62,16 @@ export async function getCounterDetail(
   const windows = stripWindows(counter, today);
   const from = windows[0]?.start ?? today;
 
+  const agg = measureAggregate(counter.goal);
   const [totals, daily, reward, reminder] = await Promise.all([
-    db.get<{ total: number | null; n: number; cur: number | null }>(
-      `SELECT SUM(value) AS total, COUNT(*) AS n,
-         SUM(CASE WHEN local_date >= ? AND (? IS NULL OR local_date < ?) THEN value ELSE 0 END) AS cur
+    db.get<{ n: number; cur: number | null }>(
+      `SELECT COUNT(*) AS n,
+         ${agg}(CASE WHEN local_date >= ? AND (? IS NULL OR local_date < ?) THEN value END) AS cur
        FROM entries WHERE counter_id = ?`,
       [window.start, window.end, window.end, id],
     ),
     db.all<{ date: string; total: number }>(
-      `SELECT local_date AS date, SUM(value) AS total FROM entries
+      `SELECT local_date AS date, ${agg}(value) AS total FROM entries
        WHERE counter_id = ? AND local_date >= ? GROUP BY local_date`,
       [id, from],
     ),
@@ -84,7 +88,7 @@ export async function getCounterDetail(
     window,
     currentTotal: totals?.cur ?? 0,
     entryCount: totals?.n ?? 0,
-    recent: bucketRecent(windows, daily),
+    recent: bucketRecent(windows, daily, counter.goal),
     reward: reward ? toReward(reward) : null,
     reminder: reminder ? toReminder(reminder) : null,
   };
