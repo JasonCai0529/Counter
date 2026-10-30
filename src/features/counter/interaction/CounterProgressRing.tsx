@@ -1,15 +1,15 @@
-import { type ReactNode, useId } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated, { type SharedValue, useAnimatedProps, useAnimatedStyle } from 'react-native-reanimated';
-import Svg, { Defs, G, Line, Mask, Path } from 'react-native-svg';
+import { memo, type ReactNode } from 'react';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
+import Animated, { type AnimatedStyle, type SharedValue, useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
+import Svg, { Line, Path } from 'react-native-svg';
 
 import { PROGRESS_TRACK, rampAt } from '../../../shared/theme';
 
 /**
  * The signature gauge (protected; geometry ported unchanged from the
  * prototype): a 300° arc with a 60° opening, eleven ticks, the green→indigo
- * ramp revealed by an animated dash mask so the colour at any point never
- * shifts while the fill grows.
+ * ramp revealed over a static band so the colour at any point never shifts
+ * while the fill grows.
  *
  * `targetless` draws the instrument without any fill — no fabricated
  * percentage (docs/03). The pulse still answers each tap.
@@ -29,7 +29,6 @@ const GAP_DEG = VISUAL_GAP + 2 * CAP_DEG;
 const SWEEP = 360 - GAP_DEG;
 const START = -SWEEP / 2;
 const END = SWEEP / 2;
-const ARC_LEN = 2 * Math.PI * R * (SWEEP / 360);
 
 /** Usable width inside the ring. */
 export const RING_HOLE = RING_SIZE - STROKE * 2;
@@ -79,7 +78,100 @@ const SLICES = Array.from({ length: SEGMENTS }, (_, i) => {
   return { d: arc(from, to), color: rampAt(i / (SEGMENTS - 1)) };
 });
 
-const AnimatedPath = Animated.createAnimatedComponent(Path);
+/** Fill angles below are measured clockwise from 12 o'clock, like `polar`. */
+const HALF = 180;
+
+/**
+ * The full green→indigo band, drawn once. It never redraws: the fill is
+ * revealed by rotating clip views over static copies of it, which the GPU
+ * composites. (Animating an SVG mask redrew all 72 slices on the CPU every
+ * frame of the chase — the lag in fast tapping.)
+ */
+const GradientBand = memo(function GradientBand() {
+  return (
+    <Svg width={RING_SIZE} height={RING_SIZE}>
+      {SLICES.map((s, i) => (
+        <Path key={i} d={s.d} stroke={s.color} strokeWidth={STROKE} strokeLinecap="butt" fill="none" />
+      ))}
+    </Svg>
+  );
+});
+
+/**
+ * A view whose child is the static band, counter-rotated so the band stays
+ * put on screen whatever its ancestors' rotation. `left`/`top` place the
+ * band's box (whose centre is the ring centre) in the parent's coordinates.
+ */
+function BandWindow({ counter, left, top }: { counter: AnimatedStyle<ViewStyle> | ViewStyle; left: number; top: number }) {
+  return (
+    <Animated.View style={[styles.band, { left, top }, counter]}>
+      <GradientBand />
+    </Animated.View>
+  );
+}
+
+/**
+ * Reveals the band from START through `progress` of the sweep, exactly
+ * where the old round-capped mask stroke did: a wedge built from two
+ * half-plane rotations (≤ 180° each) plus a round cap disc at both ends.
+ * Only transforms and opacity animate.
+ */
+function FillReveal({ progress }: { progress: SharedValue<number> }) {
+  const sweep = useDerivedValue(() => {
+    const p = progress.value;
+    return (p < 0 ? 0 : p > 1 ? 1 : p) * SWEEP;
+  });
+  // Net rotation of every band copy must be zero: frame (START) + rotator + counter.
+  const rightRot = useAnimatedStyle(() => ({ transform: [{ rotate: `${Math.min(sweep.value, HALF)}deg` }] }));
+  const rightCounter = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${-START - Math.min(sweep.value, HALF)}deg` }],
+  }));
+  const leftRot = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${Math.max(0, sweep.value - HALF)}deg` }],
+  }));
+  const leftCounter = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${-START - Math.max(0, sweep.value - HALF)}deg` }],
+  }));
+  const headRot = useAnimatedStyle(() => ({
+    // A zero-length stroke still paints its round caps; the mask hid it below 0.0001.
+    opacity: progress.value <= 0.0001 ? 0 : 1,
+    transform: [{ rotate: `${sweep.value}deg` }],
+  }));
+  const headCounter = useAnimatedStyle(() => ({ transform: [{ rotate: `${-START - sweep.value}deg` }] }));
+  const startCap = useAnimatedStyle(() => ({ opacity: progress.value <= 0.0001 ? 0 : 1 }));
+
+  return (
+    <View style={styles.frame} pointerEvents="none">
+      {/* Local 0°…180°: the right half, swept by a rotating left half-plane. */}
+      <View style={[styles.clip, { left: C, width: C }]}>
+        <Animated.View style={[styles.rotator, { left: -C }, rightRot]}>
+          <View style={[styles.clip, { left: 0, width: C }]}>
+            <BandWindow counter={rightCounter} left={0} top={0} />
+          </View>
+        </Animated.View>
+      </View>
+      {/* Local 180°…300°: the left half, swept by a rotating right half-plane. */}
+      <View style={[styles.clip, { left: 0, width: C }]}>
+        <Animated.View style={[styles.rotator, { left: 0 }, leftRot]}>
+          <View style={[styles.clip, { left: C, width: C }]}>
+            <BandWindow counter={leftCounter} left={-C} top={0} />
+          </View>
+        </Animated.View>
+      </View>
+      {/* Round caps: discs that look through to the same static band. */}
+      <Animated.View style={[styles.rotator, styles.capHost, startCap]}>
+        <View style={styles.cap}>
+          <BandWindow counter={STATIC_COUNTER} left={-CAP_LEFT} top={-CAP_TOP} />
+        </View>
+      </Animated.View>
+      <Animated.View style={[styles.rotator, styles.capHost, headRot]}>
+        <View style={styles.cap}>
+          <BandWindow counter={headCounter} left={-CAP_LEFT} top={-CAP_TOP} />
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
 
 type Props = {
   /** 0 to 1, already clamped by the caller. */
@@ -95,61 +187,24 @@ type Props = {
 };
 
 export function CounterProgressRing({ progress, pulse, targetless, children, footer, tickColor = TICK, solid }: Props) {
-  // Unique per instance: react-native-svg Defs ids share a global registry.
-  const maskId = `ringReveal${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-
-  const maskProps = useAnimatedProps(() => ({
-    strokeDashoffset: ARC_LEN * (1 - progress.value),
-    // A zero-length dash still paints its round caps as a dot.
-    strokeOpacity: progress.value <= 0.0001 ? 0 : 1,
-  }));
-
   const ringStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pulse ? pulse.value : 1 }],
   }));
 
   return (
     <View style={styles.host}>
-      <Animated.View style={ringStyle}>
-        <Svg width={RING_SIZE} height={RING_SIZE}>
-          {!targetless ? (
-            <Defs>
-              <Mask
-                id={maskId}
-                maskUnits="userSpaceOnUse"
-                maskContentUnits="userSpaceOnUse"
-                x={0}
-                y={0}
-                width={RING_SIZE}
-                height={RING_SIZE}
-              >
-                <AnimatedPath
-                  d={TRACK_D}
-                  stroke="#fff"
-                  strokeWidth={STROKE}
-                  strokeLinecap="round"
-                  fill="none"
-                  strokeDasharray={[ARC_LEN, ARC_LEN]}
-                  animatedProps={maskProps}
-                />
-              </Mask>
-            </Defs>
-          ) : null}
-
+      <Animated.View style={[styles.layers, ringStyle]}>
+        <Svg width={RING_SIZE} height={RING_SIZE} style={StyleSheet.absoluteFill}>
           <Path d={TRACK_D} stroke={PROGRESS_TRACK} strokeWidth={STROKE} strokeLinecap="round" fill="none" />
-
-          {!targetless ? (
-            <G mask={`url(#${maskId})`}>
-              {SLICES.map((s, i) => (
-                <Path key={i} d={s.d} stroke={s.color} strokeWidth={STROKE} strokeLinecap="butt" fill="none" />
-              ))}
-            </G>
-          ) : null}
-
-          {(solid ? [] : TICKS).map((t, i) => (
-            <Line key={i} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke={tickColor} strokeWidth={TICK_W} strokeLinecap="round" />
-          ))}
         </Svg>
+        {!targetless ? <FillReveal progress={progress} /> : null}
+        {!solid ? (
+          <Svg width={RING_SIZE} height={RING_SIZE} style={StyleSheet.absoluteFill}>
+            {TICKS.map((t, i) => (
+              <Line key={i} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke={tickColor} strokeWidth={TICK_W} strokeLinecap="round" />
+            ))}
+          </Svg>
+        ) : null}
       </Animated.View>
 
       <View style={styles.center} pointerEvents="none">
@@ -162,8 +217,29 @@ export function CounterProgressRing({ progress, pulse, targetless, children, foo
   );
 }
 
+/** The cap disc sits on the centreline at local 0°, i.e. straight up in the frame. */
+const CAP_LEFT = C - STROKE / 2;
+const CAP_TOP = C - R - STROKE / 2;
+const STATIC_COUNTER: ViewStyle = { transform: [{ rotate: `${-START}deg` }] };
+
 const styles = StyleSheet.create({
   host: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
+  layers: { width: RING_SIZE, height: RING_SIZE },
+  // Local frame: 0° is where the fill starts.
+  frame: { ...StyleSheet.absoluteFill, transform: [{ rotate: `${START}deg` }] },
+  clip: { position: 'absolute', top: 0, height: RING_SIZE, overflow: 'hidden' },
+  rotator: { position: 'absolute', top: 0, width: RING_SIZE, height: RING_SIZE },
+  band: { position: 'absolute', width: RING_SIZE, height: RING_SIZE },
+  capHost: { left: 0 },
+  cap: {
+    position: 'absolute',
+    left: CAP_LEFT,
+    top: CAP_TOP,
+    width: STROKE,
+    height: STROKE,
+    borderRadius: STROKE / 2,
+    overflow: 'hidden',
+  },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   gapSlot: {
     position: 'absolute',

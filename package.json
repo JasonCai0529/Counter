@@ -57,5 +57,10 @@
     "prettier": "^3.9.10",
     "react-dom": "^19.2.3",
     "typescript": "~6.0.3"
+  },
+  "reanimated": {
+    "staticFeatureFlags": {
+      "IOS_SYNCHRONOUSLY_UPDATE_UI_PROPS": true
+    }
   }
 }
