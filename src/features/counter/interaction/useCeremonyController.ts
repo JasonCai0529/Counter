@@ -24,6 +24,9 @@ import {
 
 const FLIP_SPRING = { damping: 18, stiffness: 78, mass: 1.1 };
 const LEAP_SPRING = { damping: 19, stiffness: 86, mass: 1 };
+const RETURN_AFTER_LEAP = 260;
+/** While the clip plays the scrim lifts to half, so the Counter (and its full ring) shows around it. */
+const VIDEO_DIM = 0.5;
 
 export type CeremonyReward = {
   kind: 'audio' | 'video';
@@ -199,6 +202,10 @@ export function useCeremonyController(a: Args) {
               break;
             case 'leap':
               leap.value = withSpring(1, LEAP_SPRING);
+              // With the clip lifted clear, the card turns back to its face:
+              // the full ring stays behind the video instead of a dark back.
+              cardFlip.value = withDelay(RETURN_AFTER_LEAP, withSpring(0, FLIP_SPRING));
+              dim.value = withDelay(RETURN_AFTER_LEAP, withTiming(VIDEO_DIM, { duration: 520 }));
               break;
             case 'showAudio':
               phaseRef.current = 'reward';

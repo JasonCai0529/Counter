@@ -16,6 +16,9 @@ import { applyAudioMode } from '../../../platform/audio/sounds';
  * never rotates and is never resized by width/height animation: it is laid out
  * once at full size and only translated and scaled. The card's turn happens on
  * a plain View beside it.
+ *
+ * The box takes the clip's own shape (as the person recorded it) and the
+ * picture is fitted, never cropped.
  */
 export function CeremonyReel({
   uri,
@@ -33,9 +36,10 @@ export function CeremonyReel({
   onEnd: () => void;
 }) {
   const { width, height } = useWindowDimensions();
-  const openW = Math.min(width * 0.94, 540);
-  const openMaxH = height * 0.68;
-  const [ratio, setRatio] = useState(1);
+  const maxW = Math.min(width * 0.94, 540);
+  const maxH = height * 0.66;
+  /** Displayed width / height. Null until measured; the box stays hidden until the leap. */
+  const [ratio, setRatio] = useState<number | null>(null);
 
   // Mounted but not started: it holds on frame one until the card has turned.
   const player = useVideoPlayer({ uri }, (p) => {
@@ -73,18 +77,42 @@ export function CeremonyReel({
     };
   }, [playing, player, onEnd]);
 
+  /**
+   * The track's natural size ignores its rotation flag — an iPhone portrait
+   * clip is stored 1920×1080 and turned on playback — so the shape comes from
+   * a decoded frame, which expo-video renders with the rotation applied.
+   */
+  useEffect(() => {
+    let live = true;
+    player
+      .generateThumbnailsAsync(0, { maxWidth: 96, maxHeight: 96 })
+      .then(([thumb]) => {
+        if (live && thumb && thumb.width > 0 && thumb.height > 0) setRatio(thumb.width / thumb.height);
+      })
+      .catch((e) => logger.warn('reward.video_measure_failed', undefined, e));
+    return () => {
+      live = false;
+    };
+  }, [player]);
+
   useEventListener(player, 'playToEnd', onEnd);
   useEventListener(player, 'sourceLoad', () => {
+    // Fallback only: right for unrotated clips, and `contain` keeps the rest uncropped.
     const size = player.videoTrack?.size;
-    if (size?.width && size?.height) setRatio(Math.min(1.85, Math.max(0.52, size.width / size.height)));
+    if (size?.width && size?.height) setRatio((r) => r ?? size.width / size.height);
   });
 
   // expo-video leaves the session in .playback; restoring on unmount is the
   // only point where it reliably sticks.
   useEffect(() => applyAudioMode, []);
 
-  const openH = Math.min(openW / ratio, openMaxH);
-  const from = box / openW;
+  // Fit the clip's shape inside the space, keeping its proportions exactly.
+  const shape = ratio ?? 9 / 16;
+  const fitsWidth = maxW / shape <= maxH;
+  const openW = fitsWidth ? maxW : maxH * shape;
+  const openH = fitsWidth ? maxW / shape : maxH;
+  // Starts no bigger than the card it rises from.
+  const from = Math.min(box / openW, box / openH);
 
   const style = useAnimatedStyle(() => {
     const t = open.value;
@@ -97,13 +125,13 @@ export function CeremonyReel({
   return (
     <Animated.View style={[styles.host, { width: openW, height: openH, left: (box - openW) / 2, top: (box - openH) / 2 }, style]}>
       <Pressable style={styles.fill} onPress={onEnd} accessibilityRole="button" accessibilityLabel="Skip reward video">
-        <VideoView player={player} style={styles.fill} contentFit="cover" nativeControls={false} />
+        <VideoView player={player} style={styles.fill} contentFit="contain" nativeControls={false} />
       </Pressable>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  host: { position: 'absolute', overflow: 'hidden', backgroundColor: '#040705', zIndex: 6 },
+  host: { position: 'absolute', overflow: 'hidden', borderRadius: 24, zIndex: 6 },
   fill: { width: '100%', height: '100%' },
 });
