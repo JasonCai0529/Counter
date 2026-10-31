@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -15,7 +15,7 @@ import { playableRewardUri } from '../../platform/media/rewardFiles';
 import { preferences } from '../../platform/preferences/preferences';
 import { reconcileRemindersSoon } from '../../platform/notifications/notifications';
 import { useDb } from '../../services/DatabaseProvider';
-import { invalidateCounter, useCounterServices } from '../../services/useCounterServices';
+import { invalidateCounter, refreshAfterWrites, useCounterServices } from '../../services/useCounterServices';
 import { Icon, IconButton } from '../../shared/components';
 import { formatDelta, formatValue } from '../../shared/formatting/numbers';
 import { useNow } from '../../shared/hooks/useNow';
@@ -193,6 +193,26 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
       if (quietTimer.current) clearTimeout(quietTimer.current);
     },
     [],
+  );
+
+  // Leaving (back, swipe or a pushed screen): bookkeeping that was waiting for
+  // a pause in tapping happens now, so the Dashboard is current on arrival.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        if (quietTimer.current) {
+          clearTimeout(quietTimer.current);
+          quietTimer.current = null;
+        }
+        if (reconcileTimer.current) {
+          clearTimeout(reconcileTimer.current);
+          reconcileTimer.current = null;
+          reconcileRemindersSoon(db.read, 'progress');
+        }
+        void refreshAfterWrites(db, qc, counter.id);
+      },
+      [counter.id, db, qc],
+    ),
   );
 
   const announce = useCallback(

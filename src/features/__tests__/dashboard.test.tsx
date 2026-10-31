@@ -6,12 +6,22 @@ import { renderWithProviders } from '../../../test/renderHelpers';
 import { DashboardScreen, summarySentence } from '../dashboard/DashboardScreen';
 
 let mockState: { isPending: boolean; isError: boolean; data?: DashboardReadModel; error?: unknown };
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+const mockRefresh = jest.fn(() => Promise.resolve());
+let mockFocus: (() => void) | null = null;
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+  // Captured so a test can simulate the screen regaining focus.
+  useFocusEffect: (cb: () => void) => {
+    mockFocus = cb;
+  },
+}));
+jest.mock('../../services/DatabaseProvider', () => ({ useDb: () => ({}) }));
 jest.mock('../../services/queries', () => ({
   useDashboard: () => ({ ...mockState, refetch: jest.fn() }),
 }));
 jest.mock('../../services/useCounterServices', () => ({
   useCounterServices: () => ({ reorder: jest.fn() }),
+  refreshAfterWrites: (...a: unknown[]) => mockRefresh(...(a as [])),
 }));
 
 const counter = (over: Partial<Counter>): Counter => ({
@@ -137,5 +147,17 @@ describe('summary sentence', () => {
         targetedCount: 0,
       }),
     ).toBe('Nothing recorded yet today.');
+  });
+});
+
+describe('dashboard freshness', () => {
+  it('re-reads after pending writes when it regains focus, not on first appearance', async () => {
+    mockRefresh.mockClear();
+    mockState = { isPending: true, isError: false };
+    await renderWithProviders(<DashboardScreen />);
+    mockFocus?.();
+    expect(mockRefresh).not.toHaveBeenCalled();
+    mockFocus?.();
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
   });
 });

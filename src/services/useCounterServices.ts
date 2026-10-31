@@ -56,6 +56,21 @@ export function invalidateCounter(
   }
 }
 
+/**
+ * Re-read the Dashboard once every write queued so far has committed, so a
+ * refetch can never read the database before the last tap lands.
+ */
+export function refreshAfterWrites(
+  db: AppDatabase,
+  qc: QueryClient,
+  counterId?: string,
+): Promise<void> {
+  return db.queue.drain().then(() => {
+    if (counterId) invalidateCounter(qc, counterId);
+    else void qc.invalidateQueries({ queryKey: queryKeys.dashboardAll, refetchType: 'active' });
+  });
+}
+
 export function invalidateEverything(qc: QueryClient) {
   return qc.invalidateQueries({ queryKey: queryKeys.all });
 }

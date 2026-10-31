@@ -1,5 +1,6 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeArea } from '../../shared/components/SafeArea';
 
@@ -7,7 +8,8 @@ import type { DashboardReadModel } from '../../data/queries/readModels';
 import { dayHeading } from '../../domain/period/format';
 import { haptics } from '../../platform/haptics/haptics';
 import { useDashboard } from '../../services/queries';
-import { useCounterServices } from '../../services/useCounterServices';
+import { useDb } from '../../services/DatabaseProvider';
+import { refreshAfterWrites, useCounterServices } from '../../services/useCounterServices';
 import {
   EmptyState,
   ErrorState,
@@ -49,6 +51,20 @@ export function summarySentence(s: DashboardReadModel['summary']): string {
 
 export function DashboardScreen() {
   const query = useDashboard();
+  const db = useDb();
+  const qc = useQueryClient();
+  const firstFocus = useRef(true);
+  // Back from anywhere: re-read once pending writes land. Tiles must always
+  // match their Counter; a few local reads cost far less than a stale tile.
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      void refreshAfterWrites(db, qc);
+    }, [db, qc]),
+  );
   const services = useCounterServices();
   const [reordering, setReordering] = useState(false);
   const [order, setOrder] = useState<string[]>([]);

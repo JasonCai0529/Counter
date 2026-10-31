@@ -1,0 +1,29 @@
+# The Dashboard tile reflects progress the moment you return, even when you
+# leave straight after tapping (no quiet pause on the Counter screen).
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- runFlow:
+    file: subflows/create_tap.yaml
+    env: { TITLE: 'Push-ups', TARGET: '20', UNIT: 'sets' }
+- tapOn:
+    id: 'add-button'
+    repeat: 5
+    delay: 40
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible: 'Push-ups, 5 of 20 sets, today'
+    timeout: 1500
+- takeScreenshot: e2e/12-dashboard-after-back
+- tapOn: 'Push-ups, 5 of 20 sets, today'
+- tapOn:
+    id: 'add-button'
+    repeat: 15
+    delay: 40
+- tapOn: 'Target reached. Dismiss celebration'
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible: 'Push-ups, 20 of 20 sets, today, target reached'
+    timeout: 1500
