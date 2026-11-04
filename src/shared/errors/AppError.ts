@@ -13,6 +13,11 @@ export type AppErrorCode =
   | 'counter_inactive'
   | 'entry_not_found'
   | 'mode_locked'
+  | 'task_not_found'
+  | 'task_past'
+  | 'task_linked'
+  | 'task_has_progress'
+  | 'task_limit'
   | 'validation'
   | 'reward_install_failed'
   | 'reward_rejected'
@@ -33,6 +38,12 @@ const DEFAULT_MESSAGES: Record<AppErrorCode, string> = {
   counter_inactive: 'This Counter is not active. Restore it to add progress.',
   entry_not_found: 'That entry no longer exists.',
   mode_locked: 'The counting mode can’t change once progress has been recorded.',
+  task_not_found: 'This task no longer exists.',
+  task_past: 'Lists from earlier days are kept as they were.',
+  task_linked: 'This task follows a Counter. Add progress on the Counter.',
+  task_has_progress:
+    'This task already has progress of its own. Add a new task to follow a Counter.',
+  task_limit: 'Today’s list is full. Finish or remove a task first.',
   validation: 'Please check the highlighted value.',
   reward_install_failed: 'That reward couldn’t be saved. Your previous reward is unchanged.',
   reward_rejected: 'That file can’t be used as a reward.',

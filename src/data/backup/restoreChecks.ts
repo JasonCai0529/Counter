@@ -1,4 +1,4 @@
-import { V4_TABLES } from '../database/schema';
+import { REQUIRED_TABLES } from '../database/schema';
 import type { SqlExecutor } from '../database/types';
 
 export type DatasetCounts = { counters: number; entries: number; rewards: number };
@@ -27,7 +27,7 @@ export async function validateStagedDatabase(db: SqlExecutor): Promise<RestoreCh
   if (integrity.length !== 1 || integrity[0]!.integrity_check !== 'ok') {
     return { ok: false, reason: 'The backup’s database is damaged.' };
   }
-  for (const table of V4_TABLES) {
+  for (const table of REQUIRED_TABLES) {
     const t = await db.get<{ n: number }>(
       "SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = ?",
       [table],
@@ -49,7 +49,10 @@ export async function validateStagedDatabase(db: SqlExecutor): Promise<RestoreCh
           OR (note IS NOT NULL AND length(note) > 160)
           OR local_date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]') +
        (SELECT COUNT(*) FROM counter_reminders WHERE enabled NOT IN (0,1) OR time_minutes NOT BETWEEN 0 AND 1439) +
-       (SELECT COUNT(*) FROM counter_rewards WHERE kind NOT IN ('audio','video')) AS n`,
+       (SELECT COUNT(*) FROM counter_rewards WHERE kind NOT IN ('audio','video')) +
+       (SELECT COUNT(*) FROM day_tasks WHERE length(trim(title)) = 0 OR NOT (target > 0)
+          OR local_date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]') +
+       (SELECT COUNT(*) FROM day_task_entries WHERE NOT (value > 0) OR task_id IS NULL) AS n`,
   );
   if ((bad?.n ?? 0) > 0)
     return { ok: false, reason: 'The backup contains data Counter can’t use.' };

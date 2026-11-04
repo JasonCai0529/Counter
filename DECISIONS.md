@@ -318,3 +318,13 @@ This file records decisions that should not be repeatedly reopened by coding age
 **Decision:** Do not allow V1 implementation scope to expand into cloud sync/accounts, Android, Apple Health, AI coaching, social/leaderboards, subscriptions, widgets/watchOS, shared Counters, or automatic activity tracking.
 
 **Status:** Accepted.
+
+---
+
+## D-035 — Daily task list
+
+**Decision:** Add a task list for the day: a short plan (max 20) of things to do, each with a number to reach ("20 push-ups", "30 questions", "50 balls potted"). A task either counts on the list itself (+1, an amount, or "Finish") or follows an active Counter, in which case its progress is that Counter's measure on that calendar day (best attempt for in-one-go Counters). Linked progress is derived from `entries`, never copied; logging for a linked task happens on the Counter screen, where MICRO/CEREMONY live. Standalone tasks own rows in `day_task_entries` (`value > 0`, cascade on task delete). Only today's list can change; earlier lists are a read-only record. A new day starts empty, with a one-tap "Repeat <day>'s list" (fresh progress; links to inactive Counters are dropped). Finishing the whole list gets one calm acknowledgement (success haptic + banner), not a CEREMONY. Deleting a Counter keeps its tasks, unlinked.
+
+**Rationale:** Requested by the product owner. Keeping every task numeric keeps the feature progress-first (docs/01: Counter is not primarily a to-do list) and lets the list reuse Counter progress instead of creating a second source of truth.
+
+**Status:** Accepted (schema v6).

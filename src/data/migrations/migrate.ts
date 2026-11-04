@@ -1,6 +1,12 @@
 import type { Logger } from '../../platform/logging/logger';
 import { AppError } from '../../shared/errors/AppError';
-import { SCHEMA_V4, SCHEMA_V5_STEP, SCHEMA_VERSION, V4_TABLES } from '../database/schema';
+import {
+  REQUIRED_TABLES,
+  SCHEMA_V4,
+  SCHEMA_V5_STEP,
+  SCHEMA_V6_STEP,
+  SCHEMA_VERSION,
+} from '../database/schema';
 import type { SqlConnection } from '../database/types';
 import { inTransaction } from '../database/writeQueue';
 import { legacyV0toV1, legacyV1toV2, legacyV2toV3, tableExists } from './legacy';
@@ -41,6 +47,7 @@ export async function migrateDatabase(
         await inTransaction(db, async (tx) => {
           await tx.exec(SCHEMA_V4);
           await tx.exec(SCHEMA_V5_STEP);
+          await tx.exec(SCHEMA_V6_STEP);
           await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
         });
         log.info('db.created', { version: SCHEMA_VERSION });
@@ -82,7 +89,16 @@ export async function migrateDatabase(
       log.info('db.migrated.v5');
     }
 
-    for (const table of V4_TABLES) {
+    if (version < 6) {
+      await inTransaction(db, async (tx) => {
+        await tx.exec(SCHEMA_V6_STEP);
+        await tx.exec('PRAGMA user_version = 6');
+      });
+      version = 6;
+      log.info('db.migrated.v6');
+    }
+
+    for (const table of REQUIRED_TABLES) {
       if (!(await tableExists(db, table))) throw new Error(`schema check: missing ${table}`);
     }
     if ((await userVersion(db)) !== SCHEMA_VERSION)

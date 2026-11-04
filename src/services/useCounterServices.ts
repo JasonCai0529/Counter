@@ -51,6 +51,9 @@ export function invalidateCounter(
     queryKeys.entriesAll(counterId),
     queryKeys.statisticsAll(counterId),
     queryKeys.past,
+    // A linked task reads this Counter's entries.
+    queryKeys.tasksAll,
+    queryKeys.taskHistoryAll,
   ]) {
     void qc.invalidateQueries({ queryKey: key, refetchType });
   }
@@ -67,8 +70,18 @@ export function refreshAfterWrites(
 ): Promise<void> {
   return db.queue.drain().then(() => {
     if (counterId) invalidateCounter(qc, counterId);
-    else void qc.invalidateQueries({ queryKey: queryKeys.dashboardAll, refetchType: 'active' });
+    else {
+      void qc.invalidateQueries({ queryKey: queryKeys.dashboardAll, refetchType: 'active' });
+      void qc.invalidateQueries({ queryKey: queryKeys.tasksAll, refetchType: 'active' });
+    }
   });
+}
+
+export function invalidateTasks(qc: QueryClient): Promise<unknown> {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: queryKeys.tasksAll }),
+    qc.invalidateQueries({ queryKey: queryKeys.taskHistoryAll }),
+  ]);
 }
 
 export function invalidateEverything(qc: QueryClient) {
@@ -119,6 +132,7 @@ export function makeCounterServices(db: AppDatabase, qc: QueryClient) {
     },
     async deleteCounter(id: string) {
       await deleteCounter(db, id);
+      void invalidateTasks(qc);
       deleteCounterRewardFiles(id);
       qc.removeQueries({ queryKey: queryKeys.counterAll(id) });
       invalidateCounter(qc, id);

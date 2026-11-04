@@ -8,6 +8,7 @@ import {
 import type { ProgressEntry } from '../domain/progress/types';
 import type { CounterReminder } from '../domain/reminder/types';
 import type { CounterReward } from '../domain/reward/types';
+import type { DayTask } from '../domain/tasks/types';
 
 export type CounterRow = {
   id: string;
@@ -130,3 +131,32 @@ export function measureAggregate(goal: Counter['goal']): 'MAX' | 'SUM' {
 
 /** Per-row measure for queries grouped across Counters (`c` = counters alias). */
 export const MIXED_MEASURE = "CASE WHEN c.goal = 'single' THEN MAX(e.value) ELSE SUM(e.value) END";
+
+export type TaskRow = {
+  id: string;
+  local_date: string;
+  title: string;
+  target: number;
+  unit: string;
+  counter_id: string | null;
+  sort_order: number;
+  created_at: number;
+  updated_at: number;
+};
+
+export const TASK_COLUMNS =
+  'id, local_date, title, target, unit, counter_id, sort_order, created_at, updated_at';
+
+export function toTask(r: TaskRow): DayTask {
+  return {
+    id: r.id,
+    localDate: r.local_date,
+    title: r.title,
+    target: r.target,
+    unit: r.unit ?? '',
+    counterId: r.counter_id,
+    sortOrder: r.sort_order,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}

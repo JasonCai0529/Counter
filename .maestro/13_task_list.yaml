@@ -1,0 +1,101 @@
+# Task list: plan a day with a standalone task and one that follows a Counter,
+# log both, see the day complete, and the Dashboard reflect it.
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Push-ups'
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- inputText: '20'
+- tapOn:
+    id: 'wizard-next'
+- inputText: 'reps'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Start counting'
+- tapOn: 'Back'
+- assertVisible: 'Plan today.*'
+- takeScreenshot: e2e/13-dashboard-invite
+- tapOn:
+    id: 'today-tasks-card'
+- assertVisible: 'What will you get done today?'
+- takeScreenshot: e2e/13-empty
+- tapOn:
+    id: 'task-first'
+- inputText: 'Questions'
+- tapOn:
+    id: 'task-target'
+- inputText: '3'
+- tapOn:
+    id: 'task-unit'
+- inputText: 'questions'
+- takeScreenshot: e2e/13-editor-own
+- tapOn:
+    id: 'task-save'
+- tapOn:
+    id: 'task-new'
+- tapOn: 'With a Counter.*'
+- tapOn: 'Push-ups\. reps.*'
+# The name and today's number follow the Counter until changed.
+- assertVisible: 'Push-ups'
+- tapOn:
+    id: 'task-target'
+- eraseText: 4
+- inputText: '2'
+- takeScreenshot: e2e/13-editor-linked
+- tapOn:
+    id: 'task-save'
+- extendedWaitUntil:
+    visible: '0 of 2 done'
+    timeout: 3000
+- takeScreenshot: e2e/13-planned
+- tapOn: 'Add one to Questions'
+- tapOn: 'Add one to Questions'
+- assertVisible:
+    id: 'undo-button'
+# Undo removes the last add for real.
+- tapOn:
+    id: 'undo-button'
+- assertVisible: '.*Questions, 1 of 3 questions.*'
+- tapOn: 'Add one to Questions'
+- tapOn: 'Add one to Questions'
+- extendedWaitUntil:
+    visible: '1 of 2 done'
+    timeout: 3000
+- takeScreenshot: e2e/13-one-done
+# A linked task is logged on its Counter.
+- tapOn: '.*follows Push-ups.*'
+- tapOn:
+    id: 'add-button'
+- tapOn:
+    id: 'add-button'
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible: 'All 2 done'
+    timeout: 3000
+- assertVisible: '.*list is done.*'
+- takeScreenshot: e2e/13-all-done
+# The amount sheet for a standalone task.
+- tapOn: '.*Questions, 3 of 3 questions.*'
+- assertVisible: 'Today'
+- takeScreenshot: e2e/13-sheet
+- tapOn:
+    id: 'task-amount-input'
+- inputText: '2'
+- tapOn:
+    id: 'task-amount-submit'
+- assertVisible: 'Done · 5 of 3 questions'
+- tapOn: 'Done'
+# The native header's back chevron.
+- tapOn:
+    point: '9%,9%'
+- extendedWaitUntil:
+    visible: '.*Today’s tasks, All 2 done.*'
+    timeout: 3000
+- takeScreenshot: e2e/13-dashboard-done

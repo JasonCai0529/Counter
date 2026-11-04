@@ -5,6 +5,7 @@ import { getDashboard } from '../data/queries/dashboardQueries';
 import { getEntriesPage, getPeriodHistory, getWindowTotal } from '../data/queries/historyQueries';
 import { listPastCounters } from '../data/queries/pastQueries';
 import { getStatistics } from '../data/queries/statisticsQueries';
+import { getTaskDay, getTaskHistory } from '../data/queries/taskQueries';
 import type { EntryCursor } from '../data/queries/readModels';
 import type { Counter } from '../domain/counter/types';
 import type { PeriodWindow } from '../domain/period/periods';
@@ -89,4 +90,25 @@ export function useStatistics(counter: Counter | undefined) {
 export function usePastCounters() {
   const db = useDb();
   return useQuery({ queryKey: queryKeys.past, queryFn: () => listPastCounters(db.read) });
+}
+
+/** A day's task list; today's by default. */
+export function useTaskDay(date?: string) {
+  const db = useDb();
+  const today = useToday();
+  const day = date ?? today;
+  return useQuery({
+    queryKey: queryKeys.tasks(day),
+    queryFn: () => getTaskDay(db.read, day),
+    placeholderData: date ? undefined : keepPreviousData,
+  });
+}
+
+export function useTaskHistory() {
+  const db = useDb();
+  const today = useToday();
+  return useQuery({
+    queryKey: queryKeys.taskHistory(today),
+    queryFn: () => getTaskHistory(db.read, today),
+  });
 }

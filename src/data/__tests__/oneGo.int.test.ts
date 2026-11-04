@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 
 import { logger } from '../../platform/logging/logger';
-import { SCHEMA_V4 } from '../database/schema';
+import { SCHEMA_V4, SCHEMA_VERSION } from '../database/schema';
 import { migrateDatabase } from '../migrations/migrate';
 import { getCounterDetail } from '../queries/counterQueries';
 import { getDashboard } from '../queries/dashboardQueries';
@@ -146,7 +146,7 @@ describe('v4 → v5 migration', () => {
     raw.close();
     const conn = nodeConnection(loc.file);
     const res = await migrateDatabase(conn, logger);
-    expect(res).toMatchObject({ from: 4, to: 5 });
+    expect(res).toMatchObject({ from: 4, to: SCHEMA_VERSION });
     expect(await conn.get('SELECT goal FROM counters')).toEqual({ goal: 'total' });
     expect(await conn.get('SELECT COUNT(*) AS n, SUM(value) AS t FROM entries')).toEqual({
       n: 1,

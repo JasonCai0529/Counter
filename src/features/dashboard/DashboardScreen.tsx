@@ -7,7 +7,7 @@ import { SafeArea } from '../../shared/components/SafeArea';
 import type { DashboardReadModel } from '../../data/queries/readModels';
 import { dayHeading } from '../../domain/period/format';
 import { haptics } from '../../platform/haptics/haptics';
-import { useDashboard } from '../../services/queries';
+import { useDashboard, useTaskDay } from '../../services/queries';
 import { useDb } from '../../services/DatabaseProvider';
 import { refreshAfterWrites, useCounterServices } from '../../services/useCounterServices';
 import {
@@ -27,6 +27,7 @@ import { userMessageOf } from '../../shared/errors/AppError';
 import { useNow } from '../../shared/hooks/useNow';
 import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
 import { CounterTile } from './CounterTile';
+import { TodayTasksCard } from './TodayTasksCard';
 
 /** One plain sentence of semantically compatible evidence (no fake grand total). */
 export function summarySentence(s: DashboardReadModel['summary']): string {
@@ -51,6 +52,7 @@ export function summarySentence(s: DashboardReadModel['summary']): string {
 
 export function DashboardScreen() {
   const query = useDashboard();
+  const tasks = useTaskDay();
   const db = useDb();
   const qc = useQueryClient();
   const firstFocus = useRef(true);
@@ -130,6 +132,13 @@ export function DashboardScreen() {
     );
   }
 
+  const tasksCard =
+    !reordering && tasks.data ? (
+      <View style={styles.pad}>
+        <TodayTasksCard day={tasks.data} onPress={() => router.push('/tasks')} />
+      </View>
+    ) : null;
+
   const byId = new Map(data.counters.map((c) => [c.counter.id, c]));
   const ordered = reordering
     ? order.map((id) => byId.get(id)).filter((c): c is NonNullable<typeof c> => !!c)
@@ -172,6 +181,8 @@ export function DashboardScreen() {
             ) : (
               <Text style={styles.summary}>Move Counters into the order that matters to you.</Text>
             )}
+
+            {tasksCard}
 
             {reordering ? (
               <View style={styles.pad}>
@@ -247,6 +258,8 @@ export function DashboardScreen() {
             ) : null}
           </>
         )}
+
+        {data.counters.length === 0 ? tasksCard : null}
 
         {!reordering ? (
           <View style={styles.pad}>

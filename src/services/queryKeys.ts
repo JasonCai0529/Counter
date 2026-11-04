@@ -12,4 +12,8 @@ export const queryKeys = {
   statistics: (id: string, today: string) => ['counter-app', 'statistics', id, today] as const,
   statisticsAll: (id: string) => ['counter-app', 'statistics', id] as const,
   past: ['counter-app', 'past'] as const,
+  tasks: (date: string) => ['counter-app', 'tasks', date] as const,
+  tasksAll: ['counter-app', 'tasks'] as const,
+  taskHistory: (before: string) => ['counter-app', 'task-history', before] as const,
+  taskHistoryAll: ['counter-app', 'task-history'] as const,
 };

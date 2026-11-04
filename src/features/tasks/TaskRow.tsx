@@ -1,0 +1,142 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import type { TaskProgress } from '../../domain/tasks/types';
+import { Icon, IconButton } from '../../shared/components';
+import { color, HIT, radius, space, type } from '../../shared/theme';
+import { taskA11yLabel, taskProgressLabel, TaskRing } from './TaskVisuals';
+
+/**
+ * One planned task. A standalone task carries its own quick add; a linked
+ * task opens its Counter, where progress (and any CEREMONY) happens.
+ */
+export function TaskRow({
+  item,
+  onPress,
+  onQuickAdd,
+  reorder,
+}: {
+  item: TaskProgress;
+  onPress?: () => void;
+  /** Standalone tasks on today's list only. */
+  onQuickAdd?: () => void;
+  reorder?: { onUp?: () => void; onDown?: () => void };
+}) {
+  const { task, counter, done } = item;
+  const where = counter
+    ? counter.title === task.title
+      ? 'on Counter'
+      : `on ${counter.title}`
+    : null;
+  const sub = counter
+    ? `${taskProgressLabel(item)} · ${where}${counter.status !== 'active' ? ' (not active)' : ''}`
+    : taskProgressLabel(item);
+
+  const body = (
+    <View style={styles.row}>
+      <TaskRing fraction={item.fraction} done={done} />
+      <View style={styles.text}>
+        <Text style={[styles.title, done && styles.titleDone]} numberOfLines={2}>
+          {task.title}
+        </Text>
+        <Text style={styles.sub} numberOfLines={1}>
+          {sub}
+        </Text>
+      </View>
+      {reorder ? (
+        <View style={styles.move}>
+          <IconButton
+            icon="arrowUp"
+            onPress={reorder.onUp ?? (() => undefined)}
+            disabled={!reorder.onUp}
+            accessibilityLabel={`Move ${task.title} up`}
+          />
+          <IconButton
+            icon="arrowDown"
+            onPress={reorder.onDown ?? (() => undefined)}
+            disabled={!reorder.onDown}
+            accessibilityLabel={`Move ${task.title} down`}
+          />
+        </View>
+      ) : onQuickAdd ? (
+        <Pressable
+          testID={`task-add-${task.id}`}
+          onPress={onQuickAdd}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={`Add one to ${task.title}`}
+          accessibilityHint={taskProgressLabel(item)}
+          style={({ pressed }) => [
+            styles.add,
+            done && styles.addDone,
+            pressed && styles.addPressed,
+          ]}
+        >
+          <Text style={[styles.addText, done && styles.addTextDone]}>+1</Text>
+        </Pressable>
+      ) : counter && onPress ? (
+        <View style={styles.open}>
+          <Text style={styles.openText}>Counter</Text>
+          <Icon name="chevronRight" size={16} tint={color.textMuted} />
+        </View>
+      ) : null}
+    </View>
+  );
+
+  if (!onPress || reorder) {
+    return reorder ? (
+      body
+    ) : (
+      <View accessible accessibilityLabel={taskA11yLabel(item)}>
+        {body}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      testID={`task-row-${task.id}`}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={taskA11yLabel(item)}
+      accessibilityHint={counter ? `Opens ${counter.title}` : 'Add an amount or see entries'}
+      style={({ pressed }) => pressed && { backgroundColor: color.pressed }}
+    >
+      {body}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: 64,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  text: { flex: 1, gap: 2 },
+  title: { ...type.bodyStrong },
+  titleDone: { color: color.textSecondary },
+  sub: { ...type.caption, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  move: { flexDirection: 'row' },
+  add: {
+    minWidth: 52,
+    height: HIT - 4,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: color.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addDone: { backgroundColor: color.field },
+  addPressed: { opacity: 0.8, transform: [{ scale: 0.96 }] },
+  addText: {
+    color: color.onAccent,
+    fontSize: 16,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  addTextDone: { color: color.accent },
+  open: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  openText: { ...type.caption, color: color.accent, fontWeight: '700' },
+});

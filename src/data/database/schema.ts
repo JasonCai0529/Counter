@@ -1,5 +1,5 @@
 /** Production schema version. PRAGMA user_version advances only after success. */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /**
  * docs/06 schema as of v4 — frozen: the v3→v4 migration builds exactly this.
@@ -70,7 +70,42 @@ export const SCHEMA_V5_STEP = `
 ALTER TABLE counters ADD COLUMN goal TEXT NOT NULL DEFAULT 'total' CHECK (goal IN ('total','single'));
 `;
 
+/**
+ * v5 → v6: the day's task list. A task belongs to one local calendar day and
+ * always has a number to reach. Linked to a Counter, its progress is derived
+ * from that Counter's entries on the day (nothing copied); on its own, it
+ * owns its entries. Deleting a Counter keeps the task, unlinked.
+ */
+export const SCHEMA_V6_STEP = `
+CREATE TABLE IF NOT EXISTS day_tasks (
+  id TEXT PRIMARY KEY,
+  local_date TEXT NOT NULL,
+  title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+  target REAL NOT NULL CHECK (target > 0),
+  unit TEXT NOT NULL DEFAULT '',
+  counter_id TEXT,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  FOREIGN KEY (counter_id) REFERENCES counters(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS day_task_entries (
+  id TEXT PRIMARY KEY,
+  task_id TEXT NOT NULL,
+  value REAL NOT NULL CHECK (value > 0),
+  logged_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  FOREIGN KEY (task_id) REFERENCES day_tasks(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_day_tasks_date ON day_tasks(local_date, sort_order);
+CREATE INDEX IF NOT EXISTS idx_day_tasks_counter ON day_tasks(counter_id);
+CREATE INDEX IF NOT EXISTS idx_day_task_entries_task ON day_task_entries(task_id, logged_at DESC);
+`;
+
 export const V4_TABLES = ['counters', 'entries', 'counter_rewards', 'counter_reminders'] as const;
+export const REQUIRED_TABLES = [...V4_TABLES, 'day_tasks', 'day_task_entries'] as const;
 
 /** Applied on every connection: SQLite pragmas are per-connection. */
 export const CONNECTION_PRAGMAS = `

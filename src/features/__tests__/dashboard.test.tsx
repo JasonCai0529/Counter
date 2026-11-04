@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react-native';
 
-import type { DashboardReadModel } from '../../data/queries/readModels';
+import type { DashboardReadModel, TaskDayReadModel } from '../../data/queries/readModels';
 import type { Counter } from '../../domain/counter/types';
 import { renderWithProviders } from '../../../test/renderHelpers';
 import { DashboardScreen, summarySentence } from '../dashboard/DashboardScreen';
@@ -16,8 +16,10 @@ jest.mock('expo-router', () => ({
   },
 }));
 jest.mock('../../services/DatabaseProvider', () => ({ useDb: () => ({}) }));
+let mockTasks: { data?: TaskDayReadModel } = {};
 jest.mock('../../services/queries', () => ({
   useDashboard: () => ({ ...mockState, refetch: jest.fn() }),
+  useTaskDay: () => mockTasks,
 }));
 jest.mock('../../services/useCounterServices', () => ({
   useCounterServices: () => ({ reorder: jest.fn() }),
@@ -159,5 +161,72 @@ describe('dashboard freshness', () => {
     expect(mockRefresh).not.toHaveBeenCalled();
     mockFocus?.();
     expect(mockRefresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('today’s tasks on the dashboard', () => {
+  const dash = (counters: DashboardReadModel['counters'] = []): DashboardReadModel => ({
+    today: '2026-11-04',
+    counters,
+    summary: {
+      activeCount: 0,
+      progressedToday: 0,
+      entriesToday: 0,
+      targetsReached: 0,
+      targetedCount: 0,
+    },
+    recentActivity: [],
+    pastCount: 0,
+  });
+  const task = (id: string, title: string, progress: number, target: number, unit: string) => ({
+    task: {
+      id,
+      localDate: '2026-11-04',
+      title,
+      target,
+      unit,
+      counterId: null,
+      sortOrder: 0,
+      createdAt: 0,
+      updatedAt: 0,
+    },
+    progress,
+    done: progress >= target,
+    fraction: Math.min(1, progress / target),
+    counter: null,
+    entries: [],
+  });
+
+  it('invites a plan when nothing is planned', async () => {
+    mockState = { isPending: false, isError: false, data: dash() };
+    mockTasks = {
+      data: {
+        date: '2026-11-04',
+        tasks: [],
+        summary: { total: 0, done: 0, fraction: 0, allDone: false },
+        previous: null,
+      },
+    };
+    await renderWithProviders(<DashboardScreen />);
+    expect(screen.getByLabelText('Plan today’s tasks')).toBeTruthy();
+  });
+
+  it('summarizes the day with each task’s own progress', async () => {
+    mockState = { isPending: false, isError: false, data: dash() };
+    mockTasks = {
+      data: {
+        date: '2026-11-04',
+        tasks: [task('a', 'Push-ups', 20, 20, 'reps'), task('b', 'Pot balls', 12, 50, 'balls')],
+        summary: { total: 2, done: 1, fraction: 0.62, allDone: false },
+        previous: null,
+      },
+    };
+    await renderWithProviders(<DashboardScreen />);
+    expect(
+      screen.getByLabelText(
+        'Today’s tasks, 1 of 2 done. Push-ups 20 of 20 reps, done. Pot balls 12 of 50 balls',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText('12 of 50 balls')).toBeTruthy();
   });
 });

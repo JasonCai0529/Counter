@@ -6,6 +6,7 @@ import type { CounterReminder } from '../../domain/reminder/types';
 import type { CounterReward } from '../../domain/reward/types';
 import type { PeriodSummary } from '../../domain/statistics/periodSummaries';
 import type { StatisticsReadModel } from '../../domain/statistics/statistics';
+import type { DayPlanSummary, TaskProgress } from '../../domain/tasks/types';
 
 export type RecentPeriod = {
   key: CalendarDate;
@@ -85,3 +86,17 @@ export type PastCounter = {
 };
 
 export type { StatisticsReadModel };
+
+export type TaskDayReadModel = {
+  date: CalendarDate;
+  tasks: TaskProgress[];
+  summary: DayPlanSummary;
+  /** The most recent earlier day with a list, offered to repeat. */
+  previous: { date: CalendarDate; count: number } | null;
+};
+
+export type TaskHistoryDay = {
+  date: CalendarDate;
+  titles: string[];
+  summary: DayPlanSummary;
+};
