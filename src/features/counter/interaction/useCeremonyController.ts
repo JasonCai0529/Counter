@@ -26,7 +26,6 @@ const FLIP_SPRING = { damping: 18, stiffness: 78, mass: 1.1 };
 const LEAP_SPRING = { damping: 19, stiffness: 86, mass: 1 };
 const RETURN_AFTER_LEAP = 260;
 /** While the clip plays the scrim lifts to half, so the Counter (and its full ring) shows around it. */
-const VIDEO_DIM = 0.5;
 
 export type CeremonyReward = {
   kind: 'audio' | 'video';
@@ -68,6 +67,8 @@ export function useCeremonyController(a: Args) {
   const [reelPlaying, setReelPlaying] = useState(false);
 
   const dim = useSharedValue(0);
+  /** Shades the ring card itself while the clip plays, so nothing behind it stays bright. */
+  const veil = useSharedValue(0);
   const cardScale = useSharedValue(1);
   const messageOpacity = useSharedValue(0);
   const cardFlip = useSharedValue(0);
@@ -118,6 +119,7 @@ export function useCeremonyController(a: Args) {
     leap.value = withTiming(0, { duration: 260 });
     cardFlip.value = withDelay(120, withTiming(0, { duration: 340 }));
     dim.value = withTiming(0, { duration: 260 });
+    veil.value = withTiming(0, { duration: 260 });
     cardScale.value = withSpring(1, { damping: 16, stiffness: 220 });
     messageOpacity.value = withTiming(0, { duration: 200 });
     timers.current.push(
@@ -128,7 +130,7 @@ export function useCeremonyController(a: Args) {
         s.onFinished?.();
       }, 280),
     );
-  }, [cardFlip, cardScale, clearTimers, dim, leap, messageOpacity]);
+  }, [cardFlip, cardScale, clearTimers, dim, leap, messageOpacity, veil]);
 
   const run = useCallback(
     (after: number) => {
@@ -190,6 +192,7 @@ export function useCeremonyController(a: Args) {
               messageOpacity.value = withTiming(0, { duration: 260 });
               if (reduce) {
                 leap.value = 1;
+                veil.value = 1;
                 measureLeap();
               }
               break;
@@ -203,9 +206,10 @@ export function useCeremonyController(a: Args) {
             case 'leap':
               leap.value = withSpring(1, LEAP_SPRING);
               // With the clip lifted clear, the card turns back to its face:
-              // the full ring stays behind the video instead of a dark back.
+              // the full ring stays behind the video instead of a dark back,
+              // shaded like the rest of the screen so only the clip is bright.
               cardFlip.value = withDelay(RETURN_AFTER_LEAP, withSpring(0, FLIP_SPRING));
-              dim.value = withDelay(RETURN_AFTER_LEAP, withTiming(VIDEO_DIM, { duration: 520 }));
+              veil.value = withDelay(RETURN_AFTER_LEAP, withTiming(1, { duration: 520 }));
               break;
             case 'showAudio':
               phaseRef.current = 'reward';
@@ -220,7 +224,7 @@ export function useCeremonyController(a: Args) {
         else timers.current.push(setTimeout(fire, step.at));
       }
     },
-    [cardFlip, cardScale, clearTimers, dim, dismiss, leap, measureLeap, messageOpacity],
+    [cardFlip, cardScale, clearTimers, dim, dismiss, leap, measureLeap, messageOpacity, veil],
   );
 
   const isRunning = useCallback(() => phaseRef.current !== 'idle', []);
@@ -234,6 +238,6 @@ export function useCeremonyController(a: Args) {
     message,
     reward,
     reelPlaying,
-    values: { dim, cardScale, messageOpacity, cardFlip, leap, leapDy },
+    values: { dim, veil, cardScale, messageOpacity, cardFlip, leap, leapDy },
   };
 }

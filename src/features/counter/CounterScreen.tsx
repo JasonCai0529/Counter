@@ -263,9 +263,10 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
   // ----------------------------------------------------------------- STYLES
   // Worklets must capture shared values only. Referencing `ceremony.values.x`
   // would capture the whole controller object (refs included) and freeze it.
-  const { dim, cardFlip, cardScale } = ceremony.values;
+  const { dim, veil, cardFlip, cardScale } = ceremony.values;
   const { ringProgress } = v;
   const dimStyle = useAnimatedStyle(() => ({ opacity: dim.value * SCRIM_MAX }));
+  const veilStyle = useAnimatedStyle(() => ({ opacity: veil.value * SCRIM_MAX }));
   /** The number wears the arc's colour at its own position on the ramp. */
   const numberStyle = useAnimatedStyle(() => ({
     color: targeted ? interpolateColor(ringProgress.value, RAMP_STOPS, TEXT_RAMP) : color.textPrimary,
@@ -338,6 +339,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
                 {oneGo ? <Text style={styles.bestCaption}>best attempt</Text> : null}
               </View>
             </CounterProgressRing>
+            <Animated.View style={[styles.cardVeil, veilStyle]} pointerEvents="none" />
           </Animated.View>
           <Animated.View style={[styles.backPanel, backPanelStyle]} pointerEvents="none" />
         </Animated.View>
@@ -446,6 +448,7 @@ const styles = StyleSheet.create({
   flipper: { width: CARD_SIZE, height: CARD_SIZE, alignItems: 'center', justifyContent: 'center' },
   backPanel: { position: 'absolute', top: 0, left: 0, width: CARD_SIZE, height: CARD_SIZE, borderRadius: 40, backgroundColor: '#0B1410', backfaceVisibility: 'hidden' },
   card: { backfaceVisibility: 'hidden', alignItems: 'center', padding: CARD_PAD, borderRadius: 40, backgroundColor: color.card },
+  cardVeil: { ...StyleSheet.absoluteFill, borderRadius: 40, backgroundColor: color.scrim },
   readout: { alignItems: 'center' },
   bigNumber: { color: TEXT_RAMP[0], fontSize: 78, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'center', width: RING_HOLE, padding: 0 },
   unit: { marginTop: -6, maxWidth: RING_HOLE, color: color.textSecondary, fontSize: 15, fontWeight: '600', letterSpacing: 0.6 },
