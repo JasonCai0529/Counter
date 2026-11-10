@@ -1,0 +1,42 @@
+# Log progress for an earlier day from the recent-periods strip (D-036).
+# Run setup/14_create_gym.yaml, then scripts/backdate-counter.sh, then this
+# with -e YESTERDAY=<yyyy-mm-dd>.
+appId: com.jason.progresscounter
+---
+- launchApp
+- tapOn: 'Gym.*'
+- assertVisible: '0 of 3 sessions today'
+- takeScreenshot: e2e/14-strip
+- tapOn:
+    id: 'period-${YESTERDAY}'
+- assertVisible: 'Yesterday'
+- assertVisible: 'Nothing logged for Yesterday yet'
+- tapOn: 'One more'
+- tapOn: 'One more'
+- assertVisible: 'Yesterday reaches its target: 3 of 3 sessions.'
+- takeScreenshot: e2e/14-sheet
+- tapOn:
+    id: 'past-submit'
+- assertVisible: '\+3 sessions for Yesterday'
+# The past fills quietly: no celebration, and today is untouched.
+- assertNotVisible: 'Target reached. Dismiss celebration'
+- assertVisible: '0 of 3 sessions today'
+- assertVisible: '.*: 3 of 3, target reached'
+- takeScreenshot: e2e/14-filled
+# Undo removes all three taps.
+- tapOn:
+    id: 'undo-button'
+- extendedWaitUntil:
+    notVisible: '.*: 3 of 3, target reached'
+    timeout: 3000
+# Log again; History shows the day with its new total.
+- tapOn:
+    id: 'period-${YESTERDAY}'
+- tapOn: 'One more'
+- tapOn:
+    id: 'past-submit'
+- assertVisible: '\+2 sessions for Yesterday'
+- assertVisible: '.*: 2 of 3'
+- tapOn: 'History'
+- assertVisible: 'Daily periods for Gym.*'
+- takeScreenshot: e2e/14-history

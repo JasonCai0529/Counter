@@ -6,9 +6,10 @@ import { AccessibilityInfo, Pressable, StyleSheet, Text, useWindowDimensions, Vi
 import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { CounterReadModel } from '../../data/queries/readModels';
+import type { CounterReadModel, RecentPeriod } from '../../data/queries/readModels';
 import { windowTotal } from '../../data/repositories/progressRepository';
-import { PERIOD_THIS, timeLeft, windowRange } from '../../domain/period/format';
+import { localDateOf } from '../../domain/period/calendarDate';
+import { dayHeading, PERIOD_THIS, timeLeft, windowRange } from '../../domain/period/format';
 import { useSounds } from '../../platform/audio/sounds';
 import { haptics } from '../../platform/haptics/haptics';
 import { playableRewardUri } from '../../platform/media/rewardFiles';
@@ -20,8 +21,10 @@ import { Icon, IconButton } from '../../shared/components';
 import { formatDelta, formatValue } from '../../shared/formatting/numbers';
 import { useNow } from '../../shared/hooks/useNow';
 import { useReduceMotion } from '../../shared/hooks/useReduceMotion';
+import { userMessageOf } from '../../shared/errors/AppError';
 import { color, RAMP_STOPS, SCRIM_MAX, space, TEXT_RAMP } from '../../shared/theme';
 import { AmountEntrySheet, type AmountSubmission } from './amount/AmountEntrySheet';
+import { PastEntrySheet, type PastSubmission } from './amount/PastEntrySheet';
 import { CounterRecentPeriods } from './CounterRecentPeriods';
 import { AnimatedProgressNumber } from './interaction/AnimatedProgressNumber';
 import { AudioReward } from './interaction/AudioReward';
@@ -77,6 +80,11 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
     setAmountSession((n) => n + 1);
     setAmountOpen(true);
   }, []);
+  /** An earlier period being logged from the strip (D-036). */
+  const [past, setPast] = useState<{ period: RecentPeriod; session: number } | null>(null);
+  const [pastBusy, setPastBusy] = useState(false);
+  const [pastError, setPastError] = useState<string | null>(null);
+  const pastAdd = useRef<{ entryIds: string[] } | null>(null);
   const [settledTotal, setSettledTotal] = useState(detail.currentTotal);
   const reconcileTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -140,6 +148,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
     onSettled,
     onAdded: (add) => {
       lastAdd.current = add;
+      pastAdd.current = null;
       // One-go attempts don't add up, so they aren't shown as "+n".
       const what = oneGo ? `an attempt of ${formatValue(add.value)}${counter.unit ? ` ${counter.unit}` : ''}` : formatDelta(add.value, counter.unit);
       const text = add.inCurrent ? `Recorded ${what}` : `Recorded ${what} for an earlier ${counter.period === 'daily' ? 'day' : 'period'}`;
@@ -255,10 +264,50 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
   );
 
   const onUndo = useCallback(() => {
+    const earlier = pastAdd.current;
+    if (earlier) {
+      pastAdd.current = null;
+      services.undoPast(counter.id, earlier.entryIds).catch((e: unknown) => toastRef.current?.show(userMessageOf(e), 'error'));
+      return;
+    }
     const last = lastAdd.current;
     lastAdd.current = null;
     if (last) void controller.undo(last);
-  }, [controller]);
+  }, [controller, counter.id, services]);
+
+  const today = localDateOf(now);
+  // A lifetime Counter has one period, the current one: the Add button owns it.
+  const canLogPast = active && counter.period !== 'lifetime';
+  const openPast = useCallback((period: RecentPeriod) => {
+    haptics.selection();
+    nudgeRef.current?.hide();
+    setPastError(null);
+    setPast((p) => ({ period, session: (p?.session ?? 0) + 1 }));
+  }, []);
+
+  const submitPast = useCallback(
+    async (s: PastSubmission) => {
+      if (pastBusy) return;
+      setPastBusy(true);
+      setPastError(null);
+      try {
+        const res = await services.recordPast({ counterId: counter.id, localDate: s.localDate, value: s.value, note: s.note });
+        sounds.playClick();
+        haptics.selection();
+        lastAdd.current = null;
+        pastAdd.current = { entryIds: res.entryIds };
+        setPast(null);
+        const what = oneGo ? `an attempt of ${formatValue(s.value)}${counter.unit ? ` ${counter.unit}` : ''}` : formatDelta(s.value, counter.unit);
+        // Short enough to fit beside Undo: the day is the news here.
+        undoRef.current?.show(`${what} for ${dayHeading(s.localDate, localDateOf(Date.now()))}`);
+      } catch (e) {
+        setPastError(userMessageOf(e));
+      } finally {
+        setPastBusy(false);
+      }
+    },
+    [counter.id, counter.unit, oneGo, pastBusy, services, sounds],
+  );
 
   // ----------------------------------------------------------------- STYLES
   // Worklets must capture shared values only. Referencing `ceremony.values.x`
@@ -371,7 +420,14 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
       </View>
 
       <View style={styles.stripWrap}>
-        <CounterRecentPeriods rows={detail.recent} target={counter.target} live={v.ringValue} liveTotal={settledTotal} allOrNothing={oneGo} />
+        <CounterRecentPeriods
+          rows={detail.recent}
+          target={counter.target}
+          live={v.ringValue}
+          liveTotal={settledTotal}
+          allOrNothing={oneGo}
+          onPressPast={canLogPast ? openPast : undefined}
+        />
       </View>
 
       <Pressable
@@ -427,6 +483,20 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
           target={`${formatValue(counter.target!)}${counter.unit ? ` ${counter.unit}` : ''}${oneGo ? ' in one go' : ''}`}
           bottomInset={Math.max(insets.bottom, 16)}
           onAdd={() => router.push(`/counter/${counter.id}/reward`)}
+        />
+      ) : null}
+
+      {past ? (
+        <PastEntrySheet
+          key={past.session}
+          // The strip's row, refreshed: its total moves if History changed it meanwhile.
+          period={detail.recent.find((r) => r.key === past.period.key) ?? past.period}
+          counter={counter}
+          today={today}
+          busy={pastBusy}
+          error={pastError}
+          onCancel={() => setPast(null)}
+          onSubmit={submitPast}
         />
       ) : null}
 

@@ -1,5 +1,11 @@
 import { combineMeasure, type CounterGoal, type CounterMode } from '../../domain/counter/types';
-import { localDateOf, timezoneOffsetMinutesAt } from '../../domain/period/calendarDate';
+import {
+  type CalendarDate,
+  isCalendarDate,
+  localDateOf,
+  parseYMD,
+  timezoneOffsetMinutesAt,
+} from '../../domain/period/calendarDate';
 import { periodContaining, type PeriodWindow } from '../../domain/period/periods';
 import { newId } from '../../domain/progress/ids';
 import {
@@ -127,5 +133,114 @@ export function deleteEntry(db: AppDatabase, entryId: string): Promise<DeleteOut
       value: row.value,
       localDate: row.local_date,
     };
+  });
+}
+
+/** Local noon: clear of midnight and of DST changes, so the entry stays on its day. */
+function localNoon(date: CalendarDate): number {
+  const { y, m, d } = parseYMD(date);
+  return new Date(y, m - 1, d, 12).getTime();
+}
+
+/** Most taps one past-day entry may stand for (each is its own +1 row). */
+export const PAST_TAPS_MAX = 500;
+
+export type PastInput = {
+  counterId: string;
+  /** The earlier day this progress belongs to. */
+  localDate: CalendarDate;
+  /** Taps for a Tap Counter (one +1 row each), the amount for an Amount Counter. */
+  value: number;
+  note?: string | null;
+};
+
+export type PastOutcome = {
+  counterId: string;
+  entryIds: string[];
+  localDate: CalendarDate;
+  window: PeriodWindow;
+  before: number;
+  after: number;
+};
+
+/**
+ * Logging for an earlier period, chosen from the Counter's recent periods.
+ * The entry sits at local noon of that day. It never touches the current
+ * period — that belongs to the Add button, its MICRO and its CEREMONY — so
+ * a past period fills quietly, like any retrospective entry (D-017, D-036).
+ */
+export function recordPastProgress(
+  db: AppDatabase,
+  input: PastInput,
+  now = Date.now(),
+): Promise<PastOutcome> {
+  return writeTransaction(db, async (tx) => {
+    const counter = await loadCounter(tx, input.counterId);
+    if (counter.status !== 'active') throw new AppError('counter_inactive');
+    const date = input.localDate;
+    if (!isCalendarDate(date)) {
+      throw new AppError('validation', { userMessage: 'Choose a valid day.' });
+    }
+    const window = periodContaining(counter.period, counter.anchorDate, date);
+    const current = periodContaining(counter.period, counter.anchorDate, localDateOf(now));
+    if (window.start >= current.start) {
+      throw new AppError('validation', {
+        userMessage: 'Use the Add button for progress right now.',
+      });
+    }
+    const loggedAt = validateLoggedAt(localNoon(date), now, counter.anchorDate);
+    if (!loggedAt.ok) throw new AppError('validation', { userMessage: loggedAt.error });
+
+    let rows: { value: number; note: string | null }[];
+    if (counter.mode === 'tap') {
+      const n = input.value;
+      if (!Number.isInteger(n) || n < 1 || n > PAST_TAPS_MAX) {
+        throw new AppError('validation', {
+          userMessage: `Enter a whole number of taps from 1 to ${PAST_TAPS_MAX}.`,
+        });
+      }
+      rows = Array.from({ length: n }, () => ({ value: 1, note: null }));
+    } else {
+      const value = validateValue(input.value);
+      if (!value.ok) throw new AppError('validation', { userMessage: value.error });
+      const note = normalizeNote(input.note);
+      if (!note.ok) throw new AppError('validation', { userMessage: note.error });
+      rows = [{ value: value.value, note: note.value }];
+    }
+
+    const before = await windowTotal(tx, counter.id, window, counter.goal);
+    const entryIds: string[] = [];
+    for (const row of rows) {
+      const id = newId();
+      entryIds.push(id);
+      await tx.run(
+        `INSERT INTO entries (id, counter_id, value, note, logged_at, local_date, timezone_offset_minutes, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          counter.id,
+          row.value,
+          row.note,
+          loggedAt.value,
+          date,
+          timezoneOffsetMinutesAt(loggedAt.value),
+          now,
+        ],
+      );
+    }
+    const after = await windowTotal(tx, counter.id, window, counter.goal);
+    return { counterId: counter.id, entryIds, localDate: date, window, before, after };
+  });
+}
+
+/** Undo for a past-day entry that may be several +1 rows. Already-gone rows are skipped. */
+export function deleteEntries(db: AppDatabase, entryIds: string[]): Promise<number> {
+  return writeTransaction(db, async (tx) => {
+    let removed = 0;
+    for (const id of entryIds) {
+      const r = await tx.run('DELETE FROM entries WHERE id = ?', [id]);
+      removed += r.changes;
+    }
+    return removed;
   });
 }

@@ -328,3 +328,15 @@ This file records decisions that should not be repeatedly reopened by coding age
 **Rationale:** Requested by the product owner. Keeping every task numeric keeps the feature progress-first (docs/01: Counter is not primarily a to-do list) and lets the list reuse Counter progress instead of creating a second source of truth.
 
 **Status:** Accepted (schema v6).
+
+---
+
+## D-036 — Logging for an earlier day from the recent-periods strip
+
+**Decision:** On the Counter screen, each earlier ring in the recent-periods strip opens a sheet that adds progress to that period. Daily Counters log to that day; weekly and monthly Counters ask which day of the period. Tap Counters choose a number of taps (1–500), stored as that many +1 entries so History and entry counts stay truthful. Amount Counters take an amount and an optional note. The entry is timestamped at local noon of the chosen day.
+
+The past fills quietly: no MICRO and no CEREMONY. The current period is never written this way, because the Add button owns it, along with its exactly-once CEREMONY. Lifetime Counters have only a current period, so their strip is display-only. A single Undo removes the whole past-day entry. Days before the Counter's creation date remain unloggable, as in D-017.
+
+**Rationale:** Users forget to log. The strip already shows which days are empty, so tapping one of them is the most direct way to fill it. D-017's More Options path stays available for Amount Counters that need an exact time.
+
+**Status:** Accepted.

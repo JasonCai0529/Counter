@@ -11,7 +11,10 @@ import {
   updateCounter,
 } from '../data/repositories/counterRepository';
 import {
+  deleteEntries,
   deleteEntry,
+  type PastInput,
+  recordPastProgress,
   recordProgress,
   type RecordInput,
 } from '../data/repositories/progressRepository';
@@ -57,6 +60,22 @@ export function invalidateCounter(
   ]) {
     void qc.invalidateQueries({ queryKey: key, refetchType });
   }
+}
+
+/** invalidateCounter that resolves when the screens on show have re-read. */
+export function refreshCounter(qc: QueryClient, counterId: string): Promise<unknown> {
+  return Promise.all(
+    [
+      queryKeys.dashboardAll,
+      queryKeys.counterAll(counterId),
+      queryKeys.historyAll(counterId),
+      queryKeys.entriesAll(counterId),
+      queryKeys.statisticsAll(counterId),
+      queryKeys.past,
+      queryKeys.tasksAll,
+      queryKeys.taskHistoryAll,
+    ].map((queryKey) => qc.invalidateQueries({ queryKey, refetchType: 'active' })),
+  );
 }
 
 /**
@@ -111,6 +130,18 @@ export function makeCounterServices(db: AppDatabase, qc: QueryClient) {
     },
     deleteEntryRaw(entryId: string) {
       return deleteEntry(db, entryId);
+    },
+    /** An earlier period: resolves once the strip, History and tasks have re-read. */
+    async recordPast(input: PastInput) {
+      const outcome = await recordPastProgress(db, input);
+      await refreshCounter(qc, input.counterId);
+      reconcileRemindersSoon(db.read, 'progress');
+      return outcome;
+    },
+    async undoPast(counterId: string, entryIds: string[]) {
+      await deleteEntries(db, entryIds);
+      await refreshCounter(qc, counterId);
+      reconcileRemindersSoon(db.read, 'entry-deleted');
     },
     async deleteEntry(entryId: string) {
       const outcome = await deleteEntry(db, entryId);

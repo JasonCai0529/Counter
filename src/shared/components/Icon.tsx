@@ -6,6 +6,7 @@ export type IconName =
   | 'chevronLeft'
   | 'chevronRight'
   | 'plus'
+  | 'minus'
   | 'gear'
   | 'close'
   | 'grip'
@@ -47,6 +48,7 @@ export function Icon({
       {name === 'chevronLeft' && <Path d="M15 4 L7 12 L15 20" {...common} strokeWidth={2.5} />}
       {name === 'chevronRight' && <Path d="M9 5 L16 12 L9 19" {...common} />}
       {name === 'plus' && <Path d="M12 5 V19 M5 12 H19" {...common} strokeWidth={2.5} />}
+      {name === 'minus' && <Path d="M5 12 H19" {...common} strokeWidth={2.5} />}
       {name === 'close' && <Path d="M6 6 L18 18 M18 6 L6 18" {...common} />}
       {name === 'check' && <Path d="M5 12.5 L10 17 L19 7" {...common} strokeWidth={2.5} />}
       {name === 'arrowUp' && <Path d="M12 19 V5 M6 11 L12 5 L18 11" {...common} />}

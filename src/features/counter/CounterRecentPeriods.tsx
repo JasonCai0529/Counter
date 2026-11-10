@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { interpolateColor, type SharedValue, useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -91,6 +91,7 @@ export function CounterRecentPeriods({
   live,
   liveTotal,
   allOrNothing = false,
+  onPressPast,
 }: {
   rows: RecentPeriod[];
   target: number | null;
@@ -98,6 +99,8 @@ export function CounterRecentPeriods({
   liveTotal: number;
   /** In-one-go: a period's ring is empty or full, never part-way. */
   allOrNothing?: boolean;
+  /** Earlier rings open logging for that period (D-036); absent = display only. */
+  onPressPast?: (row: RecentPeriod) => void;
 }) {
   if (rows.length === 0) return null;
   const targeted = target != null && target > 0;
@@ -112,7 +115,18 @@ export function CounterRecentPeriods({
         const label = `${r.isCurrent ? 'Current, ' : ''}${when}: ${allOrNothing ? 'best attempt ' : ''}${formatValue(total)}${targeted ? ` of ${formatValue(target)}` : ''}${targeted && total >= target ? ', target reached' : ''}`;
         const fill = allOrNothing ? (r.total >= denom ? 1 : 0) : r.total / denom;
         return (
-          <View key={r.key} style={styles.cell} accessible accessibilityLabel={label}>
+          <Pressable
+            key={r.key}
+            style={({ pressed }) => [styles.cell, pressed && styles.cellPressed]}
+            disabled={r.isCurrent || !onPressPast}
+            onPress={() => onPressPast?.(r)}
+            hitSlop={{ top: 8, bottom: 8, left: 5, right: 5 }}
+            accessible
+            accessibilityRole={!r.isCurrent && onPressPast ? 'button' : undefined}
+            accessibilityLabel={label}
+            accessibilityHint={!r.isCurrent && onPressPast ? 'Add progress for this period' : undefined}
+            testID={`period-${r.key}`}
+          >
             {r.isCurrent ? (
               <LiveRing live={live} denom={denom} markReached={targeted} neutral={!targeted} />
             ) : (
@@ -121,7 +135,7 @@ export function CounterRecentPeriods({
             <Text style={[styles.label, r.isCurrent && styles.labelNow]}>{top}</Text>
             <Text style={[styles.sub, r.isCurrent && styles.subNow]}>{bottom}</Text>
             {r.isCurrent ? <View style={styles.nowDot} /> : null}
-          </View>
+          </Pressable>
         );
       })}
     </View>
@@ -130,7 +144,8 @@ export function CounterRecentPeriods({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  cell: { alignItems: 'center', minWidth: 30 },
+  cell: { alignItems: 'center', minWidth: 30, borderRadius: 10 },
+  cellPressed: { opacity: 0.5 },
   label: { color: color.textSecondary, fontSize: 10.5, fontWeight: '600', marginTop: 4 },
   labelNow: { color: color.textPrimary, fontWeight: '800' },
   sub: { color: color.textSecondary, fontSize: 9.5, fontWeight: '600', fontVariant: ['tabular-nums'], opacity: 0.75, marginTop: 1 },

@@ -1,0 +1,23 @@
+# Setup for journey 14: a fresh Tap Counter. The runner then moves its
+# creation date back a week (scripts/backdate-counter.sh) so earlier days exist.
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Gym'
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- inputText: '3'
+- tapOn:
+    id: 'wizard-next'
+- inputText: 'sessions'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Start counting'
+- assertVisible: 'Gym'
+- stopApp
