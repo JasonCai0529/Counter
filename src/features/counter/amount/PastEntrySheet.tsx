@@ -2,45 +2,52 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { RecentPeriod } from '../../../data/queries/readModels';
 import { PAST_TAPS_MAX } from '../../../data/repositories/progressRepository';
 import { combineMeasure, type Counter } from '../../../domain/counter/types';
-import { addDays, type CalendarDate } from '../../../domain/period/calendarDate';
+import { addDays, type CalendarDate, parseYMD } from '../../../domain/period/calendarDate';
 import { dayHeading, weekdayShort, windowRange } from '../../../domain/period/format';
-import { lastDateOf } from '../../../domain/period/periods';
+import { lastDateOf, periodContaining, type PeriodWindow } from '../../../domain/period/periods';
+import type { DayRange } from '../../../domain/progress/past';
 import { NOTE_MAX, normalizeNote, parseAmount } from '../../../domain/progress/rules';
-import { Icon, PrimaryButton, TextButton, TextField } from '../../../shared/components';
+import { useWindowTotal } from '../../../services/queries';
+import { DayField, Icon, PrimaryButton, TextButton, TextField } from '../../../shared/components';
 import { formatValue } from '../../../shared/formatting/numbers';
-import { parseYMD } from '../../../domain/period/calendarDate';
 import { color, radius, space, type } from '../../../shared/theme';
 
 export type PastSubmission = { localDate: CalendarDate; value: number; note: string | null };
 
-/** Every day of a past window, oldest first. */
-function daysOf(period: RecentPeriod): CalendarDate[] {
-  const last = lastDateOf(period.window) ?? period.window.start;
+/** Every day of a past window that may be logged, oldest first. */
+function daysOf(window: PeriodWindow, range: DayRange): CalendarDate[] {
+  const first = window.start < range.first ? range.first : window.start;
+  const lastOfWindow = lastDateOf(window) ?? window.start;
+  const last = lastOfWindow > range.last ? range.last : lastOfWindow;
   const out: CalendarDate[] = [];
-  for (let d = period.window.start; d <= last; d = addDays(d, 1)) out.push(d);
+  for (let d = first; d <= last; d = addDays(d, 1)) out.push(d);
   return out;
 }
 
 /**
- * Progress for an earlier day, opened from a ring in the recent-periods strip
- * (D-036). It never animates the main ring: the past fills quietly and the
- * strip shows it. Weekly and monthly periods ask which day it was.
+ * Progress for an earlier day (D-036), opened from a ring in the recent-periods
+ * strip or from History. It never animates the main ring: the past fills
+ * quietly. Any day from the Counter's creation up to the end of its previous
+ * period can be chosen; weekly and monthly Counters also get that period's
+ * days as quick picks.
  */
 export function PastEntrySheet({
-  period,
   counter,
   today,
+  range,
+  initialDay,
   busy,
   error,
   onCancel,
   onSubmit,
 }: {
-  period: RecentPeriod;
   counter: Counter;
   today: CalendarDate;
+  /** The days that may be logged (pastLoggableRange). */
+  range: DayRange;
+  initialDay: CalendarDate;
   busy: boolean;
   error: string | null;
   onCancel: () => void;
@@ -49,38 +56,48 @@ export function PastEntrySheet({
   const insets = useSafeAreaInsets();
   const tap = counter.mode === 'tap';
   const oneGo = counter.goal === 'single';
-  const days = daysOf(period);
-  const [day, setDay] = useState<CalendarDate>(days[days.length - 1]!);
+  const daily = counter.period === 'daily';
+  const [day, setDay] = useState<CalendarDate>(initialDay);
   const [amount, setAmount] = useState(tap ? '1' : '');
   const [note, setNote] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
 
+  const window = periodContaining(counter.period, counter.anchorDate, day);
+  const days = daily ? [] : daysOf(window, range);
+  const totalQuery = useWindowTotal(counter.id, window, counter.goal);
+  const total = totalQuery.data?.total ?? null;
+
   const unit = counter.unit ? ` ${counter.unit}` : '';
   const target = counter.target;
-  const daily = counter.period === 'daily';
   const dayName = dayHeading(day, today);
-  const where = daily ? dayName : `the week of ${windowRange(period.window)}`;
+  const periodName = daily ? dayName : windowRange(window);
+  const thatPeriod = daily ? dayName : counter.period === 'weekly' ? 'That week' : 'That month';
 
   const parsed = parseAmount(amount);
   const value = parsed.ok ? parsed.value : null;
   const tapOk = value != null && Number.isInteger(value) && value <= PAST_TAPS_MAX;
   const valid = tap ? tapOk : value != null;
-  const after = valid ? combineMeasure(counter.goal, period.total, value!) : null;
+  const after = valid && total != null ? combineMeasure(counter.goal, total, value!) : null;
 
   const measureLine = (n: number) =>
     `${oneGo ? 'best attempt ' : ''}${formatValue(n)}${target != null ? ` of ${formatValue(target)}` : ''}${unit}`;
   const preview =
-    after == null
+    after == null || total == null
       ? null
-      : target != null && period.total < target && after >= target
-        ? `${daily ? dayName : 'That ' + (counter.period === 'weekly' ? 'week' : 'month')} reaches its target: ${measureLine(after)}.`
-        : after === period.total
-          ? `${daily ? dayName : 'That period'} stays at ${measureLine(after)}.`
-          : `${daily ? dayName : 'That period'} becomes ${measureLine(after)}.`;
+      : target != null && total < target && after >= target
+        ? `${thatPeriod} reaches its target: ${measureLine(after)}.`
+        : after === total
+          ? `${thatPeriod} stays at ${measureLine(after)}.`
+          : `${thatPeriod} becomes ${measureLine(after)}.`;
 
   const step = (d: number) => {
     const n = Math.min(PAST_TAPS_MAX, Math.max(1, (value != null ? Math.round(value) : 0) + d));
     setAmount(String(n));
+    setLocalError(null);
+  };
+
+  const pickDay = (d: CalendarDate) => {
+    setDay(d);
     setLocalError(null);
   };
 
@@ -104,25 +121,25 @@ export function PastEntrySheet({
           <View style={styles.headRow}>
             <View style={styles.headText}>
               <Text style={type.pageTitle} accessibilityRole="header" numberOfLines={1}>
-                {daily ? dayName : windowRange(period.window)}
+                {periodName}
               </Text>
               <Text style={styles.sofar} testID="past-sofar">
-                {period.total > 0 ? `So far: ${measureLine(period.total)}` : `Nothing logged for ${where} yet`}
+                {total == null ? ' ' : total > 0 ? `So far: ${measureLine(total)}` : `Nothing logged for ${daily ? dayName : periodName} yet`}
               </Text>
             </View>
             <TextButton label="Cancel" onPress={onCancel} tone="subtle" />
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} bounces={false}>
-            {!daily ? (
-              <View style={styles.daysBlock}>
-                <Text style={styles.fieldLabel}>Which day?</Text>
+            <View style={styles.daysBlock}>
+              <DayField label={daily ? 'Day' : 'Which day?'} value={day} min={range.first} max={range.last} onChange={pickDay} testID="past-day" />
+              {days.length > 1 ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
                   {days.map((d) => {
                     const on = d === day;
                     return (
                       <Pressable
                         key={d}
-                        onPress={() => setDay(d)}
+                        onPress={() => pickDay(d)}
                         style={[styles.dayChip, on && styles.dayChipOn]}
                         accessibilityRole="button"
                         accessibilityState={{ selected: on }}
@@ -134,8 +151,8 @@ export function PastEntrySheet({
                     );
                   })}
                 </ScrollView>
-              </View>
-            ) : null}
+              ) : null}
+            </View>
 
             <View style={styles.amountBlock}>
               {tap ? <Text style={styles.fieldLabel}>How many taps?</Text> : null}

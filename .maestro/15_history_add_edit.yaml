@@ -1,0 +1,45 @@
+# Add for an earlier day from History, undo it, then correct an entry
+# (D-036, D-037). Runs after 14_log_earlier_day.yaml, which leaves Gym with
+# 2 sessions yesterday.
+appId: com.jason.progresscounter
+---
+- launchApp
+- tapOn: 'Gym.*'
+- tapOn: 'History'
+- assertVisible: 'Daily periods for Gym.*'
+- takeScreenshot: e2e/15-history
+- tapOn:
+    id: 'add-earlier'
+- assertVisible: 'So far: 2 of 3 sessions'
+- takeScreenshot: e2e/15-sheet
+- tapOn: 'One more'
+- tapOn:
+    id: 'past-submit'
+- assertVisible: '\+2 sessions for Yesterday'
+- assertVisible: '.*: 4 / 3 sessions.*'
+# Undo works here too.
+- tapOn:
+    id: 'undo-button'
+- extendedWaitUntil:
+    visible: '.*: 2 / 3 sessions'
+    timeout: 4000
+# Into yesterday: the period can be added to, and its entries corrected.
+- tapOn: '.*: 2 / 3 sessions'
+- assertVisible: 'Add to Yesterday'
+- assertVisible: 'Tap an entry to change or delete it.'
+- takeScreenshot: e2e/15-period
+- tapOn:
+    text: '\+1'
+    index: 0
+- assertVisible: 'One tap'
+- assertVisible: 'Logged yesterday at .*'
+- takeScreenshot: e2e/15-edit
+- tapOn:
+    id: 'entry-delete'
+- assertVisible: 'Delete this entry?'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    notVisible: 'One tap'
+    timeout: 4000
+- assertVisible: '.*1 entry.*'
+- takeScreenshot: e2e/15-after-delete

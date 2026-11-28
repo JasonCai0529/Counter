@@ -10,7 +10,16 @@ import { MiniBars, MiniGauge } from './MiniGauge';
  * A Counter card as a small instrument (design plan): title, current value in
  * the gauge, target in the mouth, unit and period context beneath.
  */
-export function CounterTile({ item, onPress }: { item: DashboardCounter; onPress: () => void }) {
+export function CounterTile({
+  item,
+  onPress,
+  onLongPress,
+}: {
+  item: DashboardCounter;
+  onPress: () => void;
+  /** Touch and hold: straight into Edit order. */
+  onLongPress?: () => void;
+}) {
   const { counter, currentTotal, fraction, targetReached } = item;
   const oneGo = counter.goal === 'single';
   const period = oneGo ? `${PERIOD_THIS[counter.period]}, in one go` : PERIOD_THIS[counter.period];
@@ -30,6 +39,8 @@ export function CounterTile({ item, onPress }: { item: DashboardCounter; onPress
     <Pressable
       testID={`counter-tile-${counter.id}`}
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={400}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint="Opens this Counter"

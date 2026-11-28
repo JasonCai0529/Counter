@@ -244,3 +244,94 @@ export function deleteEntries(db: AppDatabase, entryIds: string[]): Promise<numb
     return removed;
   });
 }
+
+export type EntryEdit = {
+  entryId: string;
+  /** Amount Counters only: a Tap entry is always +1. */
+  value?: number;
+  note?: string | null;
+  /** Move the entry to another day; its clock time comes along. */
+  localDate?: CalendarDate;
+};
+
+export type EditOutcome = {
+  entryId: string;
+  counterId: string;
+  /** The day the entry was on, and the day it is on now. */
+  from: CalendarDate;
+  to: CalendarDate;
+};
+
+/** The same wall-clock moment on another day. */
+function sameClockOn(date: CalendarDate, ms: number): number {
+  const { y, m, d } = parseYMD(date);
+  const t = new Date(ms);
+  return new Date(y, m - 1, d, t.getHours(), t.getMinutes(), t.getSeconds()).getTime();
+}
+
+/**
+ * Historical correction in place (D-037): an entry's amount, note or day.
+ * The change is quiet — no MICRO, no CEREMONY — even when it lands in the
+ * current period; totals and linked tasks follow because they are derived.
+ * Like deletion, it is allowed for inactive Counters.
+ */
+export function updateEntry(
+  db: AppDatabase,
+  edit: EntryEdit,
+  now = Date.now(),
+): Promise<EditOutcome> {
+  return writeTransaction(db, async (tx) => {
+    const row = await tx.get<{
+      counter_id: string;
+      value: number;
+      note: string | null;
+      logged_at: number;
+      local_date: string;
+    }>('SELECT counter_id, value, note, logged_at, local_date FROM entries WHERE id = ?', [
+      edit.entryId,
+    ]);
+    if (!row) throw new AppError('entry_not_found');
+    const counter = await loadCounter(tx, row.counter_id);
+
+    let value = row.value;
+    let note = row.note;
+    if (counter.mode === 'amount') {
+      if (edit.value !== undefined) {
+        const v = validateValue(edit.value);
+        if (!v.ok) throw new AppError('validation', { userMessage: v.error });
+        value = v.value;
+      }
+      if (edit.note !== undefined) {
+        const n = normalizeNote(edit.note);
+        if (!n.ok) throw new AppError('validation', { userMessage: n.error });
+        note = n.value;
+      }
+    }
+
+    let localDate = row.local_date;
+    let loggedAt = row.logged_at;
+    if (edit.localDate !== undefined && edit.localDate !== row.local_date) {
+      if (!isCalendarDate(edit.localDate)) {
+        throw new AppError('validation', { userMessage: 'Choose a valid day.' });
+      }
+      if (edit.localDate > localDateOf(now)) {
+        throw new AppError('validation', {
+          userMessage: 'Progress can’t be logged in the future.',
+        });
+      }
+      // Today, later than now: it happened just now, not in the future.
+      const moved = Math.min(sameClockOn(edit.localDate, row.logged_at), now);
+      const t = validateLoggedAt(moved, now, counter.anchorDate);
+      if (!t.ok) throw new AppError('validation', { userMessage: t.error });
+      localDate = edit.localDate;
+      loggedAt = t.value;
+    }
+
+    await tx.run(
+      `UPDATE entries SET value = ?, note = ?, logged_at = ?, local_date = ?, timezone_offset_minutes = ?
+       WHERE id = ?`,
+      [value, note, loggedAt, localDate, timezoneOffsetMinutesAt(loggedAt), edit.entryId],
+    );
+    return { entryId: edit.entryId, counterId: counter.id, from: row.local_date, to: localDate };
+  });
+}

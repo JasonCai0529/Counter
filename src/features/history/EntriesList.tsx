@@ -1,24 +1,26 @@
-import { type ReactElement, useMemo } from 'react';
+import { type ReactElement, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import type { Counter } from '../../domain/counter/types';
-import { dayHeading } from '../../domain/period/format';
-import type { PeriodWindow } from '../../domain/period/periods';
+import { dayHeading, dayPhrase } from '../../domain/period/format';
+import { dateInWindow, type PeriodWindow } from '../../domain/period/periods';
 import type { ProgressEntry } from '../../domain/progress/types';
 import { haptics } from '../../platform/haptics/haptics';
 import { useEntries } from '../../services/queries';
 import { useCounterServices } from '../../services/useCounterServices';
-import { confirm, EmptyState, ErrorState, LoadingState, notify } from '../../shared/components';
+import { confirm, EmptyState, ErrorState, LoadingState } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { formatEntryValue } from '../../shared/formatting/numbers';
 import { formatClock } from '../../shared/formatting/time';
 import { useToday } from '../../shared/hooks/useToday';
 import { color, radius, SCREEN_PADDING, space, type } from '../../shared/theme';
+import { Toast, type ToastHandle } from '../counter/UndoBar';
+import { type EntryChanges, EntrySheet } from './EntrySheet';
 
 /**
  * Every progress event stays individually representable (docs/02). Entries
  * are grouped by their recorded calendar day and paged by keyset cursor;
- * tapping one offers deletion — the historical correction path.
+ * tapping one opens it for correction: amount, note, day, or deletion.
  */
 export function EntriesList({
   counter,
@@ -47,21 +49,66 @@ export function EntriesList({
     return out;
   }, [q.data, today]);
 
+  const toastRef = useRef<ToastHandle>(null);
+  const [editing, setEditing] = useState<{ entry: ProgressEntry; session: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const open = (entry: ProgressEntry) => {
+    haptics.selection();
+    setError(null);
+    setEditing((p) => ({ entry, session: (p?.session ?? 0) + 1 }));
+  };
+
+  const save = async (entry: ProgressEntry, changes: EntryChanges) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const out = await services.updateEntry({ entryId: entry.id, ...changes });
+      haptics.selection();
+      setEditing(null);
+      // A row that leaves this list says where it went.
+      if (out.to !== out.from && window && !dateInWindow(window, out.to)) {
+        toastRef.current?.show(`Moved to ${dayHeading(out.to, today)}`);
+      }
+    } catch (err) {
+      setError(userMessageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const remove = async (e: ProgressEntry) => {
     haptics.destructiveConfirmation();
     const ok = await confirm({
       title: 'Delete this entry?',
-      message: `${formatEntryValue(e.value, counter.unit, counter.goal)} on ${dayHeading(e.localDate, today)} at ${formatClock(e.loggedAt)}${e.note ? ` (“${e.note}”)` : ''} will be removed from your history and ${counter.goal === 'single' ? 'best attempts' : 'totals'}.`,
-      confirmLabel: 'Delete entry',
+      message: `${formatEntryValue(e.value, counter.unit, counter.goal)}, logged ${dayPhrase(e.localDate, today)} at ${formatClock(e.loggedAt)}${e.note ? ` (“${e.note}”)` : ''}, will be removed from your history and ${counter.goal === 'single' ? 'best attempts' : 'totals'}.`,
+      confirmLabel: 'Delete',
       destructive: true,
     });
     if (!ok) return;
     try {
       await services.deleteEntry(e.id);
+      setEditing(null);
     } catch (err) {
-      notify('Couldn’t delete', userMessageOf(err));
+      setError(userMessageOf(err));
     }
   };
+
+  const sheet = editing ? (
+    <EntrySheet
+      key={editing.session}
+      counter={counter}
+      entry={editing.entry}
+      today={today}
+      busy={busy}
+      error={error}
+      onCancel={() => setEditing(null)}
+      onSave={(changes) => void save(editing.entry, changes)}
+      onDelete={() => void remove(editing.entry)}
+    />
+  ) : null;
 
   if (q.isPending)
     return (
@@ -81,71 +128,76 @@ export function EntriesList({
     );
 
   return (
-    <SectionList
-      sections={sections}
-      keyExtractor={(e) => e.id}
-      ListHeaderComponent={header}
-      stickySectionHeadersEnabled={false}
-      contentContainerStyle={styles.content}
-      onEndReachedThreshold={0.4}
-      onEndReached={() => {
-        if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
-      }}
-      ListEmptyComponent={
-        <View style={styles.pad}>
-          <EmptyState title={emptyTitle} />
-        </View>
-      }
-      ListFooterComponent={
-        q.isFetchingNextPage ? (
-          <ActivityIndicator style={styles.more} color={color.textSecondary} />
-        ) : (
-          <View style={styles.footer} />
-        )
-      }
-      renderSectionHeader={({ section }) => (
-        <Text style={styles.sectionHeader} accessibilityRole="header">
-          {section.title}
-        </Text>
-      )}
-      renderItem={({ item, index, section }) => {
-        const first = index === 0;
-        const last = index === section.data.length - 1;
-        return (
-          <Pressable
-            onPress={() => remove(item)}
-            accessibilityRole="button"
-            accessibilityLabel={`${formatEntryValue(item.value, counter.unit, counter.goal)} at ${formatClock(item.loggedAt)}${item.note ? `, note: ${item.note}` : ''}`}
-            accessibilityHint="Double tap to delete this entry"
-            style={({ pressed }) => [
-              styles.row,
-              first && styles.rowFirst,
-              last && styles.rowLast,
-              !last && styles.rowDivider,
-              pressed && { backgroundColor: color.field },
-            ]}
-          >
-            <View style={styles.rowMain}>
-              <Text style={styles.value}>
-                {counter.mode === 'tap'
-                  ? '+1'
-                  : formatEntryValue(item.value, counter.unit, counter.goal)}
-              </Text>
-              {item.note ? (
-                <Text style={styles.note} numberOfLines={3}>
-                  {item.note}
+    <View style={styles.fill}>
+      <SectionList
+        sections={sections}
+        keyExtractor={(e) => e.id}
+        ListHeaderComponent={header}
+        stickySectionHeadersEnabled={false}
+        contentContainerStyle={styles.content}
+        onEndReachedThreshold={0.4}
+        onEndReached={() => {
+          if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
+        }}
+        ListEmptyComponent={
+          <View style={styles.pad}>
+            <EmptyState title={emptyTitle} />
+          </View>
+        }
+        ListFooterComponent={
+          q.isFetchingNextPage ? (
+            <ActivityIndicator style={styles.more} color={color.textSecondary} />
+          ) : (
+            <View style={styles.footer} />
+          )
+        }
+        renderSectionHeader={({ section }) => (
+          <Text style={styles.sectionHeader} accessibilityRole="header">
+            {section.title}
+          </Text>
+        )}
+        renderItem={({ item, index, section }) => {
+          const first = index === 0;
+          const last = index === section.data.length - 1;
+          return (
+            <Pressable
+              onPress={() => open(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`${formatEntryValue(item.value, counter.unit, counter.goal)} at ${formatClock(item.loggedAt)}${item.note ? `, note: ${item.note}` : ''}`}
+              accessibilityHint="Double tap to change or delete this entry"
+              style={({ pressed }) => [
+                styles.row,
+                first && styles.rowFirst,
+                last && styles.rowLast,
+                !last && styles.rowDivider,
+                pressed && { backgroundColor: color.field },
+              ]}
+            >
+              <View style={styles.rowMain}>
+                <Text style={styles.value}>
+                  {counter.mode === 'tap'
+                    ? '+1'
+                    : formatEntryValue(item.value, counter.unit, counter.goal)}
                 </Text>
-              ) : null}
-            </View>
-            <Text style={styles.time}>{formatClock(item.loggedAt)}</Text>
-          </Pressable>
-        );
-      }}
-    />
+                {item.note ? (
+                  <Text style={styles.note} numberOfLines={3}>
+                    {item.note}
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={styles.time}>{formatClock(item.loggedAt)}</Text>
+            </Pressable>
+          );
+        }}
+      />
+      {sheet}
+      <Toast ref={toastRef} topInset={0} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   content: { paddingBottom: space.x4 },
   pad: { paddingHorizontal: SCREEN_PADDING },
   sectionHeader: {

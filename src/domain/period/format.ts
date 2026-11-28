@@ -66,6 +66,12 @@ export function dayHeading(date: CalendarDate, today: CalendarDate): string {
   return y === ty ? base : `${base}, ${y}`;
 }
 
+/** A day inside a sentence: "today", "yesterday" or "on Tue, Sep 23". */
+export function dayPhrase(date: CalendarDate, today: CalendarDate): string {
+  const h = dayHeading(date, today);
+  return date === today || date === addDays(today, -1) ? h.toLowerCase() : `on ${h}`;
+}
+
 /** "Sep 23" for one day, "Sep 23 – 29" within a month, "Sep 30 – Oct 6" across. */
 export function windowRange(window: PeriodWindow): string {
   if (window.end == null) return `Since ${mediumDate(window.start)}`;

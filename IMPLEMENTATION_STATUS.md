@@ -86,5 +86,5 @@ Legend: ✅ done and verified here · 🟡 implemented, needs device/manual veri
 - Privacy-policy URL is unset; the full policy is shown in-app until it is published.
 - Bundle id is `com.jason.progresscounter` (`com.jason.counter` is registered to another Apple team). The prototype (`com.jason.counterproto`) installs separately; its data is only imported if the final app uses the prototype's id.
 - Reward video EXIF/location metadata is not stripped from Counter's private copy (stays on device; not included anywhere but user-made backups).
-- Reorder uses accessible move-up/down controls rather than drag.
+- Reorder: drag in Edit order mode (D-038); no auto-scroll while dragging near the screen edge, so very long lists move in steps.
 - Dark mode intentionally not implemented (D-033); colors are semantic tokens.

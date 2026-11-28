@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import type { DashboardReadModel, TaskDayReadModel } from '../../data/queries/readModels';
 import type { Counter } from '../../domain/counter/types';
@@ -7,6 +7,7 @@ import { DashboardScreen, summarySentence } from '../dashboard/DashboardScreen';
 
 let mockState: { isPending: boolean; isError: boolean; data?: DashboardReadModel; error?: unknown };
 const mockRefresh = jest.fn(() => Promise.resolve());
+const mockReorder = jest.fn((_ids: string[]) => Promise.resolve());
 let mockFocus: (() => void) | null = null;
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
@@ -22,7 +23,7 @@ jest.mock('../../services/queries', () => ({
   useTaskDay: () => mockTasks,
 }));
 jest.mock('../../services/useCounterServices', () => ({
-  useCounterServices: () => ({ reorder: jest.fn() }),
+  useCounterServices: () => ({ reorder: mockReorder }),
   refreshAfterWrites: (...a: unknown[]) => mockRefresh(...(a as [])),
 }));
 
@@ -228,5 +229,47 @@ describe('today’s tasks on the dashboard', () => {
       ),
     ).toBeTruthy();
     expect(screen.getByText('12 of 50 balls')).toBeTruthy();
+  });
+});
+
+describe('edit order', () => {
+  const tile = (id: string, title: string, total: number) => ({
+    counter: counter({ id, title }),
+    window: win,
+    currentTotal: total,
+    fraction: total / 3,
+    targetReached: total >= 3,
+    todayTotal: total,
+    recent: [],
+  });
+
+  it('moves Counters with the VoiceOver actions and saves the order on Done', async () => {
+    mockReorder.mockClear();
+    mockTasks = {};
+    mockState = {
+      isPending: false,
+      isError: false,
+      data: {
+        today: '2026-10-11',
+        counters: [tile('a', 'Gym', 1), tile('b', 'Reading', 2), tile('c', 'Study', 0)],
+        summary: {
+          activeCount: 3,
+          progressedToday: 2,
+          entriesToday: 3,
+          targetsReached: 0,
+          targetedCount: 3,
+        },
+        recentActivity: [],
+        pastCount: 0,
+      },
+    };
+    await renderWithProviders(<DashboardScreen />);
+    await fireEvent.press(screen.getByText('Edit order'));
+    expect(screen.getByText('Drag Counters into the order that matters to you.')).toBeTruthy();
+    const gym = screen.getByLabelText('Gym, 1 of 3 sessions, today, 1 of 3');
+    await fireEvent(gym, 'accessibilityAction', { nativeEvent: { actionName: 'moveDown' } });
+    expect(screen.getByLabelText('Gym, 1 of 3 sessions, today, 2 of 3')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Done'));
+    expect(mockReorder).toHaveBeenCalledWith(['b', 'a', 'c']);
   });
 });

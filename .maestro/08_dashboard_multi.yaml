@@ -1,4 +1,4 @@
-# Dashboard with several Counters (design review + reorder mode)
+# Dashboard with several Counters (design review + drag to reorder)
 appId: com.jason.progresscounter
 ---
 - launchApp:
@@ -28,7 +28,23 @@ appId: com.jason.progresscounter
 - tapOn:
     id: 'reorder-toggle'
 - takeScreenshot: e2e/08-reorder
-- tapOn: 'Move Reading down'
+# New Counters arrive on top: drag Gym from the bottom up; the others make room.
+- swipe:
+    from:
+      id: 'reorder-grip-Gym'
+    direction: UP
+    duration: 900
+- assertVisible: 'Gym, .*, 1 of 3'
+- takeScreenshot: e2e/08-reorder-dragged
 - tapOn:
     id: 'reorder-toggle'
 - takeScreenshot: e2e/08-dashboard-reordered
+# The order was saved: it survives a restart.
+- stopApp
+- launchApp
+- tapOn:
+    id: 'reorder-toggle'
+- assertVisible: 'Gym, .*, 1 of 3'
+- assertVisible: 'Reading, .*, 2 of 3'
+- tapOn:
+    id: 'reorder-toggle'

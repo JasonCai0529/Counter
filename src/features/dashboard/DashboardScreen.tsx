@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeArea } from '../../shared/components/SafeArea';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
 
 import type { DashboardReadModel } from '../../data/queries/readModels';
-import { dayHeading } from '../../domain/period/format';
+import { dayHeading, PERIOD_THIS } from '../../domain/period/format';
 import { haptics } from '../../platform/haptics/haptics';
 import { useDashboard, useTaskDay } from '../../services/queries';
 import { useDb } from '../../services/DatabaseProvider';
@@ -18,15 +18,17 @@ import {
   LoadingState,
   PrimaryButton,
   Row,
+  SafeArea,
   Section,
   TextButton,
 } from '../../shared/components';
-import { formatEntryValue, plural } from '../../shared/formatting/numbers';
+import { formatEntryValue, formatValue, plural } from '../../shared/formatting/numbers';
 import { formatClock, formatLongDate } from '../../shared/formatting/time';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { useNow } from '../../shared/hooks/useNow';
 import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
 import { CounterTile } from './CounterTile';
+import { ReorderList } from './ReorderList';
 import { TodayTasksCard } from './TodayTasksCard';
 
 /** One plain sentence of semantically compatible evidence (no fake grand total). */
@@ -70,8 +72,28 @@ export function DashboardScreen() {
   const services = useCounterServices();
   const [reordering, setReordering] = useState(false);
   const [order, setOrder] = useState<string[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
   const data = query.data;
   const now = useNow();
+
+  // Snapshot the current order on the way in; save it on the way out.
+  const startReorder = () => {
+    if (!data || data.counters.length < 2) return;
+    haptics.selection();
+    setOrder(data.counters.map((c) => c.counter.id));
+    setReordering(true);
+  };
+  const finishReorder = async () => {
+    try {
+      await services.reorder(order);
+    } catch {
+      // Order unchanged on failure; the query refetch shows the truth.
+    }
+    haptics.selection();
+    setDragging(false);
+    setReordering(false);
+  };
 
   const header = (
     <View style={styles.header}>
@@ -84,19 +106,7 @@ export function DashboardScreen() {
             <TextButton
               label={reordering ? 'Done' : 'Edit order'}
               testID="reorder-toggle"
-              onPress={async () => {
-                if (reordering) {
-                  try {
-                    await services.reorder(order);
-                  } catch {
-                    // Order unchanged on failure; the query refetch shows the truth.
-                  }
-                }
-                haptics.selection();
-                // Snapshot the current order when entering reorder mode.
-                if (!reordering && data) setOrder(data.counters.map((c) => c.counter.id));
-                setReordering(!reordering);
-              }}
+              onPress={reordering ? () => void finishReorder() : startReorder}
             />
           ) : null}
           {!reordering ? (
@@ -144,18 +154,9 @@ export function DashboardScreen() {
     ? order.map((id) => byId.get(id)).filter((c): c is NonNullable<typeof c> => !!c)
     : data.counters;
 
-  const move = (index: number, delta: number) => {
-    const next = [...order];
-    const target = index + delta;
-    if (target < 0 || target >= next.length) return;
-    [next[index], next[target]] = [next[target]!, next[index]!];
-    haptics.selection();
-    setOrder(next);
-  };
-
   return (
     <SafeArea style={styles.screen} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} scrollEnabled={!dragging}>
         {header}
 
         {data.counters.length === 0 ? (
@@ -179,37 +180,23 @@ export function DashboardScreen() {
                 {summarySentence(data.summary)}
               </Text>
             ) : (
-              <Text style={styles.summary}>Move Counters into the order that matters to you.</Text>
+              <Text style={styles.summary}>Drag Counters into the order that matters to you.</Text>
             )}
 
             {tasksCard}
 
             {reordering ? (
               <View style={styles.pad}>
-                <Group>
-                  {ordered.map((c, i) => (
-                    <Row
-                      key={c.counter.id}
-                      label={c.counter.title}
-                      right={
-                        <View style={styles.moveButtons}>
-                          <IconButton
-                            icon="arrowUp"
-                            onPress={() => move(i, -1)}
-                            disabled={i === 0}
-                            accessibilityLabel={`Move ${c.counter.title} up`}
-                          />
-                          <IconButton
-                            icon="arrowDown"
-                            onPress={() => move(i, 1)}
-                            disabled={i === ordered.length - 1}
-                            accessibilityLabel={`Move ${c.counter.title} down`}
-                          />
-                        </View>
-                      }
-                    />
-                  ))}
-                </Group>
+                <ReorderList
+                  items={ordered.map((c) => ({
+                    id: c.counter.id,
+                    title: c.counter.title,
+                    detail: reorderDetail(c),
+                  }))}
+                  onChange={setOrder}
+                  onDragging={setDragging}
+                  scrollRef={scrollRef}
+                />
               </View>
             ) : (
               <View style={styles.grid}>
@@ -220,6 +207,7 @@ export function DashboardScreen() {
                         key={c.counter.id}
                         item={c}
                         onPress={() => router.push(`/counter/${c.counter.id}`)}
+                        onLongPress={data.counters.length > 1 ? startReorder : undefined}
                       />
                     ))}
                     {pair.length === 1 ? <View style={styles.gridSpacer} /> : null}
@@ -285,6 +273,12 @@ export function DashboardScreen() {
   );
 }
 
+/** "3 of 5 sessions, today": where each Counter stands, so rows are easy to tell apart. */
+function reorderDetail({ counter, currentTotal }: DashboardReadModel['counters'][number]): string {
+  const value = `${formatValue(currentTotal)}${counter.target != null ? ` of ${formatValue(counter.target)}` : ''}${counter.unit ? ` ${counter.unit}` : ''}`;
+  return `${value}, ${PERIOD_THIS[counter.period].toLowerCase()}`;
+}
+
 function activityWhen(loggedAt: number, localDate: string, today: string): string {
   return localDate === today ? formatClock(loggedAt) : dayHeading(localDate, today);
 }
@@ -315,7 +309,6 @@ const styles = StyleSheet.create({
   grid: { paddingHorizontal: SCREEN_PADDING, gap: space.sm },
   gridRow: { flexDirection: 'row', gap: space.sm },
   gridSpacer: { flex: 1 },
-  moveButtons: { flexDirection: 'row' },
   activity: {
     flexDirection: 'row',
     alignItems: 'center',

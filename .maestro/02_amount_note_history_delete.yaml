@@ -41,15 +41,19 @@ appId: com.jason.progresscounter
 - takeScreenshot: e2e/02-history
 - tapOn:
     text: '.*85 / 120 min.*'
-- assertVisible: '85 of 120 min'
+- assertVisible: '85 of 120 min, .*'
 - assertVisible: '.*Long-pot practice.*'
 - takeScreenshot: e2e/02-period-detail
 - tapOn:
     text: "\\+25 min at.*"
+- assertVisible: 'Edit entry'
+- takeScreenshot: e2e/02-edit-entry
+- tapOn:
+    id: 'entry-delete'
 - assertVisible: 'Delete this entry?'
-- tapOn: 'Delete entry'
+- tapOn: 'Delete'
 - assertNotVisible: "\\+25 min at.*"
-- assertVisible: '60 of 120 min'
+- assertVisible: '60 of 120 min, .*'
 # Native back buttons are labelled with the previous screen's title.
 - tapOn: 'History'
 - tapOn: 'Counter'

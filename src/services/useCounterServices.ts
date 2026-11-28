@@ -13,10 +13,12 @@ import {
 import {
   deleteEntries,
   deleteEntry,
+  type EntryEdit,
   type PastInput,
   recordPastProgress,
   recordProgress,
   type RecordInput,
+  updateEntry,
 } from '../data/repositories/progressRepository';
 import { saveReminder } from '../data/repositories/reminderRepository';
 import type { CounterDraft, CounterStatus } from '../domain/counter/types';
@@ -142,6 +144,13 @@ export function makeCounterServices(db: AppDatabase, qc: QueryClient) {
       await deleteEntries(db, entryIds);
       await refreshCounter(qc, counterId);
       reconcileRemindersSoon(db.read, 'entry-deleted');
+    },
+    /** A correction in History: resolves once the screens on show have re-read. */
+    async updateEntry(edit: EntryEdit) {
+      const outcome = await updateEntry(db, edit);
+      await refreshCounter(qc, outcome.counterId);
+      reconcileRemindersSoon(db.read, 'entry-edited');
+      return outcome;
     },
     async deleteEntry(entryId: string) {
       const outcome = await deleteEntry(db, entryId);

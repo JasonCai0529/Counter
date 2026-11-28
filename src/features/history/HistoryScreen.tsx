@@ -5,6 +5,8 @@ import type { CounterReadModel } from '../../data/queries/readModels';
 import { PERIOD_LABEL, windowRange } from '../../domain/period/format';
 import type { PeriodSummary } from '../../domain/statistics/periodSummaries';
 import { usePeriodHistory } from '../../services/queries';
+import { usePastEntryWithUndo } from '../counter/amount/usePastEntry';
+import { AddEarlierButton } from './AddEarlierButton';
 import { ErrorState, LoadingState } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { formatValue } from '../../shared/formatting/numbers';
@@ -36,7 +38,7 @@ export function HistoryScreen({ detail }: { detail: CounterReadModel }) {
           emptyTitle="Nothing recorded yet."
           header={
             <Intro
-              text={`Every entry for ${counter.title}, newest first. Tap an entry to delete it.`}
+              text={`Every entry for ${counter.title}, newest first. Tap an entry to change or delete it.`}
             />
           }
         />
@@ -52,6 +54,7 @@ function PeriodHistory({ detail }: { detail: CounterReadModel }) {
   const rows = q.data?.pages.flatMap((p) => p.periods) ?? [];
   const best = Math.max(1, ...rows.map((r) => r.total));
   const denom = counter.target ?? best;
+  const past = usePastEntryWithUndo(counter, space.xs);
 
   if (q.isPending) return <LoadingState label="Loading history" />;
   if (q.isError)
@@ -62,35 +65,43 @@ function PeriodHistory({ detail }: { detail: CounterReadModel }) {
     );
 
   return (
-    <FlatList
-      data={rows}
-      keyExtractor={(r) => r.key}
-      contentContainerStyle={styles.content}
-      ListHeaderComponent={
-        <Intro
-          text={`${PERIOD_LABEL[counter.period]} periods for ${counter.title}.${counter.goal === 'single' ? ' Each shows its best attempt in one go.' : ''} Tap one to see its entries.`}
-        />
-      }
-      onEndReachedThreshold={0.5}
-      onEndReached={() => {
-        if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
-      }}
-      ListFooterComponent={
-        q.isFetchingNextPage ? (
-          <ActivityIndicator style={styles.more} color={color.textSecondary} />
-        ) : null
-      }
-      renderItem={({ item }) => (
-        <PeriodRow
-          row={item}
-          target={counter.target}
-          unit={counter.unit}
-          denom={denom}
-          oneGo={counter.goal === 'single'}
-          onPress={() => router.push(`/counter/${counter.id}/period/${item.key}`)}
-        />
-      )}
-    />
+    <View style={styles.screen}>
+      <FlatList
+        data={rows}
+        keyExtractor={(r) => r.key}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={
+          <View style={styles.head}>
+            <Intro
+              text={`${PERIOD_LABEL[counter.period]} periods for ${counter.title}.${counter.goal === 'single' ? ' Each shows its best attempt in one go.' : ''} Tap one to see its entries.`}
+            />
+            {past.canLog ? (
+              <AddEarlierButton label="Add for an earlier day" onPress={() => past.open()} />
+            ) : null}
+          </View>
+        }
+        onEndReachedThreshold={0.5}
+        onEndReached={() => {
+          if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
+        }}
+        ListFooterComponent={
+          q.isFetchingNextPage ? (
+            <ActivityIndicator style={styles.more} color={color.textSecondary} />
+          ) : null
+        }
+        renderItem={({ item }) => (
+          <PeriodRow
+            row={item}
+            target={counter.target}
+            unit={counter.unit}
+            denom={denom}
+            oneGo={counter.goal === 'single'}
+            onPress={() => router.push(`/counter/${counter.id}/period/${item.key}`)}
+          />
+        )}
+      />
+      {past.overlay}
+    </View>
   );
 }
 
@@ -149,6 +160,8 @@ function PeriodRow({
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  head: { gap: space.xs, paddingBottom: space.sm },
   content: { paddingHorizontal: SCREEN_PADDING, paddingBottom: space.x4, gap: space.xs },
   pad: { paddingHorizontal: SCREEN_PADDING },
   intro: {

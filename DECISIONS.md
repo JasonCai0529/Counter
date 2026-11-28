@@ -339,4 +339,27 @@ The past fills quietly: no MICRO and no CEREMONY. The current period is never wr
 
 **Rationale:** Users forget to log. The strip already shows which days are empty, so tapping one of them is the most direct way to fill it. D-017's More Options path stays available for Amount Counters that need an exact time.
 
+**Amendment (any older day):** The sheet has a native date picker, so it reaches any day from the Counter's creation to the last day of its previous period, not only the strip's days. It is also reachable from History ("Add for an earlier day") and from an ended period's page ("Add to <day/this week/this month>"), each with the same Undo bar. The loggable range is computed once (`pastLoggableRange`) and shared by every entry point.
+
 **Status:** Accepted.
+
+---
+
+## D-037 — Correcting an entry in place
+
+**Decision:** Tapping an entry in History opens an editor. For Amount Counters, the amount, the note and the day can change. A Tap entry is always +1, so only its day can change. Deleting moves into the same sheet, behind the existing confirmation. When an entry moves to another day it keeps its clock time; moved to today, it is never put later than now. Days before the Counter's creation and days in the future are refused. Edits are quiet: no MICRO and no CEREMONY, even when the change lands in the current period and crosses the target. Totals, statistics and linked tasks follow because they are derived. As with deletion, edits are allowed for completed and archived Counters.
+
+**Rationale:** The most common correction is a typo or the wrong day, and delete-then-re-add loses the note and the original time. Editing the row keeps the history truthful without negative records (D-015 still holds). CEREMONY stays tied to the Add button's live crossing; replaying it for a correction would celebrate bookkeeping.
+
+**Status:** Accepted.
+
+---
+
+## D-038 — Drag to reorder in Edit order mode
+
+**Decision:** Edit order mode lists the active Counters as rows. A row moves by dragging its grip, or by touching and holding anywhere on it, and the other rows make room as it passes. Dragging is only possible in this mode (docs/03). Touching and holding a Dashboard tile enters the mode directly. The order is saved when the user taps Done. VoiceOver users get "Move up" and "Move down" actions on each row instead of visible arrow buttons.
+
+**Rationale:** The move-up/down buttons were accessible but slow and visually busy for more than a few Counters. Drag is the native iOS idiom, and the VoiceOver actions keep the accessible path.
+
+**Status:** Accepted.
+
