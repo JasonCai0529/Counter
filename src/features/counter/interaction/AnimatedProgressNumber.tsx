@@ -13,6 +13,8 @@ export function formatWorklet(v: number): string {
 type Props = {
   value: SharedValue<number>;
   initial?: number;
+  /** A worklet that turns the value into text (default: one decimal at most). */
+  format?: (v: number) => string;
   style?: StyleProp<AnimatedStyle<TextStyle>>;
 };
 
@@ -22,10 +24,10 @@ type Props = {
  * on the same frame as the press without a React render (protected).
  * Screen readers get the meaning from the stage's label instead.
  */
-export function AnimatedProgressNumber({ value, initial = 0, style }: Props) {
+export function AnimatedProgressNumber({ value, initial = 0, format = formatWorklet, style }: Props) {
   const animatedProps = useAnimatedProps(() => {
     // `text` is a native prop not present in TextInput's public types.
-    return { text: formatWorklet(value.value), defaultValue: formatWorklet(value.value) } as unknown as Record<string, unknown>;
+    return { text: format(value.value), defaultValue: format(value.value) } as unknown as Record<string, unknown>;
   });
   return (
     <AnimatedTextInput
@@ -35,7 +37,7 @@ export function AnimatedProgressNumber({ value, initial = 0, style }: Props) {
       allowFontScaling={false}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
-      defaultValue={formatWorklet(initial)}
+      defaultValue={format(initial)}
       style={style}
     />
   );

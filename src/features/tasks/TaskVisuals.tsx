@@ -2,13 +2,18 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { TaskProgress } from '../../domain/tasks/types';
+import { formatDuration } from '../../shared/formatting/duration';
 import { formatValue } from '../../shared/formatting/numbers';
 import { PROGRESS_TRACK, rampAt } from '../../shared/theme';
 
 /** "12 of 20 reps", "best 8 of 10 reps" for an in-one-go Counter. */
 export function taskProgressLabel(t: Pick<TaskProgress, 'progress' | 'task' | 'counter'>): string {
+  const best =
+    t.counter?.goal === 'single' ? (t.counter.measure === 'time' ? 'longest ' : 'best ') : '';
+  // Following a timer: its minutes read as time ("45m of 1h 30m").
+  if (t.counter?.measure === 'time')
+    return `${best}${formatDuration(t.progress)} of ${formatDuration(t.task.target)}`;
   const unit = t.task.unit ? ` ${t.task.unit}` : '';
-  const best = t.counter?.goal === 'single' ? 'best ' : '';
   return `${best}${formatValue(t.progress)} of ${formatValue(t.task.target)}${unit}`;
 }
 

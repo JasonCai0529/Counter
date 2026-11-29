@@ -9,6 +9,15 @@ export type CounterStatus = 'active' | 'completed' | 'archived';
  * in a row, not 1 + 1 + 8), so a period's value is its best attempt.
  */
 export type CounterGoal = 'total' | 'single';
+/**
+ * What an amount stands for. `time` Counters are Amount Counters whose
+ * amounts are minutes, recorded by a start/stop timer (or typed as a
+ * duration) and shown as time. Everything else — totals, one-go, history,
+ * statistics, tasks — is the Amount machinery unchanged (D-039).
+ */
+export type CounterMeasure = 'count' | 'time';
+/** The unit a time Counter's amounts are stored in. */
+export const TIME_UNIT = 'min';
 
 export const COUNTER_MODES: readonly CounterMode[] = ['tap', 'amount'];
 export const COUNTER_PERIODS: readonly CounterPeriod[] = ['daily', 'weekly', 'monthly', 'lifetime'];
@@ -23,8 +32,11 @@ export type Counter = {
   goal: CounterGoal;
   /** Null means no target: a first-class Counter with no percentage and no CEREMONY. */
   target: number | null;
-  /** Empty string when the user gave no unit. */
+  /** Empty string when the user gave no unit. Always `min` for time Counters. */
   unit: string;
+  measure: CounterMeasure;
+  /** A running timer session's start (epoch ms), or null. Time Counters only. */
+  timerStartedAt: number | null;
   period: CounterPeriod;
   /** Immutable local creation date. Period edits never change it. */
   anchorDate: CalendarDate;
@@ -42,6 +54,8 @@ export type CounterDraft = {
   mode: CounterMode;
   /** Defaults to `total`. */
   goal?: CounterGoal;
+  /** Defaults to `count`. */
+  measure?: CounterMeasure;
   target: number | null;
   unit: string;
   period: CounterPeriod;
@@ -57,6 +71,15 @@ export function isCounterPeriod(v: unknown): v is CounterPeriod {
 
 export function isCounterGoal(v: unknown): v is CounterGoal {
   return v === 'total' || v === 'single';
+}
+
+export function isCounterMeasure(v: unknown): v is CounterMeasure {
+  return v === 'count' || v === 'time';
+}
+
+/** A Counter measured in time (a timer). */
+export function isTimed(counter: { measure?: CounterMeasure }): boolean {
+  return counter.measure === 'time';
 }
 
 export function isSingleEffort(counter: Pick<Counter, 'goal'>): boolean {

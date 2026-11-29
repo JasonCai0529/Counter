@@ -34,7 +34,7 @@ export type TaskProgress = {
   /** 0..1, capped. */
   fraction: number;
   /** Present while linked to a Counter that still exists. */
-  counter: Pick<Counter, 'id' | 'title' | 'mode' | 'goal' | 'unit' | 'status'> | null;
+  counter: Pick<Counter, 'id' | 'title' | 'mode' | 'goal' | 'measure' | 'unit' | 'status'> | null;
   /** Entries a standalone task owns, newest first (empty for linked tasks). */
   entries: TaskEntry[];
 };

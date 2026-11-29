@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { interpolateColor, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
@@ -18,6 +19,8 @@ type Props = {
   /** 0 at rest, 1 fully depressed. */
   press: SharedValue<number>;
   label: string;
+  /** Drawn instead of the label (a timer's start/stop glyph). */
+  icon?: ReactNode;
   disabled?: boolean;
   accessibilityLabel: string;
   accessibilityHint?: string;
@@ -32,7 +35,7 @@ type Props = {
  * standing on a base it bottoms out against. Every tone comes from the arc's
  * ramp at the current progress. The whole press is one translate.
  */
-export function CounterAddButton({ progress, press, label, disabled, accessibilityLabel, accessibilityHint, onPressIn, onPressOut, onAccessibilityTap }: Props) {
+export function CounterAddButton({ progress, press, label, icon, disabled, accessibilityLabel, accessibilityHint, onPressIn, onPressOut, onAccessibilityTap }: Props) {
   const collarStyle = useAnimatedStyle(() => ({
     borderColor: interpolateColor(progress.value, RAMP_STOPS, RAMP),
   }));
@@ -63,9 +66,11 @@ export function CounterAddButton({ progress, press, label, disabled, accessibili
         style={[styles.face, faceStyle]}
       >
         <Animated.View style={[styles.sheen, sheenStyle]} pointerEvents="none" />
-        <Text style={styles.label} allowFontScaling={false}>
-          {label}
-        </Text>
+        {icon ?? (
+          <Text style={styles.label} allowFontScaling={false}>
+            {label}
+          </Text>
+        )}
       </AnimatedPressable>
     </View>
   );

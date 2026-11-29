@@ -10,7 +10,7 @@ import { useEntries } from '../../services/queries';
 import { useCounterServices } from '../../services/useCounterServices';
 import { confirm, EmptyState, ErrorState, LoadingState } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
-import { formatEntryValue } from '../../shared/formatting/numbers';
+import { entryText } from '../../shared/formatting/measure';
 import { formatClock } from '../../shared/formatting/time';
 import { useToday } from '../../shared/hooks/useToday';
 import { color, radius, SCREEN_PADDING, space, type } from '../../shared/theme';
@@ -83,7 +83,7 @@ export function EntriesList({
     haptics.destructiveConfirmation();
     const ok = await confirm({
       title: 'Delete this entry?',
-      message: `${formatEntryValue(e.value, counter.unit, counter.goal)}, logged ${dayPhrase(e.localDate, today)} at ${formatClock(e.loggedAt)}${e.note ? ` (“${e.note}”)` : ''}, will be removed from your history and ${counter.goal === 'single' ? 'best attempts' : 'totals'}.`,
+      message: `${entryText(counter, e.value)}, logged ${dayPhrase(e.localDate, today)} at ${formatClock(e.loggedAt)}${e.note ? ` (“${e.note}”)` : ''}, will be removed from your history and ${counter.goal === 'single' ? 'best attempts' : 'totals'}.`,
       confirmLabel: 'Delete',
       destructive: true,
     });
@@ -163,7 +163,7 @@ export function EntriesList({
             <Pressable
               onPress={() => open(item)}
               accessibilityRole="button"
-              accessibilityLabel={`${formatEntryValue(item.value, counter.unit, counter.goal)} at ${formatClock(item.loggedAt)}${item.note ? `, note: ${item.note}` : ''}`}
+              accessibilityLabel={`${entryText(counter, item.value)} at ${formatClock(item.loggedAt)}${item.note ? `, note: ${item.note}` : ''}`}
               accessibilityHint="Double tap to change or delete this entry"
               style={({ pressed }) => [
                 styles.row,
@@ -175,9 +175,7 @@ export function EntriesList({
             >
               <View style={styles.rowMain}>
                 <Text style={styles.value}>
-                  {counter.mode === 'tap'
-                    ? '+1'
-                    : formatEntryValue(item.value, counter.unit, counter.goal)}
+                  {counter.mode === 'tap' ? '+1' : entryText(counter, item.value)}
                 </Text>
                 {item.note ? (
                   <Text style={styles.note} numberOfLines={3}>

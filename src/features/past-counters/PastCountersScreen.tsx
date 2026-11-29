@@ -9,7 +9,8 @@ import { usePastCounters } from '../../services/queries';
 import { useCounterServices } from '../../services/useCounterServices';
 import { EmptyState, ErrorState, LoadingState, SegmentedChoice } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
-import { formatValue, plural } from '../../shared/formatting/numbers';
+import { displayUnit, numberFormat, spokenAmount } from '../../shared/formatting/measure';
+import { plural } from '../../shared/formatting/numbers';
 import { color, radius, SCREEN_PADDING, space, type } from '../../shared/theme';
 
 type Filter = 'completed' | 'archived';
@@ -91,18 +92,24 @@ function PastCard({
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
-        accessibilityLabel={`${counter.title}. ${counter.goal === 'single' ? 'Best attempt ' : ''}${formatValue(item.lifetimeTotal)}${counter.unit ? ` ${counter.unit}` : ''}${counter.goal === 'single' ? '' : ' in total'}. ${verb}. Open`}
+        accessibilityLabel={`${counter.title}. ${counter.goal === 'single' ? (counter.measure === 'time' ? 'Longest session ' : 'Best attempt ') : ''}${spokenAmount(counter, item.lifetimeTotal)}${counter.goal === 'single' ? '' : ' in total'}. ${verb}. Open`}
         style={({ pressed }) => [styles.cardMain, pressed && { opacity: 0.7 }]}
       >
         <Text style={type.counterTitle}>{counter.title}</Text>
         <Text style={styles.total}>
-          {formatValue(item.lifetimeTotal)}
-          {counter.unit ? <Text style={styles.unit}> {counter.unit}</Text> : null}
+          {numberFormat(counter)(item.lifetimeTotal)}
+          {displayUnit(counter) ? <Text style={styles.unit}> {displayUnit(counter)}</Text> : null}
         </Text>
         <Text style={styles.meta}>
-          {counter.goal === 'single' ? 'best attempt, ' : ''}
-          {plural(item.entryCount, 'entry', 'entries')},{' '}
-          {PERIOD_LABEL[counter.period].toLowerCase()}, since {mediumDate(counter.anchorDate)}
+          {counter.goal === 'single'
+            ? counter.measure === 'time'
+              ? 'longest session, '
+              : 'best attempt, '
+            : ''}
+          {counter.measure === 'time'
+            ? plural(item.entryCount, 'session')
+            : plural(item.entryCount, 'entry', 'entries')}
+          , {PERIOD_LABEL[counter.period].toLowerCase()}, since {mediumDate(counter.anchorDate)}
         </Text>
         {endedAt ? (
           <Text style={styles.meta}>{`${verb} ${mediumDate(localDateOf(endedAt))}`}</Text>

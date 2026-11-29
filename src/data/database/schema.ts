@@ -1,5 +1,5 @@
 /** Production schema version. PRAGMA user_version advances only after success. */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 /**
  * docs/06 schema as of v4 — frozen: the v3→v4 migration builds exactly this.
@@ -102,6 +102,18 @@ CREATE TABLE IF NOT EXISTS day_task_entries (
 CREATE INDEX IF NOT EXISTS idx_day_tasks_date ON day_tasks(local_date, sort_order);
 CREATE INDEX IF NOT EXISTS idx_day_tasks_counter ON day_tasks(counter_id);
 CREATE INDEX IF NOT EXISTS idx_day_task_entries_task ON day_task_entries(task_id, logged_at DESC);
+`;
+
+/**
+ * v6 → v7: timers (D-039). A time Counter is an Amount Counter whose amounts
+ * are minutes; `measure` says so. A running session is only its start time —
+ * elapsed time is always now − start, so it keeps counting while the app is
+ * closed or killed, and survives restarts and backups. Existing Counters
+ * become `count` and no entry is touched.
+ */
+export const SCHEMA_V7_STEP = `
+ALTER TABLE counters ADD COLUMN measure TEXT NOT NULL DEFAULT 'count' CHECK (measure IN ('count','time'));
+ALTER TABLE counters ADD COLUMN timer_started_at INTEGER;
 `;
 
 export const V4_TABLES = ['counters', 'entries', 'counter_rewards', 'counter_reminders'] as const;

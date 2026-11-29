@@ -4,17 +4,27 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } f
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeArea } from '../../shared/components/SafeArea';
 
-import type { CounterGoal, CounterMode, CounterPeriod } from '../../domain/counter/types';
+import type {
+  CounterGoal,
+  CounterMeasure,
+  CounterMode,
+  CounterPeriod,
+} from '../../domain/counter/types';
 import { COUNTER_PERIODS } from '../../domain/counter/types';
 import { parseTarget, TITLE_MAX, UNIT_MAX, validateTitle } from '../../domain/counter/validation';
 import { PERIOD_DESCRIPTION, PERIOD_LABEL } from '../../domain/period/format';
 import { haptics } from '../../platform/haptics/haptics';
+import { minutesFromParts } from '../../shared/formatting/duration';
 import { useCounterServices } from '../../services/useCounterServices';
 import {
   ChoiceList,
+  DurationField,
+  type DurationParts,
+  Group,
   IconButton,
   NumericField,
   PrimaryButton,
+  SwitchRow,
   TextButton,
   TextField,
 } from '../../shared/components';
@@ -23,8 +33,8 @@ import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
 
 const STEPS = 5;
 
-/** What the "How do you want to count?" question chooses: a mode plus a goal. */
-export type CountStyle = 'tap' | 'amount' | 'single';
+/** What the "How do you want to count?" question chooses: a mode, a goal and a measure. */
+export type CountStyle = 'tap' | 'amount' | 'timer' | 'single';
 
 export const MODE_OPTIONS = [
   {
@@ -38,6 +48,12 @@ export const MODE_OPTIONS = [
     detail: 'Type how much each time. Good for minutes, pages, miles.',
   },
   {
+    value: 'timer' as const,
+    title: 'Time it',
+    detail:
+      'Start a timer and stop when you’re done. It keeps going outside the app. Good for study, practice, reading.',
+  },
+  {
     value: 'single' as const,
     title: 'In one go',
     detail:
@@ -48,15 +64,45 @@ export const MODE_OPTIONS = [
 export const COUNT_STYLE_LABEL: Record<CountStyle, string> = {
   tap: 'One tap at a time',
   amount: 'Enter an amount',
+  timer: 'Time it',
   single: 'In one go',
 };
 
-export function countStyleOf(c: { mode: CounterMode; goal: CounterGoal }): CountStyle {
+/** A timer may also be "in one sitting": its goal, not its style. */
+export function countStyleOf(c: {
+  mode: CounterMode;
+  goal: CounterGoal;
+  measure?: CounterMeasure;
+}): CountStyle {
+  if (c.measure === 'time') return 'timer';
   return c.goal === 'single' ? 'single' : c.mode;
 }
 
-export function fromCountStyle(style: CountStyle): { mode: CounterMode; goal: CounterGoal } {
-  return style === 'single' ? { mode: 'amount', goal: 'single' } : { mode: style, goal: 'total' };
+export function fromCountStyle(
+  style: CountStyle,
+  oneSitting = false,
+): { mode: CounterMode; goal: CounterGoal; measure: CounterMeasure } {
+  if (style === 'timer')
+    return { mode: 'amount', goal: oneSitting ? 'single' : 'total', measure: 'time' };
+  return style === 'single'
+    ? { mode: 'amount', goal: 'single', measure: 'count' }
+    : { mode: style, goal: 'total', measure: 'count' };
+}
+
+/**
+ * A timer's target, typed as hours and minutes; empty means no target. In
+ * one sitting needs one.
+ */
+export function timeTarget(
+  parts: DurationParts,
+  oneSitting: boolean,
+): { ok: true; value: number | null } | { ok: false; error: string } {
+  const minutes = minutesFromParts(parts.hours, parts.minutes);
+  if (minutes == null && (parts.hours + parts.minutes).replace(/0/g, '') !== '')
+    return { ok: false, error: 'Enter whole hours and minutes.' };
+  if (minutes == null && oneSitting)
+    return { ok: false, error: 'Set how long one sitting should be.' };
+  return { ok: true, value: minutes };
 }
 
 export const PERIOD_OPTIONS = COUNTER_PERIODS.map((p) => ({
@@ -75,6 +121,8 @@ export function CreateCounterScreen() {
   const [title, setTitle] = useState('');
   const [style, setStyle] = useState<CountStyle>('tap');
   const [targetText, setTargetText] = useState('');
+  const [targetTime, setTargetTime] = useState<DurationParts>({ hours: '', minutes: '' });
+  const [oneSitting, setOneSitting] = useState(false);
   const [unit, setUnit] = useState('');
   const [period, setPeriod] = useState<CounterPeriod>('daily');
   const [error, setError] = useState<string | null>(null);
@@ -82,23 +130,31 @@ export function CreateCounterScreen() {
   const titleRef = useRef<TextInput>(null);
 
   const titleCheck = validateTitle(title);
+  const timer = style === 'timer';
   const oneGo = style === 'single';
   const parsed = parseTarget(targetText);
   // In one go only means something against a number to reach.
-  const target: typeof parsed =
-    oneGo && parsed.ok && parsed.value == null
+  const target: typeof parsed = timer
+    ? timeTarget(targetTime, oneSitting)
+    : oneGo && parsed.ok && parsed.value == null
       ? { ok: false, error: 'Set how many you want to reach in one go.' }
       : parsed;
+  // A timer's unit is time itself: its unit question is skipped.
+  const visibleSteps = timer ? [0, 1, 2, 4] : [0, 1, 2, 3, 4];
+  const position = visibleSteps.indexOf(step);
 
   const canContinue = step === 0 ? titleCheck.ok : step === 2 ? target.ok : true;
   const blank =
-    (step === 2 && targetText.trim() === '' && !oneGo) || (step === 3 && unit.trim() === '');
+    (step === 2 &&
+      !oneGo &&
+      (timer ? target.ok && target.value == null && !oneSitting : targetText.trim() === '')) ||
+    (step === 3 && unit.trim() === '');
 
   const back = () => {
     haptics.selection();
     setError(null);
     if (step === 0) router.back();
-    else setStep(step - 1);
+    else setStep(visibleSteps[position - 1] ?? 0);
   };
 
   const next = async () => {
@@ -109,14 +165,14 @@ export function CreateCounterScreen() {
     setError(null);
     if (step < STEPS - 1) {
       haptics.selection();
-      setStep(step + 1);
+      setStep(visibleSteps[position + 1] ?? STEPS - 1);
       return;
     }
     setBusy(true);
     try {
       const counter = await services.createCounter({
         title,
-        ...fromCountStyle(style),
+        ...fromCountStyle(style, timer && oneSitting),
         target: target.ok ? target.value : null,
         unit,
         period,
@@ -140,7 +196,7 @@ export function CreateCounterScreen() {
     });
 
   const unitExample =
-    style === 'tap'
+    style === 'tap' || style === 'timer'
       ? 'sessions, workouts, applications'
       : style === 'single'
         ? 'push-ups, seconds, laps'
@@ -159,10 +215,10 @@ export function CreateCounterScreen() {
             <View
               style={styles.steps}
               accessible
-              accessibilityLabel={`Question ${step + 1} of ${STEPS}`}
+              accessibilityLabel={`Question ${position + 1} of ${visibleSteps.length}`}
             >
-              {Array.from({ length: STEPS }, (_, i) => (
-                <View key={i} style={[styles.stepBar, i <= step && styles.stepBarOn]} />
+              {visibleSteps.map((_, i) => (
+                <View key={i} style={[styles.stepBar, i <= position && styles.stepBarOn]} />
               ))}
             </View>
             <View style={styles.topSpacer} />
@@ -207,7 +263,47 @@ export function CreateCounterScreen() {
               </>
             ) : null}
 
-            {step === 2 ? (
+            {step === 2 && timer ? (
+              <>
+                <Text style={type.question} accessibilityRole="header">
+                  {oneSitting ? 'How long in one sitting?' : 'How much time are you aiming for?'}
+                </Text>
+                <Text style={styles.hint}>
+                  {oneSitting
+                    ? 'The target is reached only when one session lasts that long. Shorter sessions are still kept in your history.'
+                    : 'Optional. For example, 2 hours of study a day. Without one, every minute still adds up.'}
+                </Text>
+                <DurationField
+                  value={targetTime}
+                  onChange={(t) => {
+                    setTargetTime(t);
+                    setError(null);
+                  }}
+                  size="field"
+                  autoFocus
+                  label="Target"
+                  testID="target-time"
+                />
+                {(error ?? (!target.ok ? target.error : null)) ? (
+                  <Text style={styles.error}>{error ?? (!target.ok ? target.error : null)}</Text>
+                ) : null}
+                <Group>
+                  <SwitchRow
+                    label="In one sitting"
+                    detail="Only a single uninterrupted session reaches the target."
+                    value={oneSitting}
+                    onValueChange={(v) => {
+                      haptics.selection();
+                      setOneSitting(v);
+                      setError(null);
+                    }}
+                    testID="one-sitting"
+                  />
+                </Group>
+              </>
+            ) : null}
+
+            {step === 2 && !timer ? (
               <>
                 <Text style={type.question} accessibilityRole="header">
                   {oneGo ? 'How many in one go?' : 'Do you have a target?'}
@@ -276,7 +372,9 @@ export function CreateCounterScreen() {
                 step === STEPS - 1 ? 'Start counting' : blank ? 'Continue without one' : 'Continue'
               }
               onPress={next}
-              disabled={step === 0 ? !titleCheck.ok : step === 2 && oneGo ? !target.ok : false}
+              disabled={
+                step === 0 ? !titleCheck.ok : step === 2 && (oneGo || timer) ? !target.ok : false
+              }
               busy={busy}
               style={styles.cta}
             />

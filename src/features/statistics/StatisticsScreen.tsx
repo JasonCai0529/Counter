@@ -13,7 +13,8 @@ import {
   StatTile,
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
-import { formatPercent, formatValue, plural } from '../../shared/formatting/numbers';
+import { displayUnit, numberFormat, spokenAmount } from '../../shared/formatting/measure';
+import { formatPercent, plural } from '../../shared/formatting/numbers';
 import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
 import { PeriodBarChart } from './PeriodBarChart';
 
@@ -22,7 +23,9 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
   const { counter } = detail;
   const q = useStatistics(counter);
   const { width } = useWindowDimensions();
-  const unit = counter.unit;
+  const unit = displayUnit(counter);
+  const fmt = numberFormat(counter);
+  const timed = counter.measure === 'time';
   if (q.isPending) return <LoadingState label="Loading statistics" />;
   if (q.isError)
     return (
@@ -46,7 +49,13 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
   const repeating = counter.period !== 'lifetime';
   /** In one go: every figure is an attempt, never a sum of attempts. */
   const oneGo = counter.goal === 'single';
-  const heroLabel = oneGo ? 'Best attempt ever' : 'All-time total';
+  const heroLabel = timed
+    ? oneGo
+      ? 'Longest session ever'
+      : 'Total time'
+    : oneGo
+      ? 'Best attempt ever'
+      : 'All-time total';
   const noun = periodNoun(counter.period);
   const chartWidth = width - SCREEN_PADDING * 2 - space.lg * 2;
 
@@ -55,16 +64,20 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
       <View
         style={styles.hero}
         accessible
-        accessibilityLabel={`${heroLabel} ${formatValue(s.lifetimeTotal)} ${unit}. ${plural(s.entryCount, 'entry', 'entries')} since ${mediumDate(s.trackingSince)}.`}
+        accessibilityLabel={`${heroLabel} ${timed ? spokenAmount(counter, s.lifetimeTotal) : fmt(s.lifetimeTotal)}${unit ? ` ${unit}` : ''}. ${plural(s.entryCount, 'entry', 'entries')} since ${mediumDate(s.trackingSince)}.`}
       >
         <Text style={styles.heroLabel}>{heroLabel}</Text>
         <Text style={styles.heroValue}>
-          {formatValue(s.lifetimeTotal)}
+          {fmt(s.lifetimeTotal)}
           {unit ? <Text style={styles.heroUnit}> {unit}</Text> : null}
         </Text>
         <Text style={styles.heroSub}>
-          {plural(s.entryCount, oneGo ? 'attempt' : 'entry', oneGo ? 'attempts' : 'entries')} since{' '}
-          {mediumDate(s.trackingSince)}, {plural(s.trackingDays, 'day')} of tracking.
+          {plural(
+            s.entryCount,
+            timed ? 'session' : oneGo ? 'attempt' : 'entry',
+            timed ? 'sessions' : oneGo ? 'attempts' : 'entries',
+          )}{' '}
+          since {mediumDate(s.trackingSince)}, {plural(s.trackingDays, 'day')} of tracking.
         </Text>
       </View>
 
@@ -74,8 +87,8 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
             label={oneGo ? `${PERIOD_THIS[counter.period]}, best` : PERIOD_THIS[counter.period]}
             value={
               counter.target != null
-                ? `${formatValue(s.currentTotal)} / ${formatValue(counter.target)}`
-                : formatValue(s.currentTotal)
+                ? `${fmt(s.currentTotal)} / ${fmt(counter.target)}`
+                : fmt(s.currentTotal)
             }
             unit={unit || undefined}
             caption={repeating ? windowRange(s.currentWindow) : undefined}
@@ -95,6 +108,7 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
             target={s.chart.target}
             width={chartWidth}
             unit={unit}
+            format={fmt}
             caption={s.chart.caption}
           />
         </Card>
@@ -112,14 +126,12 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
           <View style={styles.tiles}>
             <StatTile
               label={oneGo ? `Average best per ${noun}` : `Average per ${noun}`}
-              value={
-                s.averagePerCompletedPeriod != null ? formatValue(s.averagePerCompletedPeriod) : '—'
-              }
+              value={s.averagePerCompletedPeriod != null ? fmt(s.averagePerCompletedPeriod) : '—'}
               unit={unit || undefined}
             />
             <StatTile
               label={`Best ${noun}`}
-              value={s.bestPeriod ? formatValue(s.bestPeriod.total) : '—'}
+              value={s.bestPeriod ? fmt(s.bestPeriod.total) : '—'}
               unit={unit || undefined}
               caption={s.bestPeriod ? windowRange(s.bestPeriod.window) : undefined}
             />
@@ -154,7 +166,7 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
               <StatTile
                 label="Reached in one go"
                 value={s.lifetimeTotal >= counter.target ? 'Yes' : 'Not yet'}
-                caption={`Best ${formatValue(s.lifetimeTotal)} of ${formatValue(counter.target)}`}
+                caption={`Best ${fmt(s.lifetimeTotal)} of ${fmt(counter.target)}`}
               />
             ) : (
               <StatTile
@@ -163,7 +175,7 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
                 caption={
                   s.lifetimeTotal >= counter.target
                     ? 'Reached'
-                    : `${formatValue(counter.target - s.lifetimeTotal)} to go`
+                    : `${fmt(counter.target - s.lifetimeTotal)} to go`
                 }
               />
             )}

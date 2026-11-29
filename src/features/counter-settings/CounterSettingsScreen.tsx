@@ -13,16 +13,21 @@ import { useCounterServices } from '../../services/useCounterServices';
 import {
   ChoiceList,
   confirm,
+  DurationField,
+  type DurationParts,
   Group,
   NumericField,
   TextButton,
   Row,
   Screen,
   Section,
+  SwitchRow,
   TextField,
 } from '../../shared/components';
+import { partsFromMinutes } from '../../shared/formatting/duration';
+import { amountText } from '../../shared/formatting/measure';
 import { userMessageOf } from '../../shared/errors/AppError';
-import { formatValue, plural } from '../../shared/formatting/numbers';
+import { plural } from '../../shared/formatting/numbers';
 import { color, space, type } from '../../shared/theme';
 import {
   COUNT_STYLE_LABEL,
@@ -31,6 +36,7 @@ import {
   fromCountStyle,
   MODE_OPTIONS,
   PERIOD_OPTIONS,
+  timeTarget,
 } from '../create-counter/CreateCounterScreen';
 
 export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) {
@@ -42,6 +48,14 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
   const [targetText, setTargetText] = useState(
     counter.target != null ? String(counter.target) : '',
   );
+  const [targetTime, setTargetTime] = useState<DurationParts>(
+    counter.measure === 'time' && counter.target != null
+      ? partsFromMinutes(counter.target)
+      : { hours: '', minutes: '' },
+  );
+  const [oneSitting, setOneSitting] = useState(
+    counter.measure === 'time' && counter.goal === 'single',
+  );
   const [unit, setUnit] = useState(counter.unit);
   const [period, setPeriod] = useState<CounterPeriod>(counter.period);
   const [busy, setBusy] = useState(false);
@@ -50,16 +64,20 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
   const hasHistory = entryCount > 0;
   const titleCheck = validateTitle(title);
   const oneGo = style === 'single';
+  const timer = style === 'timer';
   const parsed = parseTarget(targetText);
-  const target: typeof parsed =
-    oneGo && parsed.ok && parsed.value == null
+  const target: typeof parsed = timer
+    ? timeTarget(targetTime, oneSitting)
+    : oneGo && parsed.ok && parsed.value == null
       ? { ok: false, error: 'In one go needs a target to reach.' }
       : parsed;
+  const shape = fromCountStyle(style, timer && oneSitting);
   const dirty =
     title.trim() !== counter.title ||
     style !== countStyleOf(counter) ||
+    shape.goal !== counter.goal ||
     (target.ok ? target.value : NaN) !== counter.target ||
-    unit.trim() !== counter.unit ||
+    (!timer && unit.trim() !== counter.unit) ||
     period !== counter.period;
   const valid = titleCheck.ok && target.ok;
 
@@ -73,7 +91,7 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
       });
       if (!ok) return;
     }
-    if (hasHistory && unit.trim() !== counter.unit) {
+    if (hasHistory && !timer && unit.trim() !== counter.unit) {
       const ok = await confirm({
         title: 'Change the unit?',
         message:
@@ -87,7 +105,7 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
     try {
       await services.updateCounter(counter.id, {
         title,
-        ...fromCountStyle(style),
+        ...shape,
         target: target.value,
         unit,
         period,
@@ -180,28 +198,50 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
           error={titleCheck.ok ? null : titleCheck.error}
           testID="settings-title"
         />
-        <NumericField
-          label="Target"
-          value={targetText}
-          onChangeText={setTargetText}
-          placeholder={oneGo ? 'Required' : 'No target'}
-          hint={
-            oneGo
-              ? 'Reached only when a single attempt gets there.'
-              : counter.target != null && targetText.trim() === ''
-                ? 'Without a target there is no percentage and no celebration.'
-                : 'Leave empty for no target.'
-          }
-          error={target.ok ? null : target.error}
-          testID="settings-target"
-        />
-        <TextField
-          label="Unit"
-          value={unit}
-          onChangeText={setUnit}
-          placeholder="Optional"
-          maxLength={UNIT_MAX}
-        />
+        {timer ? (
+          <View style={styles.timeTarget}>
+            <Text style={styles.fieldLabel}>Target</Text>
+            <DurationField
+              value={targetTime}
+              onChange={setTargetTime}
+              size="field"
+              label="Target"
+              testID="settings-target-time"
+            />
+            <Text style={[styles.fieldHint, !target.ok && styles.fieldError]}>
+              {!target.ok
+                ? target.error
+                : oneSitting
+                  ? 'Reached only when a single session lasts this long.'
+                  : 'Leave empty for no target.'}
+            </Text>
+          </View>
+        ) : (
+          <>
+            <NumericField
+              label="Target"
+              value={targetText}
+              onChangeText={setTargetText}
+              placeholder={oneGo ? 'Required' : 'No target'}
+              hint={
+                oneGo
+                  ? 'Reached only when a single attempt gets there.'
+                  : counter.target != null && targetText.trim() === ''
+                    ? 'Without a target there is no percentage and no celebration.'
+                    : 'Leave empty for no target.'
+              }
+              error={target.ok ? null : target.error}
+              testID="settings-target"
+            />
+            <TextField
+              label="Unit"
+              value={unit}
+              onChangeText={setUnit}
+              placeholder="Optional"
+              maxLength={UNIT_MAX}
+            />
+          </>
+        )}
       </Section>
 
       <Section
@@ -228,6 +268,18 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
             accessibilityLabel="Counting mode"
           />
         )}
+        {timer ? (
+          <Group>
+            <SwitchRow
+              label="In one sitting"
+              detail="Only a single uninterrupted session reaches the target."
+              value={oneSitting}
+              onValueChange={setOneSitting}
+              disabled={hasHistory}
+              testID="settings-one-sitting"
+            />
+          </Group>
+        ) : null}
       </Section>
 
       <Section
@@ -278,7 +330,7 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
         title="Lifecycle"
         footer={
           counter.target != null
-            ? `Target: ${formatValue(counter.target)}${counter.unit ? ` ${counter.unit}` : ''}${counter.goal === 'single' ? ' in one go' : ''} per ${PERIOD_LABEL[counter.period].toLowerCase()} period.`
+            ? `Target: ${amountText(counter, counter.target)}${counter.goal === 'single' ? (counter.measure === 'time' ? ' in one sitting' : ' in one go') : ''} per ${PERIOD_LABEL[counter.period].toLowerCase()} period.`
             : undefined
         }
       >
@@ -323,6 +375,10 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
 
 const styles = StyleSheet.create({
   error: { ...type.caption, color: color.destructive, fontSize: 14 },
+  timeTarget: { gap: space.xs },
+  fieldLabel: { ...type.caption, color: color.textPrimary, fontSize: 15 },
+  fieldHint: { ...type.caption, fontWeight: '500' },
+  fieldError: { color: color.destructive },
   danger: { gap: space.xs, marginTop: space.lg },
   dangerNote: { ...type.caption, fontWeight: '500', paddingHorizontal: space.xxs },
 });

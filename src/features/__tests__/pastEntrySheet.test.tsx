@@ -30,6 +30,8 @@ const counter = (over: Partial<Counter>): Counter => ({
   goal: 'total',
   target: 20,
   unit: 'reps',
+  measure: 'count',
+  timerStartedAt: null,
   period: 'daily',
   anchorDate: '2026-10-01',
   status: 'active',

@@ -9,7 +9,7 @@ import { usePastEntryWithUndo } from '../counter/amount/usePastEntry';
 import { AddEarlierButton } from './AddEarlierButton';
 import { ErrorState, LoadingState } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
-import { formatValue } from '../../shared/formatting/numbers';
+import { displayUnit, numberFormat } from '../../shared/formatting/measure';
 import {
   color,
   radius,
@@ -93,7 +93,8 @@ function PeriodHistory({ detail }: { detail: CounterReadModel }) {
           <PeriodRow
             row={item}
             target={counter.target}
-            unit={counter.unit}
+            unit={displayUnit(counter)}
+            fmt={numberFormat(counter)}
             denom={denom}
             oneGo={counter.goal === 'single'}
             onPress={() => router.push(`/counter/${counter.id}/period/${item.key}`)}
@@ -109,6 +110,7 @@ function PeriodRow({
   row,
   target,
   unit,
+  fmt,
   denom,
   oneGo,
   onPress,
@@ -116,6 +118,7 @@ function PeriodRow({
   row: PeriodSummary;
   target: number | null;
   unit: string;
+  fmt: (n: number) => string;
   denom: number;
   oneGo: boolean;
   onPress: () => void;
@@ -123,7 +126,7 @@ function PeriodRow({
   // In one go: the bar is full only when one attempt reached the target.
   const fill = oneGo ? (row.hit ? 1 : 0) : Math.min(1, row.total / denom);
   const amount = `${oneGo && row.total > 0 ? 'best ' : ''}${
-    target != null ? `${formatValue(row.total)} / ${formatValue(target)}` : formatValue(row.total)
+    target != null ? `${fmt(row.total)} / ${fmt(target)}` : fmt(row.total)
   }`;
   const range = windowRange(row.window);
   const status = row.isCurrent ? 'In progress' : row.hit ? 'Target reached' : null;

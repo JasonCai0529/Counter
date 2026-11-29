@@ -1,6 +1,7 @@
 import {
   type Counter,
   isCounterGoal,
+  isCounterMeasure,
   isCounterMode,
   isCounterPeriod,
   isCounterStatus,
@@ -17,6 +18,8 @@ export type CounterRow = {
   goal: string;
   target: number | null;
   unit: string;
+  measure: string;
+  timer_started_at: number | null;
   period: string;
   anchor_date: string;
   status: string;
@@ -28,7 +31,7 @@ export type CounterRow = {
 };
 
 export const COUNTER_COLUMNS =
-  'id, title, mode, goal, target, unit, period, anchor_date, status, sort_order, created_at, updated_at, completed_at, archived_at';
+  'id, title, mode, goal, target, unit, measure, timer_started_at, period, anchor_date, status, sort_order, created_at, updated_at, completed_at, archived_at';
 
 export function toCounter(r: CounterRow): Counter {
   return {
@@ -38,6 +41,8 @@ export function toCounter(r: CounterRow): Counter {
     goal: isCounterGoal(r.goal) ? r.goal : 'total',
     target: r.target != null && r.target > 0 ? r.target : null,
     unit: r.unit ?? '',
+    measure: isCounterMeasure(r.measure) ? r.measure : 'count',
+    timerStartedAt: r.timer_started_at ?? null,
     period: isCounterPeriod(r.period) ? r.period : 'daily',
     anchorDate: r.anchor_date,
     status: isCounterStatus(r.status) ? r.status : 'active',

@@ -363,3 +363,24 @@ The past fills quietly: no MICRO and no CEREMONY. The current period is never wr
 
 **Status:** Accepted.
 
+
+---
+
+## D-039 — Timers: Counters measured in time
+
+**Decision:** A fourth way to count, "Time it", creates a timer. A timer is an Amount Counter whose amounts are minutes. The counters table records this as `measure = 'time'`, the unit is fixed to `min`, and time is shown as "1h 25m". The main button starts and stops a session.
+
+- **What is stored for a running session:** only its start instant (`counters.timer_started_at`). Elapsed time is always now − start, so a session keeps counting while the app is in the background, closed or killed. It also survives restarts and backups.
+- **While running:** the Counter screen shows a stopwatch inside the ring, the ring and strip fill live, and the Dashboard tile shows a running clock.
+- **Stopping is the timer's Add:** it goes through the protected interaction controller, so it gets the add animation, the transaction decides any celebration exactly once, and Undo works. Undo on a stop removes the session's time and resumes the timer from its original start.
+- **Midnight:** a session that crosses midnight is split into one entry per day, so each day keeps its own time.
+- **Short sessions:** a stop within a second of the start records nothing.
+- **Discard:** with a confirmation, a running session can be discarded.
+- **Completing or archiving:** a running session is stopped and kept, never thrown away.
+- **Reminders:** a running timer counts as progress today, so the "nothing recorded" reminder holds off.
+
+Everything else reuses the Amount machinery unchanged: time added by hand (with note and backdated date/time), earlier days (D-036), editing in History (D-037, as hours and minutes), statistics, one-go ("In one sitting": the longest session counts), targets and celebrations, rewards, reminders, tasks that follow the Counter, backup and restore.
+
+**Rationale:** Study and practice are measured in time, and typing minutes after the fact is friction. Storing minutes in the existing entries table keeps a single source of truth, so every screen stays correct even where only the generic "min" unit is shown. Keeping only the start instant is what makes the timer immune to app suspension.
+
+**Status:** Accepted (schema v7).

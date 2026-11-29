@@ -1,3 +1,4 @@
+import { localDateOf } from '../../domain/period/calendarDate';
 import { isValidReminderMinutes } from '../../domain/reminder/types';
 import type { ReminderCandidate } from '../../domain/reminder/planner';
 import { AppError } from '../../shared/errors/AppError';
@@ -35,8 +36,9 @@ export async function listReminderCandidates(db: SqlExecutor): Promise<ReminderC
     enabled: number;
     time_minutes: number;
     last_date: string | null;
+    timer_started_at: number | null;
   }>(
-    `SELECT c.id, c.title, c.status, r.enabled, r.time_minutes,
+    `SELECT c.id, c.title, c.status, r.enabled, r.time_minutes, c.timer_started_at,
        (SELECT MAX(e.local_date) FROM entries e WHERE e.counter_id = c.id) AS last_date
      FROM counter_reminders r JOIN counters c ON c.id = r.counter_id
      WHERE r.enabled = 1`,
@@ -47,6 +49,7 @@ export async function listReminderCandidates(db: SqlExecutor): Promise<ReminderC
     active: r.status === 'active',
     enabled: r.enabled === 1,
     timeMinutes: r.time_minutes,
-    lastProgressDate: r.last_date,
+    // A timer running now is progress today: no "nothing recorded" nudge.
+    lastProgressDate: r.timer_started_at != null ? localDateOf(Date.now()) : r.last_date,
   }));
 }

@@ -92,6 +92,7 @@ export function CounterRecentPeriods({
   liveTotal,
   allOrNothing = false,
   onPressPast,
+  format = formatValue,
 }: {
   rows: RecentPeriod[];
   target: number | null;
@@ -101,6 +102,8 @@ export function CounterRecentPeriods({
   allOrNothing?: boolean;
   /** Earlier rings open logging for that period (D-036); absent = display only. */
   onPressPast?: (row: RecentPeriod) => void;
+  /** How totals are spoken (durations for a timer). */
+  format?: (n: number) => string;
 }) {
   if (rows.length === 0) return null;
   const targeted = target != null && target > 0;
@@ -112,7 +115,7 @@ export function CounterRecentPeriods({
         // The current ring is live; its query total can lag behind taps.
         const total = r.isCurrent ? liveTotal : r.total;
         const when = r.window.period === 'daily' || r.window.end == null ? shortDate(r.window.start) : windowRange(r.window);
-        const label = `${r.isCurrent ? 'Current, ' : ''}${when}: ${allOrNothing ? 'best attempt ' : ''}${formatValue(total)}${targeted ? ` of ${formatValue(target)}` : ''}${targeted && total >= target ? ', target reached' : ''}`;
+        const label = `${r.isCurrent ? 'Current, ' : ''}${when}: ${allOrNothing ? 'best attempt ' : ''}${format(total)}${targeted ? ` of ${format(target)}` : ''}${targeted && total >= target ? ', target reached' : ''}`;
         const fill = allOrNothing ? (r.total >= denom ? 1 : 0) : r.total / denom;
         return (
           <Pressable

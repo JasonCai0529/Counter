@@ -21,6 +21,12 @@ import {
   updateEntry,
 } from '../data/repositories/progressRepository';
 import { saveReminder } from '../data/repositories/reminderRepository';
+import {
+  discardTimer,
+  startTimer,
+  stopTimer,
+  undoTimerStop,
+} from '../data/repositories/timerRepository';
 import type { CounterDraft, CounterStatus } from '../domain/counter/types';
 import {
   deleteAllRewardFiles,
@@ -159,6 +165,30 @@ export function makeCounterServices(db: AppDatabase, qc: QueryClient) {
         reconcileRemindersSoon(db.read, 'entry-deleted');
       }
       return outcome;
+    },
+    /** A timer starts (D-039): screens learn it's running; reminders hold off today. */
+    async startTimer(counterId: string) {
+      const out = await startTimer(db, counterId);
+      invalidateCounter(qc, counterId);
+      reconcileRemindersSoon(db.read, 'timer-started');
+      return out;
+    },
+    /**
+     * Hot path, like recordProgress: the Counter controller settles caches.
+     * Null when the session was too short to keep.
+     */
+    stopTimer(counterId: string) {
+      return stopTimer(db, counterId);
+    },
+    async discardTimer(counterId: string) {
+      const out = await discardTimer(db, counterId);
+      invalidateCounter(qc, counterId);
+      reconcileRemindersSoon(db.read, 'timer-discarded');
+      return out;
+    },
+    /** Raw, for the controller's Undo: it settles totals itself. */
+    undoTimerStopRaw(stop: { counterId: string; entryIds: string[]; startedAt: number }) {
+      return undoTimerStop(db, stop);
     },
     async setStatus(id: string, status: CounterStatus) {
       const counter = await setCounterStatus(db, id, status);

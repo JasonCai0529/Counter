@@ -6,6 +6,7 @@ import { AppError } from '../../shared/errors/AppError';
 import type { SqlExecutor } from '../database/types';
 import { type AppDatabase, writeTransaction } from '../database/writeQueue';
 import { COUNTER_COLUMNS, type CounterRow, toCounter } from '../mappers';
+import { stopTimerTx } from './timerRepository';
 
 export async function loadCounter(tx: SqlExecutor, id: string): Promise<Counter> {
   const row = await tx.get<CounterRow>(`SELECT ${COUNTER_COLUMNS} FROM counters WHERE id = ?`, [
@@ -35,9 +36,22 @@ export function createCounter(
     const id = newId();
     const anchorDate = localDateOf(now);
     await tx.run(
-      `INSERT INTO counters (id, title, mode, goal, target, unit, period, anchor_date, status, sort_order, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
-      [id, d.title, d.mode, d.goal, d.target, d.unit, d.period, anchorDate, sortOrder, now, now],
+      `INSERT INTO counters (id, title, mode, goal, measure, target, unit, period, anchor_date, status, sort_order, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
+      [
+        id,
+        d.title,
+        d.mode,
+        d.goal,
+        d.measure,
+        d.target,
+        d.unit,
+        d.period,
+        anchorDate,
+        sortOrder,
+        now,
+        now,
+      ],
     );
     return loadCounter(tx, id);
   });
@@ -59,8 +73,9 @@ export function updateCounter(
   const d = valid.value;
   return writeTransaction(db, async (tx) => {
     const current = await loadCounter(tx, id);
-    // How a target is reached is part of what the history means, like mode.
-    if (current.mode !== d.mode || current.goal !== d.goal) {
+    // How a target is reached — and what an amount stands for — is part of
+    // what the history means, like mode.
+    if (current.mode !== d.mode || current.goal !== d.goal || current.measure !== d.measure) {
       const n = await tx.get<{ n: number }>(
         'SELECT COUNT(*) AS n FROM entries WHERE counter_id = ?',
         [id],
@@ -68,14 +83,21 @@ export function updateCounter(
       if ((n?.n ?? 0) > 0) throw new AppError('mode_locked');
     }
     await tx.run(
-      'UPDATE counters SET title = ?, mode = ?, goal = ?, target = ?, unit = ?, period = ?, updated_at = ? WHERE id = ?',
-      [d.title, d.mode, d.goal, d.target, d.unit, d.period, now, id],
+      // A timer only runs on a time Counter.
+      `UPDATE counters SET title = ?, mode = ?, goal = ?, measure = ?, target = ?, unit = ?, period = ?, updated_at = ?,
+         timer_started_at = CASE WHEN ? = 'time' THEN timer_started_at ELSE NULL END
+       WHERE id = ?`,
+      [d.title, d.mode, d.goal, d.measure, d.target, d.unit, d.period, now, d.measure, id],
     );
     return loadCounter(tx, id);
   });
 }
 
-/** Lifecycle transitions (docs/06). History is never touched. */
+/**
+ * Lifecycle transitions (docs/06). History is never touched. A timer still
+ * running when its Counter is completed or archived is stopped and its
+ * session kept: earned time is never thrown away.
+ */
 export function setCounterStatus(
   db: AppDatabase,
   id: string,
@@ -84,6 +106,7 @@ export function setCounterStatus(
 ): Promise<Counter> {
   return writeTransaction(db, async (tx) => {
     const current = await loadCounter(tx, id);
+    if (status !== 'active') await stopTimerTx(tx, current, now);
     if (status === 'active') {
       // Reopened/restored Counters return at the top of the active order.
       const min = await tx.get<{ m: number | null }>(

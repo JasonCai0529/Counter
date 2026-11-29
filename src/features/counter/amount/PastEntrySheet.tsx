@@ -10,7 +10,8 @@ import { lastDateOf, periodContaining, type PeriodWindow } from '../../../domain
 import type { DayRange } from '../../../domain/progress/past';
 import { NOTE_MAX, normalizeNote, parseAmount } from '../../../domain/progress/rules';
 import { useWindowTotal } from '../../../services/queries';
-import { DayField, Icon, PrimaryButton, TextButton, TextField } from '../../../shared/components';
+import { DayField, DurationField, type DurationParts, Icon, PrimaryButton, TextButton, TextField } from '../../../shared/components';
+import { formatDuration, minutesFromParts } from '../../../shared/formatting/duration';
 import { formatValue } from '../../../shared/formatting/numbers';
 import { color, radius, space, type } from '../../../shared/theme';
 
@@ -59,6 +60,8 @@ export function PastEntrySheet({
   const daily = counter.period === 'daily';
   const [day, setDay] = useState<CalendarDate>(initialDay);
   const [amount, setAmount] = useState(tap ? '1' : '');
+  const timed = counter.measure === 'time';
+  const [time, setTime] = useState<DurationParts>({ hours: '', minutes: '' });
   const [note, setNote] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -73,14 +76,21 @@ export function PastEntrySheet({
   const periodName = daily ? dayName : windowRange(window);
   const thatPeriod = daily ? dayName : counter.period === 'weekly' ? 'That week' : 'That month';
 
-  const parsed = parseAmount(amount);
+  const typed = timed ? minutesFromParts(time.hours, time.minutes) : null;
+  const parsed = timed
+    ? typed != null
+      ? ({ ok: true, value: typed } as const)
+      : ({ ok: false, error: 'Enter how long, in hours and minutes.' } as const)
+    : parseAmount(amount);
   const value = parsed.ok ? parsed.value : null;
   const tapOk = value != null && Number.isInteger(value) && value <= PAST_TAPS_MAX;
   const valid = tap ? tapOk : value != null;
   const after = valid && total != null ? combineMeasure(counter.goal, total, value!) : null;
 
   const measureLine = (n: number) =>
-    `${oneGo ? 'best attempt ' : ''}${formatValue(n)}${target != null ? ` of ${formatValue(target)}` : ''}${unit}`;
+    timed
+      ? `${oneGo ? 'longest session ' : ''}${formatDuration(n)}${target != null ? ` of ${formatDuration(target)}` : ''}`
+      : `${oneGo ? 'best attempt ' : ''}${formatValue(n)}${target != null ? ` of ${formatValue(target)}` : ''}${unit}`;
   const preview =
     after == null || total == null
       ? null
@@ -154,6 +164,19 @@ export function PastEntrySheet({
               ) : null}
             </View>
 
+            {timed ? (
+              <View style={styles.amountBlock}>
+                <DurationField
+                  value={time}
+                  onChange={(t) => {
+                    setTime(t);
+                    setLocalError(null);
+                  }}
+                  autoFocus
+                  testID="past-time-input"
+                />
+              </View>
+            ) : (
             <View style={styles.amountBlock}>
               {tap ? <Text style={styles.fieldLabel}>How many taps?</Text> : null}
               <View style={styles.amountRow}>
@@ -179,6 +202,7 @@ export function PastEntrySheet({
               </View>
               {counter.unit ? <Text style={styles.unit}>{counter.unit}</Text> : null}
             </View>
+            )}
 
             {shown ? (
               <Text style={styles.error} accessibilityLiveRegion="assertive">

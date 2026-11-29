@@ -49,6 +49,7 @@ describe('creation wizard', () => {
       title: ' Study ',
       mode: 'amount',
       goal: 'total',
+      measure: 'count',
       target: 40,
       unit: 'questions',
       period: 'weekly',
@@ -86,9 +87,59 @@ describe('creation wizard', () => {
       title: 'Push-ups',
       mode: 'amount',
       goal: 'single',
+      measure: 'count',
       target: 10,
       unit: 'reps',
       period: 'daily',
     });
+  });
+
+  it('Time it asks for a duration, skips the unit and creates a timer', async () => {
+    mockCreate.mockResolvedValue({ id: 'c3' });
+    await renderWithProviders(<CreateCounterScreen />);
+    await fireEvent.changeText(screen.getByTestId('title-input'), 'Study');
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.press(screen.getByLabelText(/^Time it/));
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    expect(screen.getByText('How much time are you aiming for?')).toBeTruthy();
+    expect(screen.getByLabelText('Question 3 of 4')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('target-time-hours'), '2');
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    // Time is its own unit: straight on to the period.
+    expect(screen.getByText('How should progress be measured?')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Previous question'));
+    expect(screen.getByText('How much time are you aiming for?')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.press(screen.getByText('Start counting'));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/counter/c3'));
+    expect(mockCreate).toHaveBeenCalledWith({
+      title: 'Study',
+      mode: 'amount',
+      goal: 'total',
+      measure: 'time',
+      target: 120,
+      unit: '',
+      period: 'daily',
+    });
+  });
+
+  it('In one sitting needs a duration and makes the longest session count', async () => {
+    mockCreate.mockResolvedValue({ id: 'c4' });
+    await renderWithProviders(<CreateCounterScreen />);
+    await fireEvent.changeText(screen.getByTestId('title-input'), 'Deep work');
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.press(screen.getByLabelText(/^Time it/));
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    expect(screen.getByText('Continue without one')).toBeTruthy();
+    await fireEvent(screen.getByTestId('one-sitting'), 'valueChange', true);
+    expect(screen.getByText('How long in one sitting?')).toBeTruthy();
+    expect(screen.getByTestId('wizard-next')).toBeDisabled();
+    await fireEvent.changeText(screen.getByTestId('target-time-minutes'), '45');
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.press(screen.getByText('Start counting'));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/counter/c4'));
+    expect(mockCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ goal: 'single', measure: 'time', target: 45 }),
+    );
   });
 });

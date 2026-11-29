@@ -58,8 +58,9 @@ export async function getDashboard(
       unit: string;
       mode: string;
       goal: string;
+      measure: string;
     }>(
-      `SELECT e.id, e.counter_id, e.value, e.note, e.logged_at, e.local_date, c.title, c.unit, c.mode, c.goal
+      `SELECT e.id, e.counter_id, e.value, e.note, e.logged_at, e.local_date, c.title, c.unit, c.mode, c.goal, c.measure
        FROM entries e JOIN counters c ON c.id = e.counter_id
        WHERE c.status = 'active' ORDER BY e.logged_at DESC, e.id DESC LIMIT ?`,
       [RECENT_ACTIVITY_LIMIT],
@@ -117,6 +118,7 @@ export async function getDashboard(
     unit: r.unit,
     mode: r.mode === 'amount' ? 'amount' : 'tap',
     goal: r.goal === 'single' ? 'single' : 'total',
+    measure: r.measure === 'time' ? 'time' : 'count',
     value: r.value,
     note: r.note,
     loggedAt: r.logged_at,

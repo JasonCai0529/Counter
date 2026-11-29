@@ -12,13 +12,18 @@ import { formatDelta, formatValue } from '../../../shared/formatting/numbers';
 import { useToday } from '../../../shared/hooks/useToday';
 import { Toast, type ToastHandle, UndoBar, type UndoBarHandle } from '../UndoBar';
 import { PastEntrySheet, type PastSubmission } from './PastEntrySheet';
+import { amountText, entryText } from '../../../shared/formatting/measure';
 
 /** Beside Undo, short enough to fit: the day is the news. */
 export function pastAddedLabel(counter: Counter, s: PastSubmission, today: CalendarDate): string {
   const what =
-    counter.goal === 'single' && counter.target != null
-      ? `an attempt of ${formatValue(s.value)}${counter.unit ? ` ${counter.unit}` : ''}`
-      : formatDelta(s.value, counter.unit);
+    counter.measure === 'time'
+      ? counter.goal === 'single'
+        ? `a session of ${amountText(counter, s.value)}`
+        : entryText(counter, s.value)
+      : counter.goal === 'single' && counter.target != null
+        ? `an attempt of ${formatValue(s.value)}${counter.unit ? ` ${counter.unit}` : ''}`
+        : formatDelta(s.value, counter.unit);
   return `${what} for ${dayHeading(s.localDate, today)}`;
 }
 

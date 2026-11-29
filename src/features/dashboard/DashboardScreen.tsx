@@ -22,7 +22,8 @@ import {
   Section,
   TextButton,
 } from '../../shared/components';
-import { formatEntryValue, formatValue, plural } from '../../shared/formatting/numbers';
+import { amountOfTarget, entryText } from '../../shared/formatting/measure';
+import { plural } from '../../shared/formatting/numbers';
 import { formatClock, formatLongDate } from '../../shared/formatting/time';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { useNow } from '../../shared/hooks/useNow';
@@ -224,7 +225,7 @@ export function DashboardScreen() {
                       key={a.entryId}
                       onPress={() => router.push(`/counter/${a.counterId}`)}
                       accessibilityRole="button"
-                      accessibilityLabel={`${a.title}, ${formatEntryValue(a.value, a.unit, a.goal)}, ${activityWhen(a.loggedAt, a.localDate, data.today)}`}
+                      accessibilityLabel={`${a.title}, ${entryText(a, a.value)}, ${activityWhen(a.loggedAt, a.localDate, data.today)}`}
                       style={({ pressed }) => [
                         styles.activity,
                         pressed && { backgroundColor: color.pressed },
@@ -234,7 +235,7 @@ export function DashboardScreen() {
                         {a.title}
                       </Text>
                       <Text style={styles.activityValue} numberOfLines={1}>
-                        {formatEntryValue(a.value, a.unit, a.goal)}
+                        {entryText(a, a.value)}
                       </Text>
                       <Text style={styles.activityTime}>
                         {activityWhen(a.loggedAt, a.localDate, data.today)}
@@ -275,8 +276,7 @@ export function DashboardScreen() {
 
 /** "3 of 5 sessions, today": where each Counter stands, so rows are easy to tell apart. */
 function reorderDetail({ counter, currentTotal }: DashboardReadModel['counters'][number]): string {
-  const value = `${formatValue(currentTotal)}${counter.target != null ? ` of ${formatValue(counter.target)}` : ''}${counter.unit ? ` ${counter.unit}` : ''}`;
-  return `${value}, ${PERIOD_THIS[counter.period].toLowerCase()}`;
+  return `${amountOfTarget(counter, currentTotal)}, ${PERIOD_THIS[counter.period].toLowerCase()}`;
 }
 
 function activityWhen(loggedAt: number, localDate: string, today: string): string {

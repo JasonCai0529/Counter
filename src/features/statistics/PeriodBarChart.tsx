@@ -30,12 +30,15 @@ export function PeriodBarChart({
   target,
   width,
   unit,
+  format = formatValue,
   caption,
 }: {
   bars: ChartBar[];
   target: number | null;
   width: number;
   unit: string;
+  /** How totals are written (durations for a timer). */
+  format?: (n: number) => string;
   caption: string;
 }) {
   const [selected, setSelected] = useState<number | null>(null);
@@ -56,17 +59,17 @@ export function PeriodBarChart({
   const labelEvery = n > 12 ? 2 : 1;
   const sel = selected != null ? bars[selected] : null;
 
-  const summary = bars.map((b) => `${b.a11yLabel}: ${formatValue(b.total)}`).join(', ');
+  const summary = bars.map((b) => `${b.a11yLabel}: ${format(b.total)}`).join(', ');
 
   return (
     <View
       accessible
-      accessibilityLabel={`${caption}. ${summary}${target != null ? `. Target ${formatValue(target)}` : ''}`}
+      accessibilityLabel={`${caption}. ${summary}${target != null ? `. Target ${format(target)}` : ''}`}
     >
       <View style={styles.readout}>
         <Text style={styles.readoutText}>
           {sel
-            ? `${sel.label}${sel.isCurrent ? ' (current)' : ''}: ${formatValue(sel.total)}${unit ? ` ${unit}` : ''}`
+            ? `${sel.label}${sel.isCurrent ? ' (current)' : ''}: ${format(sel.total)}${unit ? ` ${unit}` : ''}`
             : caption}
         </Text>
       </View>
@@ -112,7 +115,7 @@ export function PeriodBarChart({
                 fill={color.textPrimary}
                 textAnchor="middle"
               >
-                {formatValue(b.total)}
+                {format(b.total)}
               </SvgText>
             );
           })}
@@ -136,7 +139,7 @@ export function PeriodBarChart({
                 fill={color.textSecondary}
                 textAnchor="end"
               >
-                {`Target ${formatValue(target)}`}
+                {`Target ${format(target)}`}
               </SvgText>
             </>
           ) : null}

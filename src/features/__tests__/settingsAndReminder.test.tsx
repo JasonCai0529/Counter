@@ -42,6 +42,8 @@ const detail = (entryCount: number): CounterReadModel => ({
     goal: 'total',
     target: null,
     unit: 'sessions',
+    measure: 'count',
+    timerStartedAt: null,
     period: 'daily',
     anchorDate: '2026-10-01',
     status: 'active',

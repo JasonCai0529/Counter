@@ -24,12 +24,12 @@ import {
   SecondaryButton,
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
-import { formatValue } from '../../shared/formatting/numbers';
+import { numberFormat } from '../../shared/formatting/measure';
 import { color, radius, space, type } from '../../shared/theme';
 import { MiniGauge } from '../dashboard/MiniGauge';
 
 /** The sequence the reward joins, shown before anything is chosen. */
-function HowItWorks({ target }: { target: number | null }) {
+function HowItWorks({ target }: { target: string | null }) {
   const steps = [
     {
       key: 'reach',
@@ -38,7 +38,7 @@ function HowItWorks({ target }: { target: number | null }) {
           <Icon name="check" size={16} />
         </MiniGauge>
       ),
-      label: target != null ? `You reach ${formatValue(target)}` : 'You reach your target',
+      label: target != null ? `You reach ${target}` : 'You reach your target',
     },
     {
       key: 'celebrate',
@@ -180,7 +180,7 @@ export function RewardScreen({ detail }: { detail: CounterReadModel }) {
 
   return (
     <Screen>
-      <HowItWorks target={counter.target} />
+      <HowItWorks target={counter.target != null ? numberFormat(counter)(counter.target) : null} />
       {message ? (
         <Text style={styles.message} accessibilityLiveRegion="polite">
           {message}

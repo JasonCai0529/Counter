@@ -5,6 +5,7 @@ import {
   SCHEMA_V4,
   SCHEMA_V5_STEP,
   SCHEMA_V6_STEP,
+  SCHEMA_V7_STEP,
   SCHEMA_VERSION,
 } from '../database/schema';
 import type { SqlConnection } from '../database/types';
@@ -48,6 +49,7 @@ export async function migrateDatabase(
           await tx.exec(SCHEMA_V4);
           await tx.exec(SCHEMA_V5_STEP);
           await tx.exec(SCHEMA_V6_STEP);
+          await tx.exec(SCHEMA_V7_STEP);
           await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
         });
         log.info('db.created', { version: SCHEMA_VERSION });
@@ -96,6 +98,15 @@ export async function migrateDatabase(
       });
       version = 6;
       log.info('db.migrated.v6');
+    }
+
+    if (version < 7) {
+      await inTransaction(db, async (tx) => {
+        await tx.exec(SCHEMA_V7_STEP);
+        await tx.exec('PRAGMA user_version = 7');
+      });
+      version = 7;
+      log.info('db.migrated.v7');
     }
 
     for (const table of REQUIRED_TABLES) {

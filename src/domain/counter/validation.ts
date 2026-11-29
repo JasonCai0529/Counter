@@ -1,5 +1,17 @@
-import type { CounterDraft, CounterGoal, CounterMode, CounterPeriod } from './types';
-import { isCounterGoal, isCounterMode, isCounterPeriod } from './types';
+import type {
+  CounterDraft,
+  CounterGoal,
+  CounterMeasure,
+  CounterMode,
+  CounterPeriod,
+} from './types';
+import {
+  isCounterGoal,
+  isCounterMeasure,
+  isCounterMode,
+  isCounterPeriod,
+  TIME_UNIT,
+} from './types';
 
 export const TITLE_MAX = 60;
 export const UNIT_MAX = 24;
@@ -55,10 +67,11 @@ export function validateDraft(draft: {
   title: string;
   mode: CounterMode | string;
   goal?: CounterGoal | string;
+  measure?: CounterMeasure | string;
   target: number | null;
   unit: string;
   period: CounterPeriod | string;
-}): ValidationResult<CounterDraft & { goal: CounterGoal }> {
+}): ValidationResult<CounterDraft & { goal: CounterGoal; measure: CounterMeasure }> {
   const title = validateTitle(draft.title);
   if (!title.ok) return title;
   if (!isCounterMode(draft.mode)) return fail('Choose how to count.');
@@ -69,15 +82,20 @@ export function validateDraft(draft: {
     if (draft.mode !== 'amount') return fail('In-one-go Counters record an amount per attempt.');
     if (draft.target == null) return fail('Set the number to reach in one go.');
   }
+  const measure = draft.measure ?? 'count';
+  if (!isCounterMeasure(measure)) return fail('Choose how to count.');
+  // A timer records amounts of time: Amount mode, always in minutes.
+  if (measure === 'time' && draft.mode !== 'amount') return fail('Timers record amounts of time.');
   if (!isCounterPeriod(draft.period)) return fail('Choose how progress is measured.');
   const target = validateTarget(draft.target);
   if (!target.ok) return target;
-  const unit = normalizeUnit(draft.unit);
+  const unit = measure === 'time' ? ok(TIME_UNIT) : normalizeUnit(draft.unit);
   if (!unit.ok) return unit;
   return ok({
     title: title.value,
     mode: draft.mode,
     goal,
+    measure,
     target: target.value,
     unit: unit.value,
     period: draft.period,

@@ -16,7 +16,15 @@ import { type CalendarDate, minDate } from '../../domain/period/calendarDate';
 import { dayHeading, dayPhrase } from '../../domain/period/format';
 import type { ProgressEntry } from '../../domain/progress/types';
 import { NOTE_MAX, normalizeNote, parseAmount } from '../../domain/progress/rules';
-import { DayField, PrimaryButton, TextButton, TextField } from '../../shared/components';
+import {
+  DayField,
+  DurationField,
+  type DurationParts,
+  PrimaryButton,
+  TextButton,
+  TextField,
+} from '../../shared/components';
+import { minutesFromParts, partsFromMinutes } from '../../shared/formatting/duration';
 import { formatClock } from '../../shared/formatting/time';
 import { color, radius, space, type } from '../../shared/theme';
 
@@ -50,14 +58,24 @@ export function EntrySheet({
   const tap = counter.mode === 'tap';
   const oneGo = counter.goal === 'single';
   const [amount, setAmount] = useState(String(entry.value));
+  /** A timer's session, edited as hours and minutes. */
+  const timed = counter.measure === 'time';
+  const [time, setTime] = useState<DurationParts>(() => partsFromMinutes(entry.value));
   const [note, setNote] = useState(entry.note ?? '');
   const [day, setDay] = useState<CalendarDate>(entry.localDate);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  const parsed = parseAmount(amount);
+  const typed = timed ? minutesFromParts(time.hours, time.minutes) : null;
+  const parsed = timed
+    ? typed != null
+      ? ({ ok: true, value: typed } as const)
+      : ({ ok: false, error: 'Enter how long, in hours and minutes.' } as const)
+    : parseAmount(amount);
+  // A timed session keeps its seconds unless the minutes were actually changed.
+  const original = timed ? Math.round(entry.value) : entry.value;
   const noteNorm = normalizeNote(note);
   const changes: EntryChanges = {};
-  if (!tap && parsed.ok && parsed.value !== entry.value) changes.value = parsed.value;
+  if (!tap && parsed.ok && parsed.value !== original) changes.value = parsed.value;
   if (!tap && noteNorm.ok && noteNorm.value !== entry.note) changes.note = noteNorm.value;
   if (day !== entry.localDate) changes.localDate = day;
   const dirty = Object.keys(changes).length > 0;
@@ -95,7 +113,7 @@ export function EntrySheet({
           <View style={styles.headRow}>
             <View style={styles.headText}>
               <Text style={type.pageTitle} accessibilityRole="header">
-                {tap ? 'One tap' : oneGo ? 'Edit attempt' : 'Edit entry'}
+                {tap ? 'One tap' : timed ? 'Edit session' : oneGo ? 'Edit attempt' : 'Edit entry'}
               </Text>
               <Text style={styles.when}>{`Logged ${when}`}</Text>
             </View>
@@ -114,6 +132,17 @@ export function EntrySheet({
                 <Text style={styles.hint}>
                   A tap always counts as one. You can move it to another day.
                 </Text>
+              </View>
+            ) : timed ? (
+              <View style={styles.amountBlock}>
+                <DurationField
+                  value={time}
+                  onChange={(t) => {
+                    setTime(t);
+                    setLocalError(null);
+                  }}
+                  testID="entry-time-input"
+                />
               </View>
             ) : (
               <View style={styles.amountBlock}>

@@ -1,0 +1,52 @@
+import type { CounterGoal, CounterMeasure } from '../../domain/counter/types';
+import { formatDuration, speakDuration } from './duration';
+import { formatEntryValue, formatValue } from './numbers';
+
+/** Enough of a Counter to say what its numbers mean. */
+export type Measured = {
+  measure?: CounterMeasure;
+  unit: string;
+  goal?: CounterGoal;
+  target?: number | null;
+};
+
+const timed = (c: Measured) => c.measure === 'time';
+
+/** "1h 25m" for a timer, "85 min" / "12 reps" / "7" otherwise. */
+export function amountText(c: Measured, n: number): string {
+  if (timed(c)) return formatDuration(n);
+  return c.unit ? `${formatValue(n)} ${c.unit}` : formatValue(n);
+}
+
+/** "1h 25m of 2h", "85 of 120 min", "7" — against the target when there is one. */
+export function amountOfTarget(c: Measured, n: number): string {
+  if (timed(c))
+    return c.target != null
+      ? `${formatDuration(n)} of ${formatDuration(c.target)}`
+      : formatDuration(n);
+  const unit = c.unit ? ` ${c.unit}` : '';
+  return c.target != null
+    ? `${formatValue(n)} of ${formatValue(c.target)}${unit}`
+    : `${formatValue(n)}${unit}`;
+}
+
+/** An entry in a list: "+25m" for a timer (or "25m" for a one-go session). */
+export function entryText(c: Measured, value: number): string {
+  if (timed(c)) return c.goal === 'single' ? formatDuration(value) : `+${formatDuration(value)}`;
+  return formatEntryValue(value, c.unit, c.goal ?? 'total');
+}
+
+/** For VoiceOver: "1 hour 25 minutes", "85 min". */
+export function spokenAmount(c: Measured, n: number): string {
+  return timed(c) ? speakDuration(n) : amountText(c, n);
+}
+
+/** How a Counter's bare numbers are written: durations for a timer. */
+export function numberFormat(c: Measured): (n: number) => string {
+  return timed(c) ? formatDuration : formatValue;
+}
+
+/** The unit shown beside a number; a timer's numbers carry their own. */
+export function displayUnit(c: Measured): string {
+  return timed(c) ? '' : c.unit;
+}

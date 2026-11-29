@@ -6,3 +6,4 @@ export * from './Icon';
 export * from './Layout';
 export * from './SafeArea';
 export * from './DayField';
+export * from './DurationField';

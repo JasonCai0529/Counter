@@ -28,7 +28,7 @@ Journeys 05/06/07 need fixtures: a video in Photos (`xcrun simctl addmedia <udid
 ```text
 app/                    Expo Router routes (thin: params → feature screen)
 src/domain/             Pure product semantics: periods, crossing, validation, statistics, reminder planner, backup zip/manifest
-src/data/               SQLite: schema v4, migrations (prototype v0–v3 → v4), write queue, repositories, read queries
+src/data/               SQLite: schema v7, migrations (prototype v0–v3 → v4 → v7), write queue, repositories, read queries
 src/platform/           iOS services: audio, haptics, reward files, notifications, backup/restore, preferences, logging, lifecycle
 src/services/           DB/Query providers, query hooks, mutation services (invalidation + reconciliation)
 src/features/           Screens: dashboard, counter (+ protected interaction/), create-counter, history, statistics,
@@ -45,7 +45,7 @@ src/shared/             Theme tokens, UI kit, formatting, errors, hooks
 | `npm run lint` (0 warnings allowed) | pass |
 | `npm run format:check` | pass |
 | `npm test` — domain + interaction + RNTL component | 101 tests pass |
-| `npm run test:integration` — real SQLite (better-sqlite3) | 37 tests pass |
+| `npm run test:integration` — real SQLite (better-sqlite3) | 87 tests pass |
 | Maestro journeys 01–04, 06–09 on iPhone 17 Pro simulator (iOS 26.5), **Debug and Release** builds | pass |
 | Maestro journey 05 (backup → *Save to Files* → restore) | backup verified; simulator's Files UI never opened from the share sheet (see below) |
 | `expo prebuild --clean` + `expo run:ios --configuration Release` | builds, installs, runs |
@@ -86,5 +86,6 @@ Legend: ✅ done and verified here · 🟡 implemented, needs device/manual veri
 - Privacy-policy URL is unset; the full policy is shown in-app until it is published.
 - Bundle id is `com.jason.progresscounter` (`com.jason.counter` is registered to another Apple team). The prototype (`com.jason.counterproto`) installs separately; its data is only imported if the final app uses the prototype's id.
 - Reward video EXIF/location metadata is not stripped from Counter's private copy (stays on device; not included anywhere but user-made backups).
+- Timers (D-039): no lock-screen Live Activity or "target reached" notification while a timer runs in the background — the celebration happens when you stop it.
 - Reorder: drag in Edit order mode (D-038); no auto-scroll while dragging near the screen edge, so very long lists move in steps.
 - Dark mode intentionally not implemented (D-033); colors are semantic tokens.

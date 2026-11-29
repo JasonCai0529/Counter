@@ -10,6 +10,7 @@ type ProgressRow = TaskRow & {
   c_title: string | null;
   c_mode: string | null;
   c_goal: string | null;
+  c_measure: string | null;
   c_unit: string | null;
   c_status: string | null;
   progress: number;
@@ -23,7 +24,7 @@ type ProgressRow = TaskRow & {
  */
 const PROGRESS_SELECT = `
   SELECT t.id, t.local_date, t.title, t.target, t.unit, t.counter_id, t.sort_order, t.created_at, t.updated_at,
-    c.title AS c_title, c.mode AS c_mode, c.goal AS c_goal, c.unit AS c_unit, c.status AS c_status,
+    c.title AS c_title, c.mode AS c_mode, c.goal AS c_goal, c.measure AS c_measure, c.unit AS c_unit, c.status AS c_status,
     CASE
       WHEN t.counter_id IS NULL THEN
         (SELECT COALESCE(SUM(value), 0) FROM day_task_entries WHERE task_id = t.id)
@@ -49,6 +50,7 @@ function toProgress(r: ProgressRow, entries: TaskEntry[]): TaskProgress {
           title: r.c_title!,
           mode: isCounterMode(r.c_mode) ? r.c_mode : 'tap',
           goal: isCounterGoal(r.c_goal) ? r.c_goal : 'total',
+          measure: r.c_measure === 'time' ? 'time' : 'count',
           unit: r.c_unit ?? '',
           status: isCounterStatus(r.c_status) ? r.c_status : 'active',
         }

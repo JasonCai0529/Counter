@@ -9,7 +9,8 @@ import { useToday } from '../../shared/hooks/useToday';
 import { usePastEntryWithUndo } from '../counter/amount/usePastEntry';
 import { AddEarlierButton } from './AddEarlierButton';
 import { EmptyState, Screen } from '../../shared/components';
-import { formatValue, plural } from '../../shared/formatting/numbers';
+import { displayUnit, numberFormat, spokenAmount } from '../../shared/formatting/measure';
+import { plural } from '../../shared/formatting/numbers';
 import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
 import { EntriesList } from './EntriesList';
 
@@ -38,10 +39,13 @@ export function PeriodDetailScreen({
   }
   const t = total.data?.total ?? 0;
   const reached = counter.target != null && t >= counter.target;
-  const summary = `${oneGo ? 'Best attempt ' : ''}${formatValue(t)}${counter.target != null ? ` of ${formatValue(counter.target)}` : ''}`;
+  const fmt = numberFormat(counter);
+  const unit = displayUnit(counter);
+  const timed = counter.measure === 'time';
+  const summary = `${oneGo ? (timed ? 'Longest session ' : 'Best attempt ') : ''}${timed ? spokenAmount(counter, t) : fmt(t)}${counter.target != null ? ` of ${timed ? spokenAmount(counter, counter.target) : fmt(counter.target)}` : ''}`;
   // Spoken: "85 of 120 min, 2 entries"; the unit stays with its number.
   const spoken = [
-    `${summary}${counter.unit ? ` ${counter.unit}` : ''}`,
+    `${summary}${unit ? ` ${unit}` : ''}`,
     total.data ? plural(total.data.entryCount, 'entry', 'entries') : null,
     reached ? 'target reached' : null,
   ]
@@ -49,10 +53,12 @@ export function PeriodDetailScreen({
     .join(', ');
   const meta = [
     oneGo
-      ? counter.unit
-        ? `${counter.unit}, best attempt`
-        : 'best attempt'
-      : counter.unit || null,
+      ? unit
+        ? `${unit}, best attempt`
+        : timed
+          ? 'longest session'
+          : 'best attempt'
+      : unit || null,
     total.data ? plural(total.data.entryCount, 'entry', 'entries') : null,
     reached ? 'target reached' : null,
   ]
@@ -77,9 +83,9 @@ export function PeriodDetailScreen({
             {/* The figures read as one sentence; the hint and the button stay reachable. */}
             <View accessible accessibilityLabel={spoken}>
               <Text style={styles.total}>
-                {total.data ? formatValue(t) : ' '}
+                {total.data ? fmt(t) : ' '}
                 {counter.target != null ? (
-                  <Text style={styles.of}> / {formatValue(counter.target)}</Text>
+                  <Text style={styles.of}> / {fmt(counter.target)}</Text>
                 ) : null}
               </Text>
               <Text style={styles.meta}>{meta}</Text>

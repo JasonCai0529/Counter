@@ -65,6 +65,7 @@ describe('validation', () => {
         title: 'Read',
         mode: 'amount',
         goal: 'total',
+        measure: 'count',
         target: null,
         unit: 'pages',
         period: 'lifetime',

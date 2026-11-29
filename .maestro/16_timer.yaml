@@ -1,0 +1,90 @@
+# A timer Counter (D-039): start, leave the app, come back to a clock that
+# kept going, stop past the target for the one celebration, undo to resume,
+# discard, and find the session in History.
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Study'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Time it.*'
+- tapOn:
+    id: 'wizard-next'
+- assertVisible: 'How much time are you aiming for?'
+- tapOn:
+    id: 'target-time-minutes'
+- inputText: '1'
+- tapOn:
+    id: 'wizard-next'
+# Time is its own unit: no unit question.
+- assertVisible: 'How should progress be measured?'
+- tapOn: 'Start counting'
+- assertVisible: '0 seconds of 1 minute today'
+- takeScreenshot: e2e/16-ready
+- tapOn:
+    id: 'add-button'
+- assertVisible: 'Started .*'
+- assertVisible: 'Timer running since .*'
+- takeScreenshot: e2e/16-running
+
+# Leave the app entirely: the session lives in the database, not the screen.
+- stopApp
+- launchApp
+- assertVisible: 'Study.*timer running'
+- takeScreenshot: e2e/16-dashboard-running
+- tapOn: 'Study.*'
+- assertVisible: 'Timer running since .*'
+
+# Past the 1-minute target, Stop is the add that crosses it.
+- extendedWaitUntil:
+    visible: 'Stop when this never shows'
+    timeout: 62000
+    optional: true
+- tapOn:
+    id: 'add-button'
+- assertVisible: 'Target reached. Dismiss celebration'
+- takeScreenshot: e2e/16-ceremony
+- tapOn: 'Target reached. Dismiss celebration'
+- assertVisible: '.*of 1 minute today'
+
+# Undo a stop: the session's time comes off and the clock runs on.
+- tapOn:
+    id: 'add-button'
+- assertVisible: 'Started .*'
+- extendedWaitUntil:
+    visible: 'Stop when this never shows'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: 'add-button'
+- assertVisible: 'Recorded \+.*'
+- tapOn:
+    id: 'undo-button'
+- assertVisible: 'Timer running since .*'
+
+# Discard: nothing recorded.
+- tapOn:
+    id: 'timer-discard'
+- assertVisible: 'Discard this session?'
+- tapOn: 'Discard session'
+- assertNotVisible: 'Timer running since .*'
+
+# Typed by hand.
+- tapOn:
+    id: 'timer-add-time'
+- tapOn:
+    id: 'time-input-minutes'
+- inputText: '20'
+- tapOn:
+    id: 'amount-submit'
+- assertVisible: 'Recorded \+20m'
+
+- tapOn: 'History'
+- tapOn: '.*: 21m / 1m.*'
+- assertVisible: '\+20m at .*'
+- assertVisible: '\+1m at .*'
+- takeScreenshot: e2e/16-history

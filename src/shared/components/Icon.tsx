@@ -16,7 +16,9 @@ export type IconName =
   | 'history'
   | 'chart'
   | 'bell'
-  | 'gift';
+  | 'gift'
+  | 'play'
+  | 'stop';
 
 /** A small, consistent stroke icon set. Decorative: callers own the a11y label. */
 export function Icon({
@@ -84,6 +86,8 @@ export function Icon({
           {...common}
         />
       )}
+      {name === 'play' && <Path d="M8 5.5 L19 12 L8 18.5 Z" {...common} fill={tint} />}
+      {name === 'stop' && <Path d="M7 7 H17 V17 H7 Z" {...common} fill={tint} />}
       {name === 'gift' && (
         <>
           <Path d="M4 10 H20 V13 H4 Z M5.5 13 V20 H18.5 V13 M12 10 V20" {...common} />

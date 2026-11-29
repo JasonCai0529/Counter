@@ -11,6 +11,8 @@ const counter: Counter = {
   goal: 'total',
   target: 120,
   unit: 'min',
+  measure: 'count',
+  timerStartedAt: null,
   period: 'daily',
   anchorDate: '2026-10-01',
   status: 'active',
@@ -64,5 +66,25 @@ describe('amount entry sheet', () => {
     await fireEvent.press(screen.getByText('More options'));
     expect(screen.getByText('Date & time')).toBeTruthy();
     expect(screen.getByText('Logged for right now.')).toBeTruthy();
+  });
+
+  it('takes a timer’s time as hours and minutes', async () => {
+    const onSubmit = jest.fn();
+    await renderWithProviders(
+      <AmountEntrySheet
+        visible
+        counter={{ ...counter, title: 'Study', measure: 'time' }}
+        onCancel={jest.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+    expect(screen.getByRole('header', { name: 'Add time' })).toBeTruthy();
+    expect(screen.queryByTestId('amount-input')).toBeNull();
+    expect(screen.getByTestId('amount-submit')).toBeDisabled();
+    await fireEvent.changeText(screen.getByTestId('time-input-hours'), '1');
+    await fireEvent.changeText(screen.getByTestId('time-input-minutes'), '15');
+    await fireEvent.changeText(screen.getByTestId('note-input'), 'library');
+    await fireEvent.press(screen.getByTestId('amount-submit'));
+    expect(onSubmit).toHaveBeenCalledWith({ value: 75, note: 'library', loggedAt: undefined });
   });
 });

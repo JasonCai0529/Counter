@@ -8,6 +8,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CounterReadModel, RecentPeriod } from '../../data/queries/readModels';
 import { windowTotal } from '../../data/repositories/progressRepository';
+import type { StopOutcome } from '../../data/repositories/timerRepository';
+import { startOfLocalDate } from '../../domain/period/calendarDate';
+import { liveMinutes, MIN_SESSION_MS } from '../../domain/timer/session';
 import { PERIOD_THIS, timeLeft, windowRange } from '../../domain/period/format';
 import { lastDateOf } from '../../domain/period/periods';
 import { useSounds } from '../../platform/audio/sounds';
@@ -17,11 +20,14 @@ import { preferences } from '../../platform/preferences/preferences';
 import { reconcileRemindersSoon } from '../../platform/notifications/notifications';
 import { useDb } from '../../services/DatabaseProvider';
 import { invalidateCounter, refreshAfterWrites, useCounterServices } from '../../services/useCounterServices';
-import { Icon, IconButton } from '../../shared/components';
+import { confirm, Icon, IconButton, TextButton } from '../../shared/components';
+import { formatDuration } from '../../shared/formatting/duration';
+import { amountText, entryText, spokenAmount } from '../../shared/formatting/measure';
+import { formatClock } from '../../shared/formatting/time';
 import { formatDelta, formatValue } from '../../shared/formatting/numbers';
 import { useNow } from '../../shared/hooks/useNow';
 import { useReduceMotion } from '../../shared/hooks/useReduceMotion';
-import { userMessageOf } from '../../shared/errors/AppError';
+import { AppError, userMessageOf } from '../../shared/errors/AppError';
 import { color, RAMP_STOPS, SCRIM_MAX, space, TEXT_RAMP } from '../../shared/theme';
 import { AmountEntrySheet, type AmountSubmission } from './amount/AmountEntrySheet';
 import { pastAddedLabel, usePastEntry } from './amount/usePastEntry';
@@ -37,6 +43,7 @@ import { ceremonyMessage } from './interaction/messages';
 import { type CeremonyReward, useCeremonyController } from './interaction/useCeremonyController';
 import { type LastAdd, useCounterInteractionController } from './interaction/useCounterInteractionController';
 import { RewardNudge, type RewardNudgeHandle } from './RewardNudge';
+import { TimerReadout } from './timer/TimerReadout';
 import { Toast, type ToastHandle, UndoBar, type UndoBarHandle } from './UndoBar';
 
 const CARD_PAD = 16;
@@ -87,6 +94,19 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
 
   const active = counter.status === 'active';
   const targeted = counter.target != null;
+  /** A timer (D-039): the button starts and stops a session; stopping is its Add. */
+  const timed = counter.measure === 'time';
+  const [runningSince, setRunningSince] = useState<number | null>(counter.timerStartedAt);
+  // The read model is the truth when it moves (stopped elsewhere, archived, restored).
+  const [seenStart, setSeenStart] = useState(counter.timerStartedAt);
+  if (seenStart !== counter.timerStartedAt) {
+    setSeenStart(counter.timerStartedAt);
+    setRunningSince(counter.timerStartedAt);
+  }
+  /** The next record through the port is a Stop, not a typed amount. */
+  const stopping = useRef(false);
+  /** The latest stop, so Undo can resume that very session. */
+  const lastStop = useRef<StopOutcome | null>(null);
   /** Target reached only by a single uninterrupted attempt (always targeted). */
   const oneGo = counter.goal === 'single' && targeted;
 
@@ -133,8 +153,27 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
     reduceMotion: () => reduceMotionRef.current,
     ceremony: ceremonyHandle,
     port: {
-      record: services.recordProgress,
-      deleteEntry: services.deleteEntryRaw,
+      record: (input) => {
+        if (!stopping.current) return services.recordProgress(input);
+        stopping.current = false;
+        return services.stopTimer(counter.id).then((res) => {
+          if (!res) throw new AppError('validation', { userMessage: 'That session was too short to keep.' });
+          lastStop.current = res;
+          return res;
+        });
+      },
+      deleteEntry: (entryId) => {
+        const stop = lastStop.current;
+        if (stop && stop.entryIds.includes(entryId)) {
+          // Undo a Stop: the session's time comes off and it runs on from its start.
+          lastStop.current = null;
+          return services.undoTimerStopRaw(stop).then((r) => {
+            if (r.resumed) setRunningSince(stop.startedAt);
+            return r;
+          });
+        }
+        return services.deleteEntryRaw(entryId);
+      },
       readCurrentTotal: () => windowTotal(db.read, counter.id, window, counter.goal),
     },
     onWriteFailed: (message) => {
@@ -147,7 +186,13 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
       lastAdd.current = add;
       pastAdd.current = null;
       // One-go attempts don't add up, so they aren't shown as "+n".
-      const what = oneGo ? `an attempt of ${formatValue(add.value)}${counter.unit ? ` ${counter.unit}` : ''}` : formatDelta(add.value, counter.unit);
+      const what = timed
+        ? oneGo
+          ? `a session of ${formatDuration(add.value)}`
+          : entryText(counter, add.value)
+        : oneGo
+          ? `an attempt of ${formatValue(add.value)}${counter.unit ? ` ${counter.unit}` : ''}`
+          : formatDelta(add.value, counter.unit);
       const text = add.inCurrent ? `Recorded ${what}` : `Recorded ${what} for an earlier ${counter.period === 'daily' ? 'day' : 'period'}`;
       undoRef.current?.show(text);
     },
@@ -225,6 +270,14 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
     (total: number) => {
       const unit = counter.unit ? ` ${counter.unit}` : '';
       const when = PERIOD_THIS[counter.period].toLowerCase();
+      if (timed) {
+        const spoken = spokenAmount(counter, total) || '0 minutes';
+        if (oneGo)
+          return total >= counter.target!
+            ? `Target reached in one sitting ${when}. Longest session ${spoken}`
+            : `Longest session ${when}: ${spoken} of ${spokenAmount(counter, counter.target!)}`;
+        return targeted ? `${spoken} of ${spokenAmount(counter, counter.target!)} ${when}` : `${spoken} ${when}`;
+      }
       if (oneGo) {
         return total >= counter.target!
           ? `Target reached in one go ${when}. Best attempt ${formatValue(total)}${unit}`
@@ -234,21 +287,80 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
         ? `${formatValue(total)} of ${formatValue(counter.target!)}${unit} ${PERIOD_THIS[counter.period].toLowerCase()}`
         : `${formatValue(total)}${unit} ${PERIOD_THIS[counter.period].toLowerCase()}`;
     },
-    [counter.period, counter.target, counter.unit, oneGo, targeted],
+    [counter, oneGo, targeted, timed],
   );
 
+  /** Where the arc rests for a committed total (one-go arcs fill only at the target). */
+  const restRing = useCallback(() => {
+    const total = controller.ledger.total;
+    v.ringTarget.value = oneGo && total < counter.target! ? 0 : total;
+  }, [controller.ledger, counter.target, oneGo, v.ringTarget]);
+
+  const toggleTimer = useCallback(() => {
+    if (!active) return;
+    const now = Date.now();
+    if (runningSince == null) {
+      // Start: the press is felt and heard, then the clock runs from now.
+      sounds.playClick();
+      setRunningSince(now);
+      services
+        .startTimer(counter.id)
+        .then(({ startedAt }) => setRunningSince(startedAt))
+        .catch((e: unknown) => {
+          setRunningSince(null);
+          restRing();
+          toastRef.current?.show(userMessageOf(e), 'error');
+        });
+      return;
+    }
+    const start = runningSince;
+    setRunningSince(null);
+    if (now - start < MIN_SESSION_MS) {
+      // A slip of the finger: nothing to keep.
+      restRing();
+      void services.discardTimer(counter.id);
+      return;
+    }
+    // Stop is the timer's Add: MICRO now, the write decides any CEREMONY.
+    stopping.current = true;
+    controller.add(liveMinutes(start, now, startOfLocalDate(window.start)));
+  }, [active, controller, counter.id, restRing, runningSince, services, sounds, window.start]);
+
+  const discardSession = useCallback(async () => {
+    const start = runningSince;
+    if (start == null) return;
+    haptics.destructiveConfirmation();
+    const ok = await confirm({
+      title: 'Discard this session?',
+      message: `The time since ${formatClock(start)} won’t be recorded.`,
+      confirmLabel: 'Discard session',
+      destructive: true,
+    });
+    if (!ok) return;
+    setRunningSince(null);
+    restRing();
+    services.discardTimer(counter.id).catch((e: unknown) => toastRef.current?.show(userMessageOf(e), 'error'));
+  }, [counter.id, restRing, runningSince, services]);
+
   const onAccessibilityAdd = useCallback(() => {
+    if (timed) {
+      const wasRunning = runningSince != null;
+      toggleTimer();
+      setTimeout(() => AccessibilityInfo.announceForAccessibility(wasRunning ? `Timer stopped. ${announce(controller.ledger.total)}` : 'Timer started'), 250);
+      return;
+    }
     if (counter.mode === 'tap') {
       controller.add(1);
       setTimeout(() => AccessibilityInfo.announceForAccessibility(`Recorded. ${announce(controller.ledger.total)}`), 250);
     } else openAmount();
-  }, [announce, controller, counter.mode, openAmount]);
+  }, [announce, controller, counter.mode, openAmount, runningSince, timed, toggleTimer]);
 
   const onPressIn = useCallback(() => {
     nudgeRef.current?.hide();
     controller.onPressIn();
-    if (counter.mode === 'amount') openAmount();
-  }, [controller, counter.mode, openAmount]);
+    if (timed) toggleTimer();
+    else if (counter.mode === 'amount') openAmount();
+  }, [controller, counter.mode, openAmount, timed, toggleTimer]);
 
   const submitAmount = useCallback(
     (s: AmountSubmission) => {
@@ -315,6 +427,8 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
 
   const left = timeLeft(window, now);
   const range = windowRange(window);
+  const targetLabel = targeted ? (timed ? amountText(counter, counter.target!) : formatValue(counter.target!)) : '';
+  const running = timed && runningSince != null;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) }]}>
@@ -336,7 +450,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
         </View>
       ) : null}
 
-      <View style={styles.stage} accessible accessibilityLabel={announce(settledTotal)} accessibilityHint={targeted ? undefined : 'No target set'}>
+      <View style={styles.stage} accessible accessibilityLabel={running ? `Timer running since ${formatClock(runningSince!)}. ${announce(settledTotal)}` : announce(settledTotal)} accessibilityHint={targeted ? undefined : 'No target set'}>
         <Animated.View ref={flipperRef} style={styles.flipper}>
           <Animated.View style={[styles.card, frontStyle]}>
             <CounterProgressRing
@@ -348,16 +462,33 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
               footer={
                 oneGo ? (
                   <View style={styles.oneGoFooter}>
-                    <Text style={styles.targetValue}>{formatValue(counter.target!)}</Text>
-                    <Text style={styles.oneGoCaption}>in one go</Text>
+                    <Text style={styles.targetValue}>{targetLabel}</Text>
+                    <Text style={styles.oneGoCaption}>{timed ? 'in one sitting' : 'in one go'}</Text>
                   </View>
                 ) : targeted ? (
-                  <Text style={styles.targetValue}>{formatValue(counter.target!)}</Text>
+                  <Text style={styles.targetValue}>{targetLabel}</Text>
                 ) : (
                   <Text style={styles.targetlessCaption}>{PERIOD_THIS[counter.period]}</Text>
                 )
               }
             >
+              {timed ? (
+                <View style={styles.readout}>
+                  <TimerReadout
+                    runningSince={runningSince}
+                    windowStartMs={startOfLocalDate(window.start)}
+                    base={() => controller.ledger.total}
+                    oneSitting={oneGo}
+                    target={counter.target}
+                    displayed={v.displayed}
+                    ringTarget={v.ringTarget}
+                    initial={detail.currentTotal}
+                    periodWord={PERIOD_THIS[counter.period].toLowerCase()}
+                    numberStyle={numberStyle}
+                  />
+                  {runningSince == null && oneGo ? <Text style={styles.bestCaption}>longest session</Text> : null}
+                </View>
+              ) : (
               <View style={styles.readout}>
                 <AnimatedProgressNumber value={v.displayed} initial={detail.currentTotal} style={[styles.bigNumber, numberStyle]} />
                 {counter.unit ? (
@@ -367,6 +498,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
                 ) : null}
                 {oneGo ? <Text style={styles.bestCaption}>best attempt</Text> : null}
               </View>
+              )}
             </CounterProgressRing>
             <Animated.View style={[styles.cardVeil, veilStyle]} pointerEvents="none" />
           </Animated.View>
@@ -390,14 +522,29 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
           progress={v.ringProgress}
           press={v.buttonPress}
           label={counter.mode === 'tap' ? '+1' : '+'}
+          icon={timed ? <Icon name={running ? 'stop' : 'play'} size={40} tint="#F4F6F7" strokeWidth={2} /> : undefined}
           disabled={!active}
-          accessibilityLabel={counter.mode === 'tap' ? 'Add one' : oneGo ? 'Log an attempt' : 'Add an amount'}
+          accessibilityLabel={timed ? (running ? 'Stop timer' : 'Start timer') : counter.mode === 'tap' ? 'Add one' : oneGo ? 'Log an attempt' : 'Add an amount'}
           accessibilityHint={announce(settledTotal)}
           onPressIn={onPressIn}
           onPressOut={controller.onPressOut}
           onAccessibilityTap={onAccessibilityAdd}
         />
       </View>
+
+      {timed && active ? (
+        // Beneath Start/Stop: when the session began (and a way out), or time to add by hand.
+        <View style={styles.timerRow}>
+          {running ? (
+            <>
+              <Text style={styles.timerSince}>Started {formatClock(runningSince!)}</Text>
+              <TextButton label="Discard" tone="subtle" onPress={discardSession} testID="timer-discard" />
+            </>
+          ) : (
+            <TextButton label="Add time by hand" onPress={openAmount} testID="timer-add-time" />
+          )}
+        </View>
+      ) : null}
 
       <View style={styles.stripWrap}>
         <CounterRecentPeriods
@@ -407,6 +554,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
           liveTotal={settledTotal}
           allOrNothing={oneGo}
           onPressPast={past.canLog ? openPast : undefined}
+          format={timed ? formatDuration : undefined}
         />
       </View>
 
@@ -500,6 +648,9 @@ const styles = StyleSheet.create({
   message: { marginTop: 20, paddingHorizontal: 32, zIndex: 3 },
   buttonZone: { marginTop: -BUTTON_LIFT, marginBottom: BUTTON_LIFT, height: 200, width: 200, alignItems: 'center', justifyContent: 'center' },
   stripWrap: { marginTop: 'auto' },
+  // Tucked under the button, inside the zone's empty lower margin.
+  timerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 36, marginTop: -(BUTTON_LIFT + 28) },
+  timerSince: { color: color.textSecondary, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
   periodBar: { marginTop: 10, alignItems: 'center', gap: 2, paddingVertical: 4, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
   periodText: { color: color.textPrimary, fontSize: 13.5, fontWeight: '600' },
   periodDim: { color: color.textSecondary, fontSize: 12 },
