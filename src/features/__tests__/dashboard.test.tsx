@@ -54,7 +54,7 @@ describe('dashboard', () => {
     mockState = { isPending: true, isError: false };
     await renderWithProviders(<DashboardScreen />);
     expect(screen.getByLabelText('Loading Counters')).toBeTruthy();
-    expect(screen.queryByText(/moved today/)).toBeNull();
+    expect(screen.queryByTestId('today-summary')).toBeNull();
   });
 
   it('leads straight to creation when empty', async () => {
@@ -77,7 +77,7 @@ describe('dashboard', () => {
     };
     await renderWithProviders(<DashboardScreen />);
     expect(screen.getByText('Create your first Counter')).toBeTruthy();
-    expect(screen.queryByText(/moved today/)).toBeNull();
+    expect(screen.queryByTestId('today-summary')).toBeNull();
   });
 
   it('shows an error state with retry instead of an empty dashboard', async () => {
@@ -126,9 +126,12 @@ describe('dashboard', () => {
     await renderWithProviders(<DashboardScreen />);
     expect(screen.getByLabelText('Gym, 3 of 3 sessions, today, target reached')).toBeTruthy();
     expect(screen.getByLabelText('Reading, 7, today')).toBeTruthy();
-    expect(
-      screen.getByText('1 of 2 Counters moved today. 3 entries so far. Target reached.'),
-    ).toBeTruthy();
+    const card = screen.getByTestId('today-summary');
+    expect(card.props.accessibilityLabel).toBe(
+      '1 of 2 Counters moved today. 3 entries so far. Target reached.',
+    );
+    expect(screen.getByText('Counters moved today')).toBeTruthy();
+    expect(screen.getByText('1/1')).toBeTruthy();
     expect(screen.getByText('Edit order')).toBeTruthy();
   });
 });

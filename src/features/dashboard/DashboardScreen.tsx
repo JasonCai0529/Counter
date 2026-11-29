@@ -23,35 +23,16 @@ import {
   TextButton,
 } from '../../shared/components';
 import { amountOfTarget, entryText } from '../../shared/formatting/measure';
-import { plural } from '../../shared/formatting/numbers';
 import { formatClock, formatLongDate } from '../../shared/formatting/time';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { useNow } from '../../shared/hooks/useNow';
 import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
 import { CounterTile } from './CounterTile';
 import { ReorderList } from './ReorderList';
+import { TodaySummaryCard } from './TodaySummaryCard';
 import { TodayTasksCard } from './TodayTasksCard';
 
-/** One plain sentence of semantically compatible evidence (no fake grand total). */
-export function summarySentence(s: DashboardReadModel['summary']): string {
-  const moved =
-    s.progressedToday === 0
-      ? 'Nothing recorded yet today.'
-      : s.progressedToday === s.activeCount
-        ? s.activeCount === 1
-          ? 'Your Counter moved today.'
-          : `All ${s.activeCount} Counters moved today.`
-        : `${s.progressedToday} of ${s.activeCount} Counters moved today.`;
-  const entries =
-    s.entriesToday > 0 ? ` ${plural(s.entriesToday, 'entry', 'entries')} so far.` : '';
-  const targets =
-    s.targetedCount > 0 && s.targetsReached > 0
-      ? s.targetedCount === 1
-        ? ' Target reached.'
-        : ` ${s.targetsReached} of ${s.targetedCount} targets reached.`
-      : '';
-  return `${moved}${entries}${targets}`;
-}
+export { summarySentence } from './summary';
 
 export function DashboardScreen() {
   const query = useDashboard();
@@ -177,11 +158,13 @@ export function DashboardScreen() {
         ) : (
           <>
             {!reordering ? (
-              <Text style={styles.summary} accessibilityRole="summary">
-                {summarySentence(data.summary)}
-              </Text>
+              <View style={styles.pad}>
+                <TodaySummaryCard summary={data.summary} counters={data.counters} />
+              </View>
             ) : (
-              <Text style={styles.summary}>Drag Counters into the order that matters to you.</Text>
+              <Text style={styles.reorderHint}>
+                Drag Counters into the order that matters to you.
+              </Text>
             )}
 
             {tasksCard}
@@ -296,14 +279,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: space.xxs },
   date: { ...type.secondary },
-  summary: {
-    ...type.body,
-    fontSize: 19,
-    lineHeight: 26,
-    fontWeight: '600',
-    paddingHorizontal: SCREEN_PADDING,
-    marginTop: -space.xs,
-  },
+  reorderHint: { ...type.secondary, paddingHorizontal: SCREEN_PADDING, marginTop: -space.xs },
   pad: { paddingHorizontal: SCREEN_PADDING },
   emptyCta: { alignSelf: 'stretch', marginTop: space.md },
   grid: { paddingHorizontal: SCREEN_PADDING, gap: space.sm },
