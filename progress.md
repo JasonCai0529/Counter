@@ -43,3 +43,8 @@
 - Replaced the plain summary sentence with TodaySummaryCard: big "N of M" Counters moved today, entries stat, "targets met" stat (shown only once one is met), one bead per Counter in tile order that fills in that Counter's progress color when it moves today (animated fill).
 - The sentence stays as the card's VoiceOver label (summary.ts).
 - verify: 144 unit + 87 integration pass; Maestro 08 passes on Release simulator.
+
+## 2026-11-29: Counting-style picker polish
+- MODE_OPTIONS: one short line each (what it suits); a CountStyleBadge (+1, +12, play, 10) on the progress ramp shows how each style counts and fills when chosen.
+- ChoiceList: optional `leading`, tonal borderless cards, larger titles (also applies to Period and Settings choices).
+- verify 144 + 87 pass; Maestro 01, 02, 11, 16 pass.

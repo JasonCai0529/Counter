@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { color, radius, space, type } from '../theme';
@@ -8,6 +9,8 @@ export type ChoiceOption<T extends string> = {
   title: string;
   detail?: string;
   disabled?: boolean;
+  /** A picture of the option, drawn for its selected state. */
+  leading?: (selected: boolean) => ReactNode;
 };
 
 /** Large, one-decision-per-row options, used by the wizard and settings. */
@@ -45,6 +48,7 @@ export function ChoiceList<T extends string>({
               o.disabled && styles.disabled,
             ]}
           >
+            {o.leading?.(selected)}
             <View style={styles.text}>
               <Text style={[styles.title, selected && styles.titleSelected]}>{o.title}</Text>
               {o.detail ? <Text style={styles.detail}>{o.detail}</Text> : null}
@@ -107,20 +111,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
     minHeight: 64,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.md,
     paddingVertical: space.md,
-    borderRadius: radius.control,
+    borderRadius: radius.card - 4,
     backgroundColor: color.card,
     borderWidth: 1.5,
-    borderColor: color.surface,
+    borderColor: 'transparent',
   },
   selected: { borderColor: color.accent, backgroundColor: '#EAF1EC' },
   pressed: { backgroundColor: color.field },
   disabled: { opacity: 0.45 },
   text: { flex: 1, gap: 2 },
-  title: { ...type.bodyStrong },
+  title: { ...type.counterTitle },
   titleSelected: { color: color.accent },
-  detail: { ...type.secondary },
+  detail: { ...type.secondary, fontSize: 14, lineHeight: 19 },
   mark: {
     width: 26,
     height: 26,

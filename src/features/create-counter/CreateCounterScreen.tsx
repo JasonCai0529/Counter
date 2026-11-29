@@ -30,35 +30,26 @@ import {
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
+import { CountStyleBadge } from './CountStyleBadge';
 
 const STEPS = 5;
 
 /** What the "How do you want to count?" question chooses: a mode, a goal and a measure. */
 export type CountStyle = 'tap' | 'amount' | 'timer' | 'single';
 
+const option = (value: CountStyle, title: string, detail: string) => ({
+  value,
+  title,
+  detail,
+  leading: (selected: boolean) => <CountStyleBadge style={value} selected={selected} />,
+});
+
+/** The badge shows how each style counts; the words only say what it suits. */
 export const MODE_OPTIONS = [
-  {
-    value: 'tap' as const,
-    title: 'One tap at a time',
-    detail: 'Each tap adds one. Good for sessions, workouts, applications.',
-  },
-  {
-    value: 'amount' as const,
-    title: 'Enter an amount',
-    detail: 'Type how much each time. Good for minutes, pages, miles.',
-  },
-  {
-    value: 'timer' as const,
-    title: 'Time it',
-    detail:
-      'Start a timer and stop when you’re done. It keeps going outside the app. Good for study, practice, reading.',
-  },
-  {
-    value: 'single' as const,
-    title: 'In one go',
-    detail:
-      'Log each attempt. The target only counts when one attempt reaches it: 10 push-ups in a row, not 1 + 1 + 8.',
-  },
+  option('tap', 'One tap at a time', 'Sessions, workouts, applications'),
+  option('amount', 'Enter an amount', 'Pages, miles, reps'),
+  option('timer', 'Time it', 'Study, practice, reading'),
+  option('single', 'In one go', 'Your best single try counts'),
 ];
 
 export const COUNT_STYLE_LABEL: Record<CountStyle, string> = {
