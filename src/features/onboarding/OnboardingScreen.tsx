@@ -5,10 +5,10 @@ import {
   type NativeSyntheticEvent,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Text } from '../../shared/components/Text';
 
 import { haptics } from '../../platform/haptics/haptics';
 import { preferences } from '../../platform/preferences/preferences';

@@ -2,7 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../../shared/components/Text';
 import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -28,7 +29,7 @@ import { formatDelta, formatValue } from '../../shared/formatting/numbers';
 import { useNow } from '../../shared/hooks/useNow';
 import { useReduceMotion } from '../../shared/hooks/useReduceMotion';
 import { AppError, userMessageOf } from '../../shared/errors/AppError';
-import { color, RAMP_STOPS, SCRIM_MAX, space, TEXT_RAMP } from '../../shared/theme';
+import { color, FONT, RAMP_STOPS, SCRIM_MAX, space, TEXT_RAMP } from '../../shared/theme';
 import { AmountEntrySheet, type AmountSubmission } from './amount/AmountEntrySheet';
 import { pastAddedLabel, usePastEntry } from './amount/usePastEntry';
 import { CounterRecentPeriods } from './CounterRecentPeriods';
@@ -636,7 +637,7 @@ const styles = StyleSheet.create({
   card: { backfaceVisibility: 'hidden', alignItems: 'center', padding: CARD_PAD, borderRadius: 40, backgroundColor: color.card },
   cardVeil: { ...StyleSheet.absoluteFill, borderRadius: 40, backgroundColor: color.scrim },
   readout: { alignItems: 'center' },
-  bigNumber: { color: TEXT_RAMP[0], fontSize: 78, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'center', width: RING_HOLE, padding: 0 },
+  bigNumber: { fontFamily: FONT.display, color: TEXT_RAMP[0], fontSize: 78, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'center', width: RING_HOLE, padding: 0 },
   unit: { marginTop: -6, maxWidth: RING_HOLE, color: color.textSecondary, fontSize: 15, fontWeight: '600', letterSpacing: 0.6 },
   targetValue: { color: TEXT_RAMP[TEXT_RAMP.length - 1], fontSize: 26, fontWeight: '700', fontVariant: ['tabular-nums'], letterSpacing: 0.2 },
   oneGoFooter: { alignItems: 'center', marginTop: 6 },

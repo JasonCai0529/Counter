@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../shared/components/Text';
 
 import type { PastCounter } from '../../data/queries/readModels';
 import { mediumDate, PERIOD_LABEL } from '../../domain/period/format';

@@ -5,12 +5,12 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
   View,
   type ScrollViewProps,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { Text } from './Text';
 import type { Edge } from 'react-native-safe-area-context';
 
 import { SafeArea } from './SafeArea';

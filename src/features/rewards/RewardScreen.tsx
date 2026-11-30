@@ -1,7 +1,8 @@
 import { useAudioPlayer } from 'expo-audio';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../shared/components/Text';
 
 import type { CounterReadModel } from '../../data/queries/readModels';
 import {

@@ -1,5 +1,6 @@
 import { type ReactElement, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, SectionList, StyleSheet, View } from 'react-native';
+import { Text } from '../../shared/components/Text';
 
 import type { Counter } from '../../domain/counter/types';
 import { dayHeading, dayPhrase } from '../../domain/period/format';

@@ -1,6 +1,7 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
+import { Text } from '../../shared/components/Text';
 
 import type { CounterReadModel } from '../../data/queries/readModels';
 import { DEFAULT_REMINDER_MINUTES, formatReminderTime } from '../../domain/reminder/types';

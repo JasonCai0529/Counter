@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../../shared/components/Text';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -12,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { haptics } from '../../../platform/haptics/haptics';
-import { color, textRampAt } from '../../../shared/theme';
+import { FONT, color, textRampAt } from '../../../shared/theme';
 import { CounterAddButton } from '../../counter/interaction/CounterAddButton';
 import { CounterParticles } from '../../counter/interaction/CounterParticles';
 
@@ -172,7 +173,12 @@ export function TapDemo({ active, reduceMotion }: { active: boolean; reduceMotio
 
 const styles = StyleSheet.create({
   zone: { alignSelf: 'stretch', alignItems: 'center', gap: 6 },
-  count: { fontSize: 64, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  count: {
+    fontFamily: FONT.display,
+    fontSize: 64,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
   button: { width: 180, height: 150, alignItems: 'center', justifyContent: 'center' },
   fingerSlot: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   finger: {

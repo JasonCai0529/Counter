@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../../shared/components/Text';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -9,7 +10,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { color, textRampAt } from '../../../shared/theme';
+import { FONT, color, textRampAt } from '../../../shared/theme';
 import { CounterParticles } from '../../counter/interaction/CounterParticles';
 import { CounterProgressRing } from '../../counter/interaction/CounterProgressRing';
 
@@ -145,6 +146,18 @@ const styles = StyleSheet.create({
   burst: { ...StyleSheet.absoluteFill, top: -20 },
   number: { fontSize: 64, fontWeight: '800', fontVariant: ['tabular-nums'], lineHeight: 72 },
   subSlot: { height: 24, alignSelf: 'stretch', alignItems: 'center' },
-  of: { position: 'absolute', fontSize: 17, fontWeight: '700', color: color.textSecondary },
-  reached: { position: 'absolute', fontSize: 17, fontWeight: '700', color: color.accent },
+  of: {
+    fontFamily: FONT.display,
+    position: 'absolute',
+    fontSize: 17,
+    fontWeight: '700',
+    color: color.textSecondary,
+  },
+  reached: {
+    fontFamily: FONT.display,
+    position: 'absolute',
+    fontSize: 17,
+    fontWeight: '700',
+    color: color.accent,
+  },
 });

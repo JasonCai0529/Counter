@@ -1,5 +1,6 @@
 import { router, Stack } from 'expo-router';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../shared/components/Text';
 
 import type { CounterReadModel } from '../../data/queries/readModels';
 import { PERIOD_LABEL, windowRange } from '../../domain/period/format';

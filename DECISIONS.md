@@ -384,3 +384,24 @@ Everything else reuses the Amount machinery unchanged: time added by hand (with 
 **Rationale:** Study and practice are measured in time, and typing minutes after the fact is friction. Storing minutes in the existing entries table keeps a single source of truth, so every screen stays correct even where only the generic "min" unit is shown. Keeping only the start instant is what makes the timer immune to app suspension.
 
 **Status:** Accepted (schema v7).
+
+
+---
+
+## D-040 — App typefaces (trial)
+
+**Decision:** The app uses two typefaces instead of the iOS system font:
+
+- **Bricolage Grotesque** for titles and numbers.
+- **Plus Jakarta Sans** for everything else.
+
+How it is set up:
+
+- **Bundled with the app:** both fonts are open-licence Google Fonts, embedded at build time through the `expo-font` config plugin in `app.json`, weights 400–800. Nothing is downloaded at runtime.
+- **One place to change:** every screen uses the shared `Text`/`TextInput` (`src/shared/components/Text.tsx`), so the typeface is chosen by `FONT` in `src/shared/theme/typography.ts`. Trying another pairing is a one-line change plus a rebuild.
+- **The main Counter number:** it keeps React Native's own `TextInput` (protected UI-thread updates) and takes `FONT.display` through its style.
+- **Tabular digits:** both families have them.
+
+**Rationale:** The user felt the system text was flat next to the colourful progress visuals. Applying SF Pro Rounded (`ui-rounded`) was tried first, but the change was too subtle to notice. This amends docs/04 "Use the iOS system typeface".
+
+**Status:** Trial. Kept or swapped after the user sees it on device.

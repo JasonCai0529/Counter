@@ -1,6 +1,7 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../../shared/components/Text';
 import Animated, {
   Easing,
   interpolate,
@@ -13,7 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { AUDIO_MAX_MS } from '../../../domain/reward/types';
-import { color, RAMP } from '../../../shared/theme';
+import { FONT, color, RAMP } from '../../../shared/theme';
 import { CounterParticles } from './CounterParticles';
 
 /** Backstop: if the end event never arrives, the reward still lets go. */
@@ -179,5 +180,5 @@ const styles = StyleSheet.create({
   audioName: { color: color.onScrim, fontSize: 21, fontWeight: '700', textAlign: 'center', lineHeight: 28 },
   track: { width: '100%', height: 4, borderRadius: 2, backgroundColor: 'rgba(244,246,247,0.18)', overflow: 'hidden' },
   trackFill: { height: '100%', borderRadius: 2, backgroundColor: RIM },
-  caption: { color: 'rgba(244,246,247,0.6)', fontSize: 13, fontWeight: '600' },
+  caption: { fontFamily: FONT.display, color: 'rgba(244,246,247,0.6)', fontSize: 13, fontWeight: '600' },
 });

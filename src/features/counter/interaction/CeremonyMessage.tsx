@@ -1,5 +1,6 @@
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
+import { FONT } from '../../../shared/theme';
 
 /** Share of the reveal spent handing off between words. */
 const STAGGER_SPAN = 0.62;
@@ -42,5 +43,5 @@ export function CeremonyMessage({ text, progress, style }: { text: string; progr
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 6, rowGap: 2 },
-  word: { color: '#F4F6F7', fontSize: 20, fontWeight: '600' },
+  word: { fontFamily: FONT.display, color: '#F4F6F7', fontSize: 20, fontWeight: '600' },
 });

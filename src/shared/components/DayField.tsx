@@ -1,5 +1,6 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 
 import { type CalendarDate, localDateOf, parseYMD } from '../../domain/period/calendarDate';
 import { color, space, type } from '../theme';

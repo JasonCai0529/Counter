@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../../shared/components/Text';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -10,7 +11,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { color, rampAt, textRampAt } from '../../../shared/theme';
+import { FONT, color, rampAt, textRampAt } from '../../../shared/theme';
 
 const ROWS: string[][] = [
   ['workouts', 'minutes'],
@@ -173,5 +174,5 @@ const styles = StyleSheet.create({
   },
   glow: { ...StyleSheet.absoluteFill, borderRadius: 999, borderWidth: 1 },
   tagText: { fontSize: 17, fontWeight: '600', color: color.textPrimary },
-  plus: { position: 'absolute', top: 0, fontSize: 17, fontWeight: '800' },
+  plus: { fontFamily: FONT.display, position: 'absolute', top: 0, fontSize: 17, fontWeight: '800' },
 });

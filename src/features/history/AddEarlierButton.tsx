@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { Text } from '../../shared/components/Text';
 
 import { Icon } from '../../shared/components';
 import { color, radius, space } from '../../shared/theme';

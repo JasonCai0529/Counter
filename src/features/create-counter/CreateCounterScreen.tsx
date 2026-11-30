@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../shared/components/Text';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeArea } from '../../shared/components/SafeArea';
 

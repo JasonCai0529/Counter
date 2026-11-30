@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../shared/components/Text';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import type { DashboardReadModel } from '../../data/queries/readModels';
 import {
   color,
+  FONT,
   PROGRESS_TRACK,
   radius,
   rampAt,
@@ -126,6 +128,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, paddingBottom: 1 },
   stat: { alignItems: 'flex-end' },
   statValue: {
+    fontFamily: FONT.display,
     fontSize: 20,
     fontWeight: '800',
     color: color.textPrimary,

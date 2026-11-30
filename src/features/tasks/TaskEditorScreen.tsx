@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../shared/components/Text';
 
 import type { Counter } from '../../domain/counter/types';
 import { parseTarget, TITLE_MAX, UNIT_MAX } from '../../domain/counter/validation';

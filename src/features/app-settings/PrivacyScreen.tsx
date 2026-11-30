@@ -1,4 +1,5 @@
-import { Linking, StyleSheet, Text } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
+import { Text } from '../../shared/components/Text';
 
 import { Card, Group, Row, Screen, Section } from '../../shared/components';
 import { space, type } from '../../shared/theme';

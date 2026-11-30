@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../../shared/components/Text';
 import Animated, { interpolateColor, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
 import { BASE_RAMP, FACE_RAMP, RAMP, RAMP_STOPS } from '../../../shared/theme';

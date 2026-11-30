@@ -3,11 +3,11 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { Text } from './Text';
 
 import { color, HIT, radius, space, type } from '../theme';
 import { Icon, type IconName } from './Icon';

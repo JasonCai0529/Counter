@@ -1,6 +1,7 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../../shared/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { earliestLoggableMs, NOTE_MAX, normalizeNote, parseAmount, validateLoggedAt } from '../../../domain/progress/rules';

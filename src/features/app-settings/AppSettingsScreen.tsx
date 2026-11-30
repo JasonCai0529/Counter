@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Linking, StyleSheet, Text } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
+import { Text } from '../../shared/components/Text';
 
 import { Group, Row, Screen, Section } from '../../shared/components';
 import { type } from '../../shared/theme';

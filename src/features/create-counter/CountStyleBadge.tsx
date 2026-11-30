@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../shared/components/Text';
 
 import { Icon } from '../../shared/components';
 import { color, FACE_RAMP, TEXT_RAMP } from '../../shared/theme';

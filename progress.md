@@ -48,3 +48,7 @@
 - MODE_OPTIONS: one short line each (what it suits); a CountStyleBadge (+1, +12, play, 10) on the progress ramp shows how each style counts and fills when chosen.
 - ChoiceList: optional `leading`, tonal borderless cards, larger titles (also applies to Period and Settings choices).
 - verify 144 + 87 pass; Maestro 01, 02, 11, 16 pass.
+
+## 2026-11-29: Typeface trial (D-040)
+- Shared Text/TextInput (src/shared/components/Text.tsx) used app-wide; FONT tokens in typography.ts. SF Pro Rounded tried first (too subtle). Now Bricolage Grotesque (titles, numbers) + Plus Jakarta Sans (text), embedded via expo-font plugin (weights 400–800, tabular figures). Main Counter number keeps RN TextInput, font via style.
+- verify 144 + 87 pass; Maestro 01, 02, 03, 08, 09, 11, 12, 13, 16 pass on Release sim.

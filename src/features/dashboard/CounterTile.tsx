@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../shared/components/Text';
 
 import type { DashboardCounter } from '../../data/queries/readModels';
 import { startOfLocalDate } from '../../domain/period/calendarDate';

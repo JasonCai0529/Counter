@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../shared/components/Text';
 
 import type { TaskProgress } from '../../domain/tasks/types';
 import { Icon, IconButton } from '../../shared/components';

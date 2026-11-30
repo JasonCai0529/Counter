@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../shared/components/Text';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { dayHeading } from '../../domain/period/format';
