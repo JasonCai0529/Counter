@@ -130,7 +130,7 @@ function PeriodRow({
     target != null ? `${fmt(row.total)} / ${fmt(target)}` : fmt(row.total)
   }`;
   const range = windowRange(row.window);
-  const status = row.isCurrent ? 'In progress' : row.hit ? 'Target reached' : null;
+  const status = row.hit ? 'Target reached' : row.isCurrent ? 'In progress' : null;
   return (
     <Pressable
       onPress={onPress}

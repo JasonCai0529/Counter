@@ -1,9 +1,10 @@
-import type { CounterGoal, CounterMeasure } from '../../domain/counter/types';
+import type { CounterGoal, CounterMeasure, CounterMode } from '../../domain/counter/types';
 import { formatDuration, speakDuration } from './duration';
 import { formatEntryValue, formatValue } from './numbers';
 
 /** Enough of a Counter to say what its numbers mean. */
 export type Measured = {
+  mode?: CounterMode;
   measure?: CounterMeasure;
   unit: string;
   goal?: CounterGoal;
@@ -33,6 +34,8 @@ export function amountOfTarget(c: Measured, n: number): string {
 /** An entry in a list: "+25m" for a timer (or "25m" for a one-go session). */
 export function entryText(c: Measured, value: number): string {
   if (timed(c)) return c.goal === 'single' ? formatDuration(value) : `+${formatDuration(value)}`;
+  // A tap is one of whatever the unit is: "+1", never "+1 sessions".
+  if (c.mode === 'tap') return `+${formatValue(value)}`;
   return formatEntryValue(value, c.unit, c.goal ?? 'total');
 }
 

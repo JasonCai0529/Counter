@@ -128,12 +128,12 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
             <StatTile
               label={oneGo ? `Average best per ${noun}` : `Average per ${noun}`}
               value={s.averagePerCompletedPeriod != null ? fmt(s.averagePerCompletedPeriod) : '—'}
-              unit={unit || undefined}
+              unit={s.averagePerCompletedPeriod != null ? unit || undefined : undefined}
             />
             <StatTile
               label={`Best ${noun}`}
               value={s.bestPeriod ? fmt(s.bestPeriod.total) : '—'}
-              unit={unit || undefined}
+              unit={s.bestPeriod ? unit || undefined : undefined}
               caption={s.bestPeriod ? windowRange(s.bestPeriod.window) : undefined}
             />
           </View>

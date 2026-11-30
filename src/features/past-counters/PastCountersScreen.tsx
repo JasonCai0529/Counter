@@ -22,7 +22,15 @@ type Filter = 'completed' | 'archived';
  */
 export function PastCountersScreen() {
   const q = usePastCounters();
-  const [filter, setFilter] = useState<Filter>('completed');
+  const [chosen, setFilter] = useState<Filter | null>(null);
+  // Until a tab is picked, open on the one that has Counters in it.
+  const all = q.data ?? [];
+  const filter: Filter =
+    chosen ??
+    (all.some((p) => p.counter.status === 'completed') ||
+    !all.some((p) => p.counter.status === 'archived')
+      ? 'completed'
+      : 'archived');
   const services = useCounterServices();
   const rows = (q.data ?? []).filter((p) => p.counter.status === filter);
 

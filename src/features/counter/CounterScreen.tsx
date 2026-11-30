@@ -193,7 +193,8 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
           : entryText(counter, add.value)
         : oneGo
           ? `an attempt of ${formatValue(add.value)}${counter.unit ? ` ${counter.unit}` : ''}`
-          : formatDelta(add.value, counter.unit);
+          : // A tap is always one of the unit, so "+1" says it without "+1 sessions".
+            formatDelta(add.value, counter.mode === 'tap' ? '' : counter.unit);
       const text = add.inCurrent ? `Recorded ${what}` : `Recorded ${what} for an earlier ${counter.period === 'daily' ? 'day' : 'period'}`;
       undoRef.current?.show(text);
     },
@@ -574,10 +575,10 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
 
       <View style={styles.links}>
         <Pressable style={({ pressed }) => [styles.link, targeted && styles.linkTight, pressed && styles.linkPressed]} onPress={() => router.push(`/counter/${counter.id}/history`)} accessibilityRole="button" accessibilityLabel="History">
-          <Text style={styles.linkText}>History</Text>
+          <Text style={styles.linkText} maxFontSizeMultiplier={1.1}>History</Text>
         </Pressable>
         <Pressable style={({ pressed }) => [styles.link, targeted && styles.linkTight, pressed && styles.linkPressed]} onPress={() => router.push(`/counter/${counter.id}/statistics`)} accessibilityRole="button" accessibilityLabel="Statistics">
-          <Text style={styles.linkText}>Statistics</Text>
+          <Text style={styles.linkText} maxFontSizeMultiplier={1.1}>Statistics</Text>
         </Pressable>
         {targeted ? (
           // Rewards only play on a target crossing, so the entry point lives with targeted Counters.
@@ -590,7 +591,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
             testID="reward-link"
           >
             <Icon name="gift" size={17} strokeWidth={2.2} />
-            <Text style={styles.linkText}>{detail.reward ? 'Reward' : 'Add reward'}</Text>
+            <Text style={styles.linkText} maxFontSizeMultiplier={1.1}>{detail.reward ? 'Reward' : 'Add reward'}</Text>
             {detail.reward ? <View style={styles.rewardDot} /> : null}
           </Pressable>
         ) : null}

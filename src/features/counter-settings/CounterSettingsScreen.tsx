@@ -331,7 +331,7 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
         title="Lifecycle"
         footer={
           counter.target != null
-            ? `Target: ${amountText(counter, counter.target)}${counter.goal === 'single' ? (counter.measure === 'time' ? ' in one sitting' : ' in one go') : ''} per ${PERIOD_LABEL[counter.period].toLowerCase()} period.`
+            ? `Target: ${amountText(counter, counter.target)}${counter.goal === 'single' ? (counter.measure === 'time' ? ' in one sitting' : ' in one go') : ''} ${TARGET_SPAN[counter.period]}.`
             : undefined
         }
       >
@@ -373,6 +373,14 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
     </Screen>
   );
 }
+
+/** How a target reads against its period: "3 sessions a day". */
+const TARGET_SPAN: Record<CounterPeriod, string> = {
+  daily: 'a day',
+  weekly: 'a week',
+  monthly: 'a month',
+  lifetime: 'in total',
+};
 
 const styles = StyleSheet.create({
   error: { ...type.caption, color: color.destructive, fontSize: 14 },

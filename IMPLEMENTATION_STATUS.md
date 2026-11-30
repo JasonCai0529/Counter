@@ -76,7 +76,7 @@ Legend: ✅ done and verified here · 🟡 implemented, needs device/manual veri
 | Reliability states | ✅ | Loading/empty/error distinguished; write failure toast + reconcile; DB init error screen with retry, never deletes. |
 | Notifications matrix | 🟡 | Planner unit-tested (cap 5/day, aggregation, skip-today); permission flow E2E'd. DST/timezone/terminated-tap on device pending. |
 | Backup/restore | ✅/🟡 | Create + restore validated on simulator. "Save to Files" from the share sheet did not open the Files UI on the iOS 26.5 simulator (file itself verified) — confirm on device. |
-| Accessibility | 🟡 | Labels/roles/live regions throughout, Reduce Motion path, 44 pt targets. Manual VoiceOver + large Dynamic Type pass pending. |
+| Accessibility | 🟡 | Labels/roles/live regions throughout, Reduce Motion path, 44 pt targets. Text follows Dynamic Type up to 1.3× (shared `Text`); checked at Accessibility Large on the simulator (no clipping/overlap). Manual VoiceOver pass on device pending. |
 | Privacy & platform | ✅/🟡 | No network/analytics/push/EAS Update in code; entitlements empty; only photo-library purpose string; portrait-only; iPhone-only. Archive privacy report + App Store answers pending. |
 | Distribution / TestFlight | ⛔ | Needs Apple team, final bundle id/icon, published privacy-policy URL (`expo.extra.privacyPolicyUrl`). |
 

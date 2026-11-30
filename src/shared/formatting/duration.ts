@@ -5,6 +5,8 @@
  */
 export function formatDuration(minutes: number): string {
   const s = Math.max(0, Math.floor(minutes * 60 + 1e-6));
+  // Nothing yet reads as "0m"; seconds only show for a session under a minute.
+  if (s === 0) return '0m';
   if (s < 60) return `${s}s`;
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
@@ -39,6 +41,8 @@ export function formatStopwatch(seconds: number): string {
 export function formatDurationWorklet(minutes: number): string {
   'worklet';
   const s = Math.max(0, Math.floor(minutes * 60 + 1e-6));
+  // Nothing yet reads as "0m"; seconds only show for a session under a minute.
+  if (s === 0) return '0m';
   if (s < 60) return `${s}s`;
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);

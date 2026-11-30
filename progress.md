@@ -52,3 +52,8 @@
 ## 2026-11-29: Typeface trial (D-040)
 - Shared Text/TextInput (src/shared/components/Text.tsx) used app-wide; FONT tokens in typography.ts. SF Pro Rounded tried first (too subtle). Now Bricolage Grotesque (titles, numbers) + Plus Jakarta Sans (text), embedded via expo-font plugin (weights 400–800, tabular figures). Main Counter number keeps RN TextInput, font via style.
 - verify 144 + 87 pass; Maestro 01, 02, 03, 08, 09, 11, 12, 13, 16 pass on Release sim.
+
+## 2026-11-29: Final polish pass
+- Screen-by-screen simulator tour. Fixed: tap entries read "+1" (Undo bar, Recent activity) instead of "+1 sessions"; History marks a current period that reached its target as "Target reached"; statistics chart target label moved left (no longer collides with the bar value); empty averages show "—" without a unit; settings footer "Target: 3 sessions a day"; empty timer shows "0m"; targetless tile mini bars use 7 fixed rounded slots (no wide block on new Counters); Past Counters opens on the tab that has Counters; Edit order row says when a timer is running.
+- Dynamic Type: shared Text caps scaling at 1.3x (checked at Accessibility Large: no overlap/clipping); Counter action-row labels cap at 1.1x.
+- verify 144 + 87 pass; Maestro suite on Release sim.

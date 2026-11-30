@@ -260,7 +260,8 @@ export function DashboardScreen() {
 
 /** "3 of 5 sessions, today": where each Counter stands, so rows are easy to tell apart. */
 function reorderDetail({ counter, currentTotal }: DashboardReadModel['counters'][number]): string {
-  return `${amountOfTarget(counter, currentTotal)}, ${PERIOD_THIS[counter.period].toLowerCase()}`;
+  const running = counter.timerStartedAt != null ? ', timer running' : '';
+  return `${amountOfTarget(counter, currentTotal)}, ${PERIOD_THIS[counter.period].toLowerCase()}${running}`;
 }
 
 function activityWhen(loggedAt: number, localDate: string, today: string): string {

@@ -132,13 +132,14 @@ export function PeriodBarChart({
                 strokeWidth={1.5}
                 strokeDasharray="5 4"
               />
+              {/* On the left: the current period's value label sits at the right. */}
               <SvgText
-                x={width}
-                y={yOf(target) - 4}
+                x={0}
+                y={yOf(target) - 5}
                 fontSize={11}
                 fontWeight="600"
                 fill={color.textSecondary}
-                textAnchor="end"
+                textAnchor="start"
               >
                 {`Target ${format(target)}`}
               </SvgText>

@@ -81,23 +81,43 @@ export function MiniBars({
   values,
   width = 92,
   height = 22,
+  slots = 7,
 }: {
   values: number[];
   width?: number;
   height?: number;
+  /** Fixed slot count, so a new Counter's single period isn't one wide block. */
+  slots?: number;
 }) {
-  const max = Math.max(1, ...values);
-  const gap = 3;
-  const w = (width - gap * (values.length - 1)) / values.length;
+  const shown = values.slice(-slots);
+  // Periods before the Counter existed stay as faint stubs on the left.
+  const padded: (number | null)[] = [
+    ...Array<null>(Math.max(0, slots - shown.length)).fill(null),
+    ...shown,
+  ];
+  const max = Math.max(1, ...shown);
+  const gap = 4;
+  const w = (width - gap * (slots - 1)) / slots;
+  const r = Math.min(2.5, w / 2);
   return (
     <Svg width={width} height={height}>
-      {values.map((v, i) => {
-        const h = v > 0 ? Math.max(3, (v / max) * height) : 2;
+      {padded.map((v, i) => {
+        const x = i * (w + gap);
+        if (v == null || v <= 0) {
+          return (
+            <Path
+              key={i}
+              d={`M ${x} ${height} h ${w} v -2 h ${-w} Z`}
+              fill={v == null ? '#E7EBE8' : '#DBDEDF'}
+            />
+          );
+        }
+        const h = Math.max(4, (v / max) * height);
         return (
           <Path
             key={i}
-            d={`M ${i * (w + gap)} ${height} h ${w} v ${-h} h ${-w} Z`}
-            fill={v > 0 ? (i === values.length - 1 ? '#3E6352' : '#9DB2A7') : '#DBDEDF'}
+            d={`M ${x} ${height} v ${-(h - r)} q 0 ${-r} ${r} ${-r} h ${w - 2 * r} q ${r} 0 ${r} ${r} v ${h - r} Z`}
+            fill={i === slots - 1 ? '#3E6352' : '#9DB2A7'}
           />
         );
       })}
