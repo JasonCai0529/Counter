@@ -176,7 +176,9 @@ export function EntriesList({
             >
               <View style={styles.rowMain}>
                 <Text style={styles.value}>
-                  {counter.mode === 'tap' ? '+1' : entryText(counter, item.value)}
+                  {counter.mode === 'tap' && counter.measure !== 'check'
+                    ? '+1'
+                    : entryText(counter, item.value)}
                 </Text>
                 {item.note ? (
                   <Text style={styles.note} numberOfLines={3}>

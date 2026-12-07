@@ -1,0 +1,63 @@
+# Just complete it (D-041): a Counter with no number questions, a Complete
+# key that celebrates once and then rests as Completed, Undo, and a task on
+# today's plan that is simply done.
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Write the paper'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Just complete it.*'
+- takeScreenshot: e2e/17-style
+- tapOn:
+    id: 'wizard-next'
+# No target, no unit: straight to how often.
+- assertVisible: 'How often?'
+- assertVisible: 'Just once.*'
+- takeScreenshot: e2e/17-how-often
+- tapOn: 'Start counting'
+- assertVisible:
+    id: 'complete-button'
+- assertVisible: 'Complete'
+- takeScreenshot: e2e/17-ready
+- tapOn:
+    id: 'complete-button'
+- assertVisible: 'Target reached. Dismiss celebration'
+- takeScreenshot: e2e/17-ceremony
+- tapOn: 'Target reached. Dismiss celebration'
+- assertVisible: 'Completed'
+- takeScreenshot: e2e/17-done
+# The celebration takes the stage (Undo steps aside); Mark as not done takes it back.
+- tapOn:
+    id: 'check-undo'
+- tapOn: 'Remove completion'
+- assertVisible: 'Complete'
+- assertNotVisible: 'Completed'
+
+- tapOn: 'Back'
+- assertVisible: 'Write the paper.*not done yet.*'
+- takeScreenshot: e2e/17-dashboard
+
+# Today's plan: a task that is just done.
+- tapOn:
+    id: 'today-tasks-card'
+- tapOn:
+    id: 'task-first'
+- inputText: 'Call home'
+- tapOn:
+    id: 'task-kind-check'
+- takeScreenshot: e2e/17-task-editor
+- tapOn:
+    id: 'task-save'
+- assertVisible: 'Complete Call home'
+- takeScreenshot: e2e/17-task-row
+- tapOn: 'Complete Call home'
+- assertVisible: 'Call home completed'
+- extendedWaitUntil:
+    visible: 'Done'
+    timeout: 3000
+- takeScreenshot: e2e/17-task-done

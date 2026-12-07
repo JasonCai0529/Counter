@@ -13,7 +13,12 @@ import type {
 } from '../../domain/counter/types';
 import { COUNTER_PERIODS } from '../../domain/counter/types';
 import { parseTarget, TITLE_MAX, UNIT_MAX, validateTitle } from '../../domain/counter/validation';
-import { PERIOD_DESCRIPTION, PERIOD_LABEL } from '../../domain/period/format';
+import {
+  PERIOD_DESCRIPTION,
+  PERIOD_LABEL,
+  REPEAT_DESCRIPTION,
+  REPEAT_LABEL,
+} from '../../domain/period/format';
 import { haptics } from '../../platform/haptics/haptics';
 import { minutesFromParts } from '../../shared/formatting/duration';
 import { useCounterServices } from '../../services/useCounterServices';
@@ -32,11 +37,12 @@ import {
 import { userMessageOf } from '../../shared/errors/AppError';
 import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
 import { CountStyleBadge } from './CountStyleBadge';
+import type { CounterIdea } from './ideas';
 
 const STEPS = 5;
 
 /** What the "How do you want to count?" question chooses: a mode, a goal and a measure. */
-export type CountStyle = 'tap' | 'amount' | 'timer' | 'single';
+export type CountStyle = 'tap' | 'amount' | 'timer' | 'single' | 'complete';
 
 const option = (value: CountStyle, title: string, detail: string) => ({
   value,
@@ -51,6 +57,7 @@ export const MODE_OPTIONS = [
   option('amount', 'Enter an amount', 'Pages, miles, reps'),
   option('timer', 'Time it', 'Study, practice, reading'),
   option('single', 'In one go', 'Your best single try counts'),
+  option('complete', 'Just complete it', 'Finish the paper, call home'),
 ];
 
 export const COUNT_STYLE_LABEL: Record<CountStyle, string> = {
@@ -58,6 +65,7 @@ export const COUNT_STYLE_LABEL: Record<CountStyle, string> = {
   amount: 'Enter an amount',
   timer: 'Time it',
   single: 'In one go',
+  complete: 'Just complete it',
 };
 
 /** A timer may also be "in one sitting": its goal, not its style. */
@@ -67,6 +75,7 @@ export function countStyleOf(c: {
   measure?: CounterMeasure;
 }): CountStyle {
   if (c.measure === 'time') return 'timer';
+  if (c.measure === 'check') return 'complete';
   return c.goal === 'single' ? 'single' : c.mode;
 }
 
@@ -76,6 +85,7 @@ export function fromCountStyle(
 ): { mode: CounterMode; goal: CounterGoal; measure: CounterMeasure } {
   if (style === 'timer')
     return { mode: 'amount', goal: oneSitting ? 'single' : 'total', measure: 'time' };
+  if (style === 'complete') return { mode: 'tap', goal: 'total', measure: 'check' };
   return style === 'single'
     ? { mode: 'amount', goal: 'single', measure: 'count' }
     : { mode: style, goal: 'total', measure: 'count' };
@@ -103,19 +113,26 @@ export const PERIOD_OPTIONS = COUNTER_PERIODS.map((p) => ({
   detail: PERIOD_DESCRIPTION[p],
 }));
 
+/** Something you just complete repeats — or happens once (D-041). */
+export const REPEAT_OPTIONS = COUNTER_PERIODS.map((p) => ({
+  value: p,
+  title: REPEAT_LABEL[p],
+  detail: REPEAT_DESCRIPTION[p],
+}));
+
 /**
  * One question at a time (docs/03). Reward and reminder are deliberately
  * absent: they are introduced later, in the Counter's settings.
  */
-export function CreateCounterScreen() {
+export function CreateCounterScreen({ idea }: { idea?: CounterIdea } = {}) {
   const services = useCounterServices();
   const [step, setStep] = useState(0);
-  const [title, setTitle] = useState('');
-  const [style, setStyle] = useState<CountStyle>('tap');
+  const [title, setTitle] = useState(idea?.title ?? '');
+  const [style, setStyle] = useState<CountStyle>(idea?.style ?? 'tap');
   const [targetText, setTargetText] = useState('');
   const [targetTime, setTargetTime] = useState<DurationParts>({ hours: '', minutes: '' });
   const [oneSitting, setOneSitting] = useState(false);
-  const [unit, setUnit] = useState('');
+  const [unit, setUnit] = useState(idea?.unit ?? '');
   const [period, setPeriod] = useState<CounterPeriod>('daily');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -124,6 +141,7 @@ export function CreateCounterScreen() {
   const titleCheck = validateTitle(title);
   const timer = style === 'timer';
   const oneGo = style === 'single';
+  const complete = style === 'complete';
   const parsed = parseTarget(targetText);
   // In one go only means something against a number to reach.
   const target: typeof parsed = timer
@@ -131,8 +149,9 @@ export function CreateCounterScreen() {
     : oneGo && parsed.ok && parsed.value == null
       ? { ok: false, error: 'Set how many you want to reach in one go.' }
       : parsed;
-  // A timer's unit is time itself: its unit question is skipped.
-  const visibleSteps = timer ? [0, 1, 2, 4] : [0, 1, 2, 3, 4];
+  // A timer's unit is time itself: its unit question is skipped. Something you
+  // just complete has no number at all: straight on to how often.
+  const visibleSteps = complete ? [0, 1, 4] : timer ? [0, 1, 2, 4] : [0, 1, 2, 3, 4];
   const position = visibleSteps.indexOf(step);
 
   const canContinue = step === 0 ? titleCheck.ok : step === 2 ? target.ok : true;
@@ -165,8 +184,8 @@ export function CreateCounterScreen() {
       const counter = await services.createCounter({
         title,
         ...fromCountStyle(style, timer && oneSitting),
-        target: target.ok ? target.value : null,
-        unit,
+        target: complete ? 1 : target.ok ? target.value : null,
+        unit: complete ? '' : unit,
         period,
       });
       haptics.selection();
@@ -343,13 +362,13 @@ export function CreateCounterScreen() {
             {step === 4 ? (
               <>
                 <Text style={type.question} accessibilityRole="header">
-                  How should progress be measured?
+                  {complete ? 'How often?' : 'How should progress be measured?'}
                 </Text>
                 <ChoiceList
-                  options={PERIOD_OPTIONS}
+                  options={complete ? REPEAT_OPTIONS : PERIOD_OPTIONS}
                   value={period}
                   onChange={(p) => (haptics.selection(), setPeriod(p))}
-                  accessibilityLabel="Period"
+                  accessibilityLabel={complete ? 'How often' : 'Period'}
                 />
                 {error ? <Text style={styles.error}>{error}</Text> : null}
               </>

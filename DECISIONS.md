@@ -405,3 +405,66 @@ How it is set up:
 **Rationale:** The user felt the system text was flat next to the colourful progress visuals. Applying SF Pro Rounded (`ui-rounded`) was tried first, but the change was too subtle to notice. This amends docs/04 "Use the iOS system typeface".
 
 **Status:** Trial. Kept or swapped after the user sees it on device.
+
+---
+
+## D-041 — Counters and tasks you just complete
+
+**Decision:** A fifth counting style, **Just complete it**, for things that are done or not done, with no number to measure: write the paper, call home.
+
+- **Creation:** choosing it skips the target and unit questions. The last question becomes "How often?": Every day, Every week, Every month, or Just once (the lifetime period).
+- **Counter screen:**
+  - A wide rectangular **Complete** key replaces the round + button. It is built like the round button (collar, base and sinking face, tones from the progress ramp) and uses the same press, sound and haptics.
+  - Once the period is done, it rests at the end of the ramp as **Completed** with a check mark and takes no further presses.
+  - The ring's centre reads "To do", and a check mark scales in as the ring fills.
+  - Undo works as usual. After Undo has gone, **Mark as not done** (with a confirmation) deletes the period's completion.
+- **Model:** a check Counter is a Tap Counter with target 1 and no unit.
+  - Completing it is a genuine target crossing, so it gets exactly one CEREMONY and plays its reward.
+  - Periods, history, statistics, reminders and linked tasks all reuse the existing machinery.
+  - Earlier periods can be marked done from the strip or History (D-036).
+- **Once per period:** the database refuses a second completion in the same period. This covers a new completion, a completion added for an earlier period, and an entry moved onto a period that is already done.
+- **Display:** "Done" / "Not done yet" / "To do" replaces numbers everywhere (Dashboard tile, History, period detail, recent activity, VoiceOver). Statistics shows times completed and a completion rate, with no averages.
+- **Plan today:** the task editor asks "What kind of task?": Reach a number, or Just complete it.
+  - A task you just complete has no amount or unit, and its row shows a rectangular **Complete** key that turns into **Done**.
+  - It can follow a check Counter. The Counter list is filtered to the same kind.
+- **Schema v8 (additive):** `counters.checkoff` and `day_tasks.checkoff`, both `INTEGER 0/1`, default 0.
+  - The `measure` CHECK constraint can't be widened without rebuilding `counters`, and dropping that table would cascade-delete entries. So a check Counter keeps `measure = 'count'` and the domain reads it as `measure: 'check'`.
+  - Restore validation rejects a check Counter that isn't a Tap Counter with target 1.
+  - Existing data is unchanged: a Tap Counter whose target happens to be 1 stays a number Counter.
+
+**Rationale:** Some progress has no meaningful number. Forcing a target and a unit onto it made the app ask questions with no good answer. Building it on Tap with target 1 reuses the protected interaction and the CEREMONY rules instead of adding a parallel path.
+
+**Status:** Accepted (schema v8).
+
+---
+
+## D-042 — Memos
+
+**Decision:** Memos are plain text notes in the spirit of iOS Notes, for writing things down and nothing more: no folders, formatting, attachments or links to Counters.
+
+- **Where:**
+  - A **Memos** card on the Dashboard, above Past Counters and Settings. It shows the latest three titles, or a quiet invitation when there are none.
+  - `/memos` lists every memo, newest edit first, with its title, when it was edited and a one-line preview.
+  - The header's + starts a new memo.
+- **Editor:**
+  - A full-screen page with an edit stamp at the top.
+  - Like Notes, the first line is set as the title (display face).
+  - It saves automatically half a second after typing pauses, and again on leaving.
+  - "Done" dismisses the keyboard.
+  - The trash button deletes the memo, after a confirmation.
+  - A memo that is empty when left is not kept.
+- **Storage (schema v9, additive):** a `memos` table (`id`, `body` ≤ 20,000 characters, `created_at`, `updated_at`). It has no foreign keys, because memos stand apart from Counters.
+  - The id is chosen when the editor opens, so the first save creates exactly that memo.
+  - Saves are queued in order.
+  - Unchanged text keeps its place in the list.
+- **Data:** memos are in the database, so backup and restore carry them. A restore must contain the table, and rejects an oversized body. "Delete all data" removes them, and its copy says so.
+
+**Rationale:** The user wanted somewhere in the app to write things down. It lives on the Dashboard with Plan today, uses the same cards, type and tones, and adds no dependency, permission or network use.
+
+**Status:** Accepted (schema v9).
+
+## D-043: The memo editor is a plain native iOS text view
+
+**Context.** The editor set the memo's first line as a bold title by rebuilding the field's styled text on every keystroke. On iOS that resets the text view each time: selection, the edit menu, the cursor loupe, undo and keyboard suggestions all broke ("you can only type and delete").
+
+**Decision.** The editor is an uncontrolled `TextInput` (`defaultValue`, changes read through `onChangeText`) in one body style. iOS owns the text, so double-tap/drag selection, Cut/Copy/Paste/Replace/Look Up, the loupe, shake or three-finger undo/redo, dictation, autocorrect and text replacements all behave as in any iOS app. The first line still names the memo in the list and on the Dashboard; it is no longer bold inside the editor. No dependency was added (a rich-text/WebView editor would add weight, network/privacy review and a storage format change for no requested feature).

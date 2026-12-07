@@ -89,7 +89,7 @@ export function DataBackupScreen() {
     const first = await confirm({
       title: 'Delete all Counter data?',
       message:
-        'Every Counter, entry, note, reward and reminder on this iPhone will be permanently deleted. Consider making a backup first.',
+        'Every Counter, entry, note, memo, reward and reminder on this iPhone will be permanently deleted. Consider making a backup first.',
       confirmLabel: 'Continue',
       destructive: true,
     });
@@ -118,9 +118,9 @@ export function DataBackupScreen() {
       <Card style={styles.card}>
         <Text style={type.bodyStrong}>Your data lives only on this iPhone.</Text>
         <Text style={type.secondary}>
-          A backup is a single file with every Counter, entry, note and reward clip. Save it to
-          Files, iCloud Drive, or anywhere you choose. It isn’t encrypted, so keep it somewhere you
-          trust.
+          A backup is a single file with every Counter, entry, note, memo and reward clip. Save it
+          to Files, iCloud Drive, or anywhere you choose. It isn’t encrypted, so keep it somewhere
+          you trust.
         </Text>
       </Card>
       <PrimaryButton

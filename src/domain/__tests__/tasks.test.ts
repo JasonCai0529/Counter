@@ -8,6 +8,21 @@ import {
 } from '../tasks/rules';
 
 describe('task rules', () => {
+  it('a check task asks for no number and is done at 1 (D-041)', () => {
+    expect(
+      validateTaskDraft({
+        title: 'Call home',
+        target: null,
+        unit: 'x',
+        counterId: null,
+        checkoff: true,
+      }),
+    ).toEqual({
+      ok: true,
+      value: { title: 'Call home', target: 1, unit: '', counterId: null, checkoff: true },
+    });
+  });
+
   it('a task needs a name and a positive number', () => {
     const base = { unit: '', counterId: null };
     expect(validateTaskDraft({ ...base, title: ' ', target: 5 }).ok).toBe(false);
@@ -17,7 +32,7 @@ describe('task rules', () => {
       validateTaskDraft({ ...base, title: '  Pot   balls ', target: 50, unit: ' balls ' }),
     ).toEqual({
       ok: true,
-      value: { title: 'Pot balls', target: 50, unit: 'balls', counterId: null },
+      value: { title: 'Pot balls', target: 50, unit: 'balls', counterId: null, checkoff: false },
     });
   });
 

@@ -1,5 +1,5 @@
 /** Production schema version. PRAGMA user_version advances only after success. */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 9;
 
 /**
  * docs/06 schema as of v4 — frozen: the v3→v4 migration builds exactly this.
@@ -116,8 +116,35 @@ ALTER TABLE counters ADD COLUMN measure TEXT NOT NULL DEFAULT 'count' CHECK (mea
 ALTER TABLE counters ADD COLUMN timer_started_at INTEGER;
 `;
 
+/**
+ * v7 → v8: done-or-not Counters and tasks (D-041). `measure`'s CHECK can't
+ * widen without rebuilding `counters` (a DROP would cascade into entries),
+ * so a flag says it: a check Counter is stored as a Tap Counter (target 1,
+ * no unit, measure 'count') with `checkoff = 1`. A check task has target 1
+ * and no unit. Nothing existing changes.
+ */
+export const SCHEMA_V8_STEP = `
+ALTER TABLE counters ADD COLUMN checkoff INTEGER NOT NULL DEFAULT 0 CHECK (checkoff IN (0,1));
+ALTER TABLE day_tasks ADD COLUMN checkoff INTEGER NOT NULL DEFAULT 0 CHECK (checkoff IN (0,1));
+`;
+
+/**
+ * v8 → v9: memos (D-042). Plain text, standing apart from Counters: no
+ * foreign keys, nothing derived. Additive; nothing existing changes.
+ */
+export const SCHEMA_V9_STEP = `
+CREATE TABLE IF NOT EXISTS memos (
+  id TEXT PRIMARY KEY,
+  body TEXT NOT NULL CHECK (length(body) <= 20000),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_memos_updated ON memos(updated_at DESC);
+`;
+
 export const V4_TABLES = ['counters', 'entries', 'counter_rewards', 'counter_reminders'] as const;
-export const REQUIRED_TABLES = [...V4_TABLES, 'day_tasks', 'day_task_entries'] as const;
+export const REQUIRED_TABLES = [...V4_TABLES, 'day_tasks', 'day_task_entries', 'memos'] as const;
 
 /** Applied on every connection: SQLite pragmas are per-connection. */
 export const CONNECTION_PRAGMAS = `

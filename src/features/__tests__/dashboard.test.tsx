@@ -21,6 +21,7 @@ let mockTasks: { data?: TaskDayReadModel } = {};
 jest.mock('../../services/queries', () => ({
   useDashboard: () => ({ ...mockState, refetch: jest.fn() }),
   useTaskDay: () => mockTasks,
+  useMemos: () => ({ data: [] }),
 }));
 jest.mock('../../services/useCounterServices', () => ({
   useCounterServices: () => ({ reorder: mockReorder }),
@@ -78,6 +79,17 @@ describe('dashboard', () => {
     await renderWithProviders(<DashboardScreen />);
     expect(screen.getByText('Create your first Counter')).toBeTruthy();
     expect(screen.queryByTestId('today-summary')).toBeNull();
+    // Ideas open the wizard already filled in; the day plan and memos stay one tap away.
+    const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
+    router.push.mockClear();
+    await fireEvent.press(screen.getByLabelText('Reading, Pages read'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/counter/new',
+      params: { idea: 'reading' },
+    });
+    expect(screen.getByTestId('today-tasks-card')).toBeTruthy();
+    expect(screen.getByTestId('memos-card')).toBeTruthy();
+    expect(screen.getByTestId('settings-link')).toBeTruthy();
   });
 
   it('shows an error state with retry instead of an empty dashboard', async () => {
@@ -171,7 +183,19 @@ describe('dashboard freshness', () => {
 });
 
 describe('today’s tasks on the dashboard', () => {
-  const dash = (counters: DashboardReadModel['counters'] = []): DashboardReadModel => ({
+  // The tasks card sits among the Counters; an empty Dashboard shows a plain link instead.
+  const one: DashboardReadModel['counters'] = [
+    {
+      counter: counter({ id: 'g' }),
+      window: win,
+      currentTotal: 1,
+      fraction: 1 / 3,
+      targetReached: false,
+      todayTotal: 1,
+      recent: [],
+    },
+  ];
+  const dash = (counters: DashboardReadModel['counters'] = one): DashboardReadModel => ({
     today: '2026-11-04',
     counters,
     summary: {
@@ -192,6 +216,7 @@ describe('today’s tasks on the dashboard', () => {
       target,
       unit,
       counterId: null,
+      checkoff: false,
       sortOrder: 0,
       createdAt: 0,
       updatedAt: 0,
@@ -214,7 +239,7 @@ describe('today’s tasks on the dashboard', () => {
       },
     };
     await renderWithProviders(<DashboardScreen />);
-    expect(screen.getByLabelText('Plan today’s tasks')).toBeTruthy();
+    expect(screen.getByLabelText('Plan your day')).toBeTruthy();
   });
 
   it('summarizes the day with each task’s own progress', async () => {

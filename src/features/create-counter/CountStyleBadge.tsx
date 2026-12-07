@@ -10,11 +10,12 @@ import type { CountStyle } from './CreateCounterScreen';
  * short. Each style takes a step along the progress ramp; choosing one fills
  * its badge the way the Add button fills.
  */
-const LOOK: Record<CountStyle, { glyph: string | 'play'; step: number }> = {
+const LOOK: Record<CountStyle, { glyph: string | 'play' | 'check'; step: number }> = {
   tap: { glyph: '+1', step: 0 },
   amount: { glyph: '+12', step: 2 },
-  timer: { glyph: 'play', step: 4 },
-  single: { glyph: '10', step: 6 },
+  timer: { glyph: 'play', step: 3 },
+  single: { glyph: '10', step: 5 },
+  complete: { glyph: 'check', step: 6 },
 };
 
 export function CountStyleBadge({ style, selected }: { style: CountStyle; selected: boolean }) {
@@ -22,8 +23,8 @@ export function CountStyleBadge({ style, selected }: { style: CountStyle; select
   const tint = selected ? color.white : TEXT_RAMP[step]!;
   return (
     <View style={[styles.badge, selected && { backgroundColor: FACE_RAMP[step] }]}>
-      {glyph === 'play' ? (
-        <Icon name="play" size={18} tint={tint} />
+      {glyph === 'play' || glyph === 'check' ? (
+        <Icon name={glyph} size={glyph === 'check' ? 22 : 18} tint={tint} />
       ) : (
         <Text style={[styles.glyph, { color: tint }]} numberOfLines={1}>
           {glyph}

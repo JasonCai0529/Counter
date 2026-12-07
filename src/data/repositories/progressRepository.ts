@@ -1,4 +1,10 @@
-import { combineMeasure, type CounterGoal, type CounterMode } from '../../domain/counter/types';
+import {
+  combineMeasure,
+  type Counter,
+  type CounterGoal,
+  type CounterMode,
+  isCheck,
+} from '../../domain/counter/types';
 import {
   type CalendarDate,
   isCalendarDate,
@@ -51,6 +57,22 @@ export async function windowTotal(
   return row?.t ?? 0;
 }
 
+/**
+ * A check Counter's period is complete once (D-041): a second completion in
+ * the same period would only make "done" read "2 of 1".
+ */
+function assertNotDone(counter: Counter, periodTotal: number) {
+  if (!isCheck(counter)) return;
+  if (periodTotal > 0) {
+    throw new AppError('validation', {
+      userMessage:
+        counter.period === 'lifetime'
+          ? 'This is already done.'
+          : 'That’s already done for this period.',
+    });
+  }
+}
+
 function normalizeInput(mode: CounterMode, input: RecordInput, now: number, anchorDate: string) {
   if (mode === 'tap') return { value: 1, note: null, loggedAt: now };
   const value = validateValue(input.value);
@@ -84,6 +106,7 @@ export function recordProgress(
     const inCurrentPeriod = entryWindow.start === currentWindow.start;
 
     const before = await windowTotal(tx, counter.id, entryWindow, counter.goal);
+    assertNotDone(counter, before);
     const entryId = newId();
     await tx.run(
       `INSERT INTO entries (id, counter_id, value, note, logged_at, local_date, timezone_offset_minutes, created_at)
@@ -133,6 +156,26 @@ export function deleteEntry(db: AppDatabase, entryId: string): Promise<DeleteOut
       value: row.value,
       localDate: row.local_date,
     };
+  });
+}
+
+/**
+ * "Not done after all" for a check Counter (D-041), after Undo has gone:
+ * the current period's completion is deleted like any correction (D-015).
+ */
+export function clearCheck(db: AppDatabase, counterId: string, now = Date.now()): Promise<number> {
+  return writeTransaction(db, async (tx) => {
+    const counter = await loadCounter(tx, counterId);
+    if (!isCheck(counter)) throw new AppError('validation', { detail: 'not a check Counter' });
+    const w = periodContaining(counter.period, counter.anchorDate, localDateOf(now));
+    const r =
+      w.end == null
+        ? await tx.run('DELETE FROM entries WHERE counter_id = ?', [counter.id])
+        : await tx.run(
+            'DELETE FROM entries WHERE counter_id = ? AND local_date >= ? AND local_date < ?',
+            [counter.id, w.start, w.end],
+          );
+    return r.changes;
   });
 }
 
@@ -192,7 +235,9 @@ export function recordPastProgress(
     if (!loggedAt.ok) throw new AppError('validation', { userMessage: loggedAt.error });
 
     let rows: { value: number; note: string | null }[];
-    if (counter.mode === 'tap') {
+    if (isCheck(counter)) {
+      rows = [{ value: 1, note: null }];
+    } else if (counter.mode === 'tap') {
       const n = input.value;
       if (!Number.isInteger(n) || n < 1 || n > PAST_TAPS_MAX) {
         throw new AppError('validation', {
@@ -209,6 +254,7 @@ export function recordPastProgress(
     }
 
     const before = await windowTotal(tx, counter.id, window, counter.goal);
+    assertNotDone(counter, before);
     const entryIds: string[] = [];
     for (const row of rows) {
       const id = newId();
@@ -323,6 +369,13 @@ export function updateEntry(
       const moved = Math.min(sameClockOn(edit.localDate, row.logged_at), now);
       const t = validateLoggedAt(moved, now, counter.anchorDate);
       if (!t.ok) throw new AppError('validation', { userMessage: t.error });
+      if (isCheck(counter)) {
+        const w = periodContaining(counter.period, counter.anchorDate, edit.localDate);
+        const fromW = periodContaining(counter.period, counter.anchorDate, row.local_date);
+        if (w.start !== fromW.start) {
+          assertNotDone(counter, await windowTotal(tx, counter.id, w));
+        }
+      }
       localDate = edit.localDate;
       loggedAt = t.value;
     }

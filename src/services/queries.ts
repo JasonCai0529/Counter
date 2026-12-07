@@ -6,6 +6,7 @@ import { getEntriesPage, getPeriodHistory, getWindowTotal } from '../data/querie
 import { listPastCounters } from '../data/queries/pastQueries';
 import { getStatistics } from '../data/queries/statisticsQueries';
 import { getTaskDay, getTaskHistory } from '../data/queries/taskQueries';
+import { listMemos } from '../data/repositories/memoRepository';
 import type { EntryCursor } from '../data/queries/readModels';
 import type { Counter } from '../domain/counter/types';
 import type { PeriodWindow } from '../domain/period/periods';
@@ -111,4 +112,10 @@ export function useTaskHistory() {
     queryKey: queryKeys.taskHistory(today),
     queryFn: () => getTaskHistory(db.read, today),
   });
+}
+
+/** Every memo, newest edit first: a short list, read in one query. */
+export function useMemos() {
+  const db = useDb();
+  return useQuery({ queryKey: queryKeys.memos, queryFn: () => listMemos(db.read) });
 }

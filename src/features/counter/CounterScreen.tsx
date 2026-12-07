@@ -38,6 +38,8 @@ import { AudioReward } from './interaction/AudioReward';
 import { CeremonyMessage } from './interaction/CeremonyMessage';
 import { CeremonyReel } from './interaction/CeremonyReel';
 import { CounterAddButton } from './interaction/CounterAddButton';
+import { CheckReadout } from './interaction/CheckReadout';
+import { CounterCompleteButton } from './interaction/CounterCompleteButton';
 import { CounterParticles } from './interaction/CounterParticles';
 import { CounterProgressRing, RING_HOLE, RING_SIZE } from './interaction/CounterProgressRing';
 import { ceremonyMessage } from './interaction/messages';
@@ -110,6 +112,9 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
   const lastStop = useRef<StopOutcome | null>(null);
   /** Target reached only by a single uninterrupted attempt (always targeted). */
   const oneGo = counter.goal === 'single' && targeted;
+  /** Done or not (D-041): a Complete key in place of +, once per period. */
+  const check = counter.measure === 'check';
+  const [checkDone, setCheckDone] = useState(detail.currentTotal >= 1);
 
   // Resolved once per load, never at reward time: a DB/file hit between the
   // burst and the clip would put a visible gap there. Missing files → null.
@@ -132,6 +137,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
   const quietTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onSettled = useCallback(
     (total: number) => {
+      if (check) setCheckDone(total >= 1);
       if (quietTimer.current) clearTimeout(quietTimer.current);
       quietTimer.current = setTimeout(() => {
         quietTimer.current = null;
@@ -144,7 +150,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
         reconcileTimer.current = setTimeout(() => reconcileRemindersSoon(db.read, 'progress'), RECONCILE_DEBOUNCE_MS);
       }
     },
-    [counter.id, db.read, detail.reminder?.enabled, qc],
+    [check, counter.id, db.read, detail.reminder?.enabled, qc],
   );
 
   const controller = useCounterInteractionController({
@@ -178,6 +184,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
       readCurrentTotal: () => windowTotal(db.read, counter.id, window, counter.goal),
     },
     onWriteFailed: (message) => {
+      if (check) setCheckDone(controller.ledger.total >= 1);
       haptics.destructiveConfirmation();
       undoRef.current?.hide();
       toastRef.current?.show(message, 'error');
@@ -186,6 +193,10 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
     onAdded: (add) => {
       lastAdd.current = add;
       pastAdd.current = null;
+      if (check) {
+        undoRef.current?.show(add.inCurrent ? 'Marked done' : `Marked done for an earlier ${counter.period === 'daily' ? 'day' : 'period'}`);
+        return;
+      }
       // One-go attempts don't add up, so they aren't shown as "+n".
       const what = timed
         ? oneGo
@@ -235,8 +246,11 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
   useEffect(() => {
     syncFromDb(detail.currentTotal);
     // Mirrors an external source (the DB read model) into the a11y label.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (ledger.pending === 0) setSettledTotal(detail.currentTotal);
+    if (ledger.pending === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSettledTotal(detail.currentTotal);
+      setCheckDone(detail.currentTotal >= 1);
+    }
     // Keyed on the read model only: re-renders must never re-apply a stale total.
   }, [detail.currentTotal, window.start, syncFromDb, ledger]);
 
@@ -272,6 +286,10 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
     (total: number) => {
       const unit = counter.unit ? ` ${counter.unit}` : '';
       const when = PERIOD_THIS[counter.period].toLowerCase();
+      if (check) {
+        const span = counter.period === 'lifetime' ? '' : ` ${when}`;
+        return total >= 1 ? `Done${span}` : `Not done${span} yet`;
+      }
       if (timed) {
         const spoken = spokenAmount(counter, total) || '0 minutes';
         if (oneGo)
@@ -289,7 +307,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
         ? `${formatValue(total)} of ${formatValue(counter.target!)}${unit} ${PERIOD_THIS[counter.period].toLowerCase()}`
         : `${formatValue(total)}${unit} ${PERIOD_THIS[counter.period].toLowerCase()}`;
     },
-    [counter, oneGo, targeted, timed],
+    [check, counter, oneGo, targeted, timed],
   );
 
   /** Where the arc rests for a committed total (one-go arcs fill only at the target). */
@@ -351,18 +369,30 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
       setTimeout(() => AccessibilityInfo.announceForAccessibility(wasRunning ? `Timer stopped. ${announce(controller.ledger.total)}` : 'Timer started'), 250);
       return;
     }
+    if (check) {
+      if (controller.ledger.total >= 1) return;
+      setCheckDone(true);
+      controller.add(1);
+      setTimeout(() => AccessibilityInfo.announceForAccessibility(`Completed. ${announce(controller.ledger.total)}`), 250);
+      return;
+    }
     if (counter.mode === 'tap') {
       controller.add(1);
       setTimeout(() => AccessibilityInfo.announceForAccessibility(`Recorded. ${announce(controller.ledger.total)}`), 250);
     } else openAmount();
-  }, [announce, controller, counter.mode, openAmount, runningSince, timed, toggleTimer]);
+  }, [announce, check, controller, counter.mode, openAmount, runningSince, timed, toggleTimer]);
 
   const onPressIn = useCallback(() => {
     nudgeRef.current?.hide();
+    if (check) {
+      // Once per period: a second press (before the button has re-rendered) is nothing.
+      if (controller.ledger.total >= 1) return;
+      setCheckDone(true);
+    }
     controller.onPressIn();
     if (timed) toggleTimer();
     else if (counter.mode === 'amount') openAmount();
-  }, [controller, counter.mode, openAmount, timed, toggleTimer]);
+  }, [check, controller, counter.mode, openAmount, timed, toggleTimer]);
 
   const submitAmount = useCallback(
     (s: AmountSubmission) => {
@@ -383,8 +413,29 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
     }
     const last = lastAdd.current;
     lastAdd.current = null;
-    if (last) void controller.undo(last);
-  }, [controller, counter.id, services]);
+    if (last) {
+      if (check) setCheckDone(false);
+      void controller.undo(last);
+    }
+  }, [check, controller, counter.id, services]);
+
+  /** After Undo has gone: this period back to not done (D-041). */
+  const markNotDone = useCallback(async () => {
+    const ok = await confirm({
+      title: 'Mark as not done?',
+      message: counter.period === 'lifetime' ? 'Its completion comes off your history.' : `${PERIOD_THIS[counter.period]}’s completion comes off your history.`,
+      confirmLabel: 'Remove completion',
+      destructive: true,
+    });
+    if (!ok) return;
+    lastAdd.current = null;
+    undoRef.current?.hide();
+    setCheckDone(false);
+    services.clearCheck(counter.id).catch((e: unknown) => {
+      setCheckDone(controller.ledger.total >= 1);
+      toastRef.current?.show(userMessageOf(e), 'error');
+    });
+  }, [controller.ledger, counter.id, counter.period, services]);
 
   /** Earlier periods, logged from the strip (D-036): quiet, no MICRO or CEREMONY. */
   const past = usePastEntry(counter, (outcome, s, today) => {
@@ -459,10 +510,12 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
               progress={v.ringProgress}
               pulse={v.ringPulse}
               targetless={!targeted}
-              solid={oneGo}
+              solid={oneGo || check}
               tickColor={color.card}
               footer={
-                oneGo ? (
+                check ? (
+                  <Text style={styles.targetlessCaption}>{counter.period === 'lifetime' ? 'One time' : PERIOD_THIS[counter.period]}</Text>
+                ) : oneGo ? (
                   <View style={styles.oneGoFooter}>
                     <Text style={styles.targetValue}>{targetLabel}</Text>
                     <Text style={styles.oneGoCaption}>{timed ? 'in one sitting' : 'in one go'}</Text>
@@ -474,7 +527,9 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
                 )
               }
             >
-              {timed ? (
+              {check ? (
+                <CheckReadout displayed={v.displayed} />
+              ) : timed ? (
                 <View style={styles.readout}>
                   <TimerReadout
                     runningSince={runningSince}
@@ -520,6 +575,18 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
 
       <View style={styles.buttonZone}>
         <CounterParticles progress={v.burst} />
+        {check ? (
+          <CounterCompleteButton
+            progress={v.ringProgress}
+            press={v.buttonPress}
+            done={checkDone}
+            disabled={!active}
+            accessibilityHint={announce(settledTotal)}
+            onPressIn={onPressIn}
+            onPressOut={controller.onPressOut}
+            onAccessibilityTap={onAccessibilityAdd}
+          />
+        ) : (
         <CounterAddButton
           progress={v.ringProgress}
           press={v.buttonPress}
@@ -532,7 +599,15 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
           onPressOut={controller.onPressOut}
           onAccessibilityTap={onAccessibilityAdd}
         />
+        )}
       </View>
+
+      {check && active ? (
+        // Beneath Complete: a way back once Undo has gone.
+        <View style={styles.timerRow}>
+          {checkDone ? <TextButton label="Mark as not done" tone="subtle" onPress={markNotDone} testID="check-undo" /> : null}
+        </View>
+      ) : null}
 
       {timed && active ? (
         // Beneath Start/Stop: when the session began (and a way out), or time to add by hand.
@@ -555,6 +630,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
           live={v.ringValue}
           liveTotal={settledTotal}
           allOrNothing={oneGo}
+          check={check}
           onPressPast={past.canLog ? openPast : undefined}
           format={timed ? formatDuration : undefined}
         />
@@ -610,7 +686,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
       {targeted ? (
         <RewardNudge
           ref={nudgeRef}
-          target={`${formatValue(counter.target!)}${counter.unit ? ` ${counter.unit}` : ''}${oneGo ? ' in one go' : ''}`}
+          target={check ? 'the finish' : `${formatValue(counter.target!)}${counter.unit ? ` ${counter.unit}` : ''}${oneGo ? ' in one go' : ''}`}
           bottomInset={Math.max(insets.bottom, 16)}
           onAdd={() => router.push(`/counter/${counter.id}/reward`)}
         />

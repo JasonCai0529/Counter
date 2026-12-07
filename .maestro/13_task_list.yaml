@@ -20,7 +20,7 @@ appId: com.jason.progresscounter
     id: 'wizard-next'
 - tapOn: 'Start counting'
 - tapOn: 'Back'
-- assertVisible: 'Plan today.*'
+- assertVisible: 'Plan your day'
 - takeScreenshot: e2e/13-dashboard-invite
 - tapOn:
     id: 'today-tasks-card'

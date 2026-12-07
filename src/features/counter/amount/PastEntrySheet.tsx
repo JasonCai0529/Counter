@@ -62,6 +62,8 @@ export function PastEntrySheet({
   const [day, setDay] = useState<CalendarDate>(initialDay);
   const [amount, setAmount] = useState(tap ? '1' : '');
   const timed = counter.measure === 'time';
+  /** Done or not (D-041): only the day to choose. */
+  const check = counter.measure === 'check';
   const [time, setTime] = useState<DurationParts>({ hours: '', minutes: '' });
   const [note, setNote] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
@@ -85,15 +87,24 @@ export function PastEntrySheet({
     : parseAmount(amount);
   const value = parsed.ok ? parsed.value : null;
   const tapOk = value != null && Number.isInteger(value) && value <= PAST_TAPS_MAX;
-  const valid = tap ? tapOk : value != null;
+  const valid = check ? total != null && total < 1 : tap ? tapOk : value != null;
   const after = valid && total != null ? combineMeasure(counter.goal, total, value!) : null;
 
   const measureLine = (n: number) =>
-    timed
+    check
+      ? n >= 1
+        ? 'done'
+        : 'not done'
+      : timed
       ? `${oneGo ? 'longest session ' : ''}${formatDuration(n)}${target != null ? ` of ${formatDuration(target)}` : ''}`
       : `${oneGo ? 'best attempt ' : ''}${formatValue(n)}${target != null ? ` of ${formatValue(target)}` : ''}${unit}`;
-  const preview =
-    after == null || total == null
+  const preview = check
+    ? total == null
+      ? null
+      : total >= 1
+        ? `${thatPeriod} is already done.`
+        : `${thatPeriod} will be marked done.`
+    : after == null || total == null
       ? null
       : target != null && total < target && after >= target
         ? `${thatPeriod} reaches its target: ${measureLine(after)}.`
@@ -113,6 +124,7 @@ export function PastEntrySheet({
   };
 
   const submit = () => {
+    if (check) return onSubmit({ localDate: day, value: 1, note: null });
     if (!parsed.ok) return setLocalError(parsed.error);
     if (tap && !tapOk) return setLocalError(`Enter a whole number of taps from 1 to ${PAST_TAPS_MAX}.`);
     const n = normalizeNote(note);
@@ -121,7 +133,7 @@ export function PastEntrySheet({
   };
 
   const shown = localError ?? error;
-  const label = `Add to ${daily ? dayName : shortDay(day)}`;
+  const label = check ? 'Mark as done' : `Add to ${daily ? dayName : shortDay(day)}`;
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onCancel}>
@@ -135,7 +147,15 @@ export function PastEntrySheet({
                 {periodName}
               </Text>
               <Text style={styles.sofar} testID="past-sofar">
-                {total == null ? ' ' : total > 0 ? `So far: ${measureLine(total)}` : `Nothing logged for ${daily ? dayName : periodName} yet`}
+                {total == null
+                  ? ' '
+                  : check
+                    ? total > 0
+                      ? 'Done'
+                      : 'Not done yet'
+                    : total > 0
+                      ? `So far: ${measureLine(total)}`
+                      : `Nothing logged for ${daily ? dayName : periodName} yet`}
               </Text>
             </View>
             <TextButton label="Cancel" onPress={onCancel} tone="subtle" />
@@ -165,7 +185,7 @@ export function PastEntrySheet({
               ) : null}
             </View>
 
-            {timed ? (
+            {check ? null : timed ? (
               <View style={styles.amountBlock}>
                 <DurationField
                   value={time}
@@ -215,7 +235,7 @@ export function PastEntrySheet({
               </Text>
             ) : null}
 
-            {!tap ? (
+            {!tap && !check ? (
               <TextField
                 label="Note (optional)"
                 value={note}

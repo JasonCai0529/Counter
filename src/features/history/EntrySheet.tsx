@@ -105,7 +105,15 @@ export function EntrySheet({
           <View style={styles.headRow}>
             <View style={styles.headText}>
               <Text style={type.pageTitle} accessibilityRole="header">
-                {tap ? 'One tap' : timed ? 'Edit session' : oneGo ? 'Edit attempt' : 'Edit entry'}
+                {counter.measure === 'check'
+                  ? 'Completed'
+                  : tap
+                    ? 'One tap'
+                    : timed
+                      ? 'Edit session'
+                      : oneGo
+                        ? 'Edit attempt'
+                        : 'Edit entry'}
               </Text>
               <Text style={styles.when}>{`Logged ${when}`}</Text>
             </View>
@@ -117,7 +125,13 @@ export function EntrySheet({
             contentContainerStyle={styles.body}
             bounces={false}
           >
-            {tap ? (
+            {counter.measure === 'check' ? (
+              <View style={styles.amountBlock}>
+                <Text style={styles.hint}>
+                  Done is done: there’s nothing to change. You can move it to another day.
+                </Text>
+              </View>
+            ) : tap ? (
               <View style={styles.amountBlock}>
                 <Text style={styles.amount}>+1</Text>
                 {counter.unit ? <Text style={styles.unit}>{counter.unit}</Text> : null}

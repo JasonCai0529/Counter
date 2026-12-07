@@ -1,9 +1,15 @@
-import { combineMeasure } from '../../domain/counter/types';
+import { combineMeasure, isCounterMeasure } from '../../domain/counter/types';
 import { periodContaining } from '../../domain/period/periods';
 import { progressFraction } from '../../domain/progress/rules';
 import type { CalendarDate } from '../../domain/period/calendarDate';
 import type { SqlExecutor } from '../database/types';
-import { COUNTER_COLUMNS, type CounterRow, MIXED_MEASURE, toCounter } from '../mappers';
+import {
+  COUNTER_COLUMNS,
+  COUNTER_MEASURE_SQL,
+  type CounterRow,
+  MIXED_MEASURE,
+  toCounter,
+} from '../mappers';
 import { bucketRecent, stripWindows } from './counterQueries';
 import type { DashboardCounter, DashboardReadModel, RecentActivityItem } from './readModels';
 
@@ -60,7 +66,7 @@ export async function getDashboard(
       goal: string;
       measure: string;
     }>(
-      `SELECT e.id, e.counter_id, e.value, e.note, e.logged_at, e.local_date, c.title, c.unit, c.mode, c.goal, c.measure
+      `SELECT e.id, e.counter_id, e.value, e.note, e.logged_at, e.local_date, c.title, c.unit, c.mode, c.goal, ${COUNTER_MEASURE_SQL} AS measure
        FROM entries e JOIN counters c ON c.id = e.counter_id
        WHERE c.status = 'active' ORDER BY e.logged_at DESC, e.id DESC LIMIT ?`,
       [RECENT_ACTIVITY_LIMIT],
@@ -118,7 +124,7 @@ export async function getDashboard(
     unit: r.unit,
     mode: r.mode === 'amount' ? 'amount' : 'tap',
     goal: r.goal === 'single' ? 'single' : 'total',
-    measure: r.measure === 'time' ? 'time' : 'count',
+    measure: isCounterMeasure(r.measure) ? r.measure : 'count',
     value: r.value,
     note: r.note,
     loggedAt: r.logged_at,

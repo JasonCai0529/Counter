@@ -94,6 +94,7 @@ export function CounterRecentPeriods({
   allOrNothing = false,
   onPressPast,
   format = formatValue,
+  check = false,
 }: {
   rows: RecentPeriod[];
   target: number | null;
@@ -105,6 +106,8 @@ export function CounterRecentPeriods({
   onPressPast?: (row: RecentPeriod) => void;
   /** How totals are spoken (durations for a timer). */
   format?: (n: number) => string;
+  /** Done or not (D-041): a period reads "done", never "1 of 1". */
+  check?: boolean;
 }) {
   if (rows.length === 0) return null;
   const targeted = target != null && target > 0;
@@ -116,7 +119,9 @@ export function CounterRecentPeriods({
         // The current ring is live; its query total can lag behind taps.
         const total = r.isCurrent ? liveTotal : r.total;
         const when = r.window.period === 'daily' || r.window.end == null ? shortDate(r.window.start) : windowRange(r.window);
-        const label = `${r.isCurrent ? 'Current, ' : ''}${when}: ${allOrNothing ? 'best attempt ' : ''}${format(total)}${targeted ? ` of ${format(target)}` : ''}${targeted && total >= target ? ', target reached' : ''}`;
+        const label = check
+          ? `${r.isCurrent ? 'Current, ' : ''}${when}: ${total >= 1 ? 'done' : 'not done'}`
+          : `${r.isCurrent ? 'Current, ' : ''}${when}: ${allOrNothing ? 'best attempt ' : ''}${format(total)}${targeted ? ` of ${format(target)}` : ''}${targeted && total >= target ? ', target reached' : ''}`;
         const fill = allOrNothing ? (r.total >= denom ? 1 : 0) : r.total / denom;
         return (
           <Pressable
@@ -128,7 +133,7 @@ export function CounterRecentPeriods({
             accessible
             accessibilityRole={!r.isCurrent && onPressPast ? 'button' : undefined}
             accessibilityLabel={label}
-            accessibilityHint={!r.isCurrent && onPressPast ? 'Add progress for this period' : undefined}
+            accessibilityHint={!r.isCurrent && onPressPast ? (check ? 'Mark this period done' : 'Add progress for this period') : undefined}
             testID={`period-${r.key}`}
           >
             {r.isCurrent ? (

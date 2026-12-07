@@ -8,16 +8,14 @@ import { ScrollView } from 'react-native-gesture-handler';
 import type { DashboardReadModel } from '../../data/queries/readModels';
 import { dayHeading, PERIOD_THIS } from '../../domain/period/format';
 import { haptics } from '../../platform/haptics/haptics';
-import { useDashboard, useTaskDay } from '../../services/queries';
+import { useDashboard, useMemos, useTaskDay } from '../../services/queries';
 import { useDb } from '../../services/DatabaseProvider';
 import { refreshAfterWrites, useCounterServices } from '../../services/useCounterServices';
 import {
-  EmptyState,
   ErrorState,
   Group,
   IconButton,
   LoadingState,
-  PrimaryButton,
   Row,
   SafeArea,
   Section,
@@ -29,8 +27,10 @@ import { userMessageOf } from '../../shared/errors/AppError';
 import { useNow } from '../../shared/hooks/useNow';
 import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
 import { CounterTile } from './CounterTile';
+import { EmptyDashboard } from './EmptyDashboard';
 import { ReorderList } from './ReorderList';
 import { TodaySummaryCard } from './TodaySummaryCard';
+import { MemosCard } from './MemosCard';
 import { TodayTasksCard } from './TodayTasksCard';
 
 export { summarySentence } from './summary';
@@ -38,6 +38,7 @@ export { summarySentence } from './summary';
 export function DashboardScreen() {
   const query = useDashboard();
   const tasks = useTaskDay();
+  const memos = useMemos();
   const db = useDb();
   const qc = useQueryClient();
   const firstFocus = useRef(true);
@@ -132,6 +133,7 @@ export function DashboardScreen() {
       </View>
     ) : null;
 
+  const empty = data.counters.length === 0;
   const byId = new Map(data.counters.map((c) => [c.counter.id, c]));
   const ordered = reordering
     ? order.map((id) => byId.get(id)).filter((c): c is NonNullable<typeof c> => !!c)
@@ -142,20 +144,8 @@ export function DashboardScreen() {
       <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} scrollEnabled={!dragging}>
         {header}
 
-        {data.counters.length === 0 ? (
-          <View style={styles.pad}>
-            <EmptyState
-              title="What are you making progress on?"
-              body="Create a Counter for anything you want to see add up — workouts, pages, practice minutes, applications."
-              action={
-                <PrimaryButton
-                  label="Create your first Counter"
-                  onPress={() => router.push('/counter/new')}
-                  style={styles.emptyCta}
-                />
-              }
-            />
-          </View>
+        {empty ? (
+          <EmptyDashboard tasks={tasks.data} memos={memos.data} pastCount={data.pastCount} />
         ) : (
           <>
             {!reordering ? (
@@ -232,9 +222,13 @@ export function DashboardScreen() {
           </>
         )}
 
-        {data.counters.length === 0 ? tasksCard : null}
+        {!empty && !reordering && memos.data ? (
+          <View style={styles.pad}>
+            <MemosCard memos={memos.data} now={now} onPress={() => router.push('/memos')} />
+          </View>
+        ) : null}
 
-        {!reordering ? (
+        {!empty && !reordering ? (
           <View style={styles.pad}>
             <Group>
               <Row
@@ -283,7 +277,6 @@ const styles = StyleSheet.create({
   date: { ...type.secondary },
   reorderHint: { ...type.secondary, paddingHorizontal: SCREEN_PADDING, marginTop: -space.xs },
   pad: { paddingHorizontal: SCREEN_PADDING },
-  emptyCta: { alignSelf: 'stretch', marginTop: space.md },
   grid: { paddingHorizontal: SCREEN_PADDING, gap: space.sm },
   gridRow: { flexDirection: 'row', gap: space.sm },
   gridSpacer: { flex: 1 },

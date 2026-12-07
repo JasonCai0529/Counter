@@ -8,6 +8,8 @@ import { PROGRESS_TRACK, rampAt } from '../../shared/theme';
 
 /** "12 of 20 reps", "best 8 of 10 reps" for an in-one-go Counter. */
 export function taskProgressLabel(t: Pick<TaskProgress, 'progress' | 'task' | 'counter'>): string {
+  // Done or not (D-041): no number to show.
+  if (t.task.checkoff || t.counter?.measure === 'check') return t.progress >= 1 ? 'Done' : 'To do';
   const best =
     t.counter?.goal === 'single' ? (t.counter.measure === 'time' ? 'longest ' : 'best ') : '';
   // Following a timer: its minutes read as time ("45m of 1h 30m").
@@ -29,7 +31,7 @@ export function taskA11yLabel(t: TaskProgress): string {
   return [
     t.task.title,
     taskProgressLabel(t),
-    t.done ? 'done' : null,
+    t.done && taskProgressLabel(t) !== 'Done' ? 'done' : null,
     t.counter ? `follows ${t.counter.title}` : null,
   ]
     .filter(Boolean)

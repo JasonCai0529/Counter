@@ -19,6 +19,8 @@ export type CounterRow = {
   target: number | null;
   unit: string;
   measure: string;
+  /** 1 for a done-or-not Counter (D-041); its `measure` column reads 'count'. */
+  checkoff: number;
   timer_started_at: number | null;
   period: string;
   anchor_date: string;
@@ -31,7 +33,7 @@ export type CounterRow = {
 };
 
 export const COUNTER_COLUMNS =
-  'id, title, mode, goal, target, unit, measure, timer_started_at, period, anchor_date, status, sort_order, created_at, updated_at, completed_at, archived_at';
+  'id, title, mode, goal, target, unit, measure, checkoff, timer_started_at, period, anchor_date, status, sort_order, created_at, updated_at, completed_at, archived_at';
 
 export function toCounter(r: CounterRow): Counter {
   return {
@@ -41,7 +43,7 @@ export function toCounter(r: CounterRow): Counter {
     goal: isCounterGoal(r.goal) ? r.goal : 'total',
     target: r.target != null && r.target > 0 ? r.target : null,
     unit: r.unit ?? '',
-    measure: isCounterMeasure(r.measure) ? r.measure : 'count',
+    measure: r.checkoff === 1 ? 'check' : isCounterMeasure(r.measure) ? r.measure : 'count',
     timerStartedAt: r.timer_started_at ?? null,
     period: isCounterPeriod(r.period) ? r.period : 'daily',
     anchorDate: r.anchor_date,
@@ -134,6 +136,14 @@ export function measureAggregate(goal: Counter['goal']): 'MAX' | 'SUM' {
   return goal === 'single' ? 'MAX' : 'SUM';
 }
 
+/** The domain measure from a counters row (`c` = counters alias); constant SQL. */
+export const COUNTER_MEASURE_SQL = "CASE WHEN c.checkoff = 1 THEN 'check' ELSE c.measure END";
+
+/** Stored columns for a domain measure: check Counters keep `measure = 'count'`. */
+export function measureColumns(measure: Counter['measure']): { measure: string; checkoff: 0 | 1 } {
+  return measure === 'check' ? { measure: 'count', checkoff: 1 } : { measure, checkoff: 0 };
+}
+
 /** Per-row measure for queries grouped across Counters (`c` = counters alias). */
 export const MIXED_MEASURE = "CASE WHEN c.goal = 'single' THEN MAX(e.value) ELSE SUM(e.value) END";
 
@@ -144,13 +154,14 @@ export type TaskRow = {
   target: number;
   unit: string;
   counter_id: string | null;
+  checkoff: number;
   sort_order: number;
   created_at: number;
   updated_at: number;
 };
 
 export const TASK_COLUMNS =
-  'id, local_date, title, target, unit, counter_id, sort_order, created_at, updated_at';
+  'id, local_date, title, target, unit, counter_id, checkoff, sort_order, created_at, updated_at';
 
 export function toTask(r: TaskRow): DayTask {
   return {
@@ -160,6 +171,7 @@ export function toTask(r: TaskRow): DayTask {
     target: r.target,
     unit: r.unit ?? '',
     counterId: r.counter_id,
+    checkoff: r.checkoff === 1,
     sortOrder: r.sort_order,
     createdAt: r.created_at,
     updatedAt: r.updated_at,

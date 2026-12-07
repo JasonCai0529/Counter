@@ -2,8 +2,8 @@ import type { Counter } from '../counter/types';
 import type { CalendarDate } from '../period/calendarDate';
 
 /**
- * One item on a day's task list (D-035). It always has a number to reach:
- * the list is a plan of progress, not a checklist of chores.
+ * One item on a day's task list (D-035). It has a number to reach — or, for
+ * a check task (D-041), it is simply done or not: target 1, no unit.
  */
 export type DayTask = {
   id: string;
@@ -13,6 +13,8 @@ export type DayTask = {
   unit: string;
   /** Linked: progress is that Counter's measure on `localDate`. */
   counterId: string | null;
+  /** Done or not, no number (D-041). */
+  checkoff: boolean;
   sortOrder: number;
   createdAt: number;
   updatedAt: number;
@@ -23,6 +25,7 @@ export type DayTaskDraft = {
   target: number;
   unit: string;
   counterId: string | null;
+  checkoff: boolean;
 };
 
 /** A task with its derived progress for the day. */

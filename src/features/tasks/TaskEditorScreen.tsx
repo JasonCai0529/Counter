@@ -1,11 +1,11 @@
 import { router, Stack } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { Counter } from '../../domain/counter/types';
 import { parseTarget, TITLE_MAX, UNIT_MAX } from '../../domain/counter/validation';
-import { PERIOD_LABEL } from '../../domain/period/format';
+import { PERIOD_LABEL, REPEAT_LABEL } from '../../domain/period/format';
 import { validateTaskTitle } from '../../domain/tasks/rules';
 import type { TaskProgress } from '../../domain/tasks/types';
 import { haptics } from '../../platform/haptics/haptics';
@@ -14,6 +14,7 @@ import { useTaskServices } from '../../services/useTaskServices';
 import {
   ChoiceList,
   confirm,
+  Icon,
   NumericField,
   Screen,
   SecondaryButton,
@@ -23,14 +24,22 @@ import {
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { useToday } from '../../shared/hooks/useToday';
-import { color, space, type } from '../../shared/theme';
+import { color, FONT, radius, space, type } from '../../shared/theme';
 
 type Source = 'own' | 'counter';
+/** A number to reach, or simply done (D-041). */
+type Kind = 'number' | 'check';
 
 function counterDetail(c: Counter): string {
+  if (c.measure === 'check') return REPEAT_LABEL[c.period];
   const how = c.goal === 'single' ? 'in one go' : c.mode === 'tap' ? 'taps' : 'amounts';
   return [c.unit || null, how, PERIOD_LABEL[c.period].toLowerCase()].filter(Boolean).join(' · ');
 }
+
+const KIND_OPTIONS: { value: Kind; label: string }[] = [
+  { value: 'number', label: 'Reach a number' },
+  { value: 'check', label: 'Just complete it' },
+];
 
 /**
  * New and edit share one form. A task always has a number; it either
@@ -40,8 +49,12 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
   const services = useTaskServices();
   const today = useToday();
   const dashboard = useDashboard();
-  const counters = dashboard.data?.counters.map((c) => c.counter) ?? [];
+  const allCounters = dashboard.data?.counters.map((c) => c.counter) ?? [];
   const task = existing?.task ?? null;
+  const [kind, setKind] = useState<Kind>(task?.checkoff ? 'check' : 'number');
+  const check = kind === 'check';
+  // A done-or-not task follows a done-or-not Counter; a number, a number.
+  const counters = allCounters.filter((c) => (c.measure === 'check') === check);
 
   const [title, setTitle] = useState(task?.title ?? '');
   const [source, setSource] = useState<Source>(task?.counterId ? 'counter' : 'own');
@@ -56,8 +69,11 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
   const linked = source === 'counter' ? (counters.find((c) => c.id === counterId) ?? null) : null;
   const titleCheck = validateTaskTitle(title);
   const parsed = parseTarget(targetText);
-  const target: typeof parsed =
-    parsed.ok && parsed.value == null ? { ok: false, error: 'Set how much to do today.' } : parsed;
+  const target: typeof parsed = check
+    ? { ok: true, value: 1 }
+    : parsed.ok && parsed.value == null
+      ? { ok: false, error: 'Set how much to do today.' }
+      : parsed;
   const valid = titleCheck.ok && target.ok && (source === 'own' || linked != null);
 
   const pickCounter = (id: string) => {
@@ -70,7 +86,7 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
       setTitle(c.title);
       autoTitle.current = c.title;
     }
-    if (targetText.trim() === '' && c.target != null && c.period === 'daily') {
+    if (!check && targetText.trim() === '' && c.target != null && c.period === 'daily') {
       setTargetText(String(c.target));
     }
   };
@@ -82,8 +98,9 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
     const draft = {
       title,
       target: target.value,
-      unit: linked ? linked.unit : unit,
+      unit: check ? '' : linked ? linked.unit : unit,
       counterId: linked?.id ?? null,
+      checkoff: check,
     };
     try {
       if (task) await services.update(task.id, draft);
@@ -151,37 +168,86 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
           error={title.length > 0 && !titleCheck.ok ? titleCheck.error : null}
         />
 
-        <View style={styles.amountRow}>
-          <View style={styles.amount}>
-            <NumericField
-              label={oneGo ? 'How many in one go?' : 'How much today?'}
-              value={targetText}
-              onChangeText={setTargetText}
-              placeholder="20"
-              testID="task-target"
-              error={targetText.trim() !== '' && !target.ok ? target.error : null}
-            />
-          </View>
-          {source === 'own' ? (
-            <View style={styles.unit}>
-              <TextField
-                label="Unit"
-                value={unit}
-                onChangeText={(t) => setUnit(t.slice(0, UNIT_MAX))}
-                placeholder="reps"
-                maxLength={UNIT_MAX}
-                testID="task-unit"
+        {/* Compact, so the number fields stay above the keyboard. */}
+        <View style={styles.kinds} accessibilityRole="radiogroup" accessibilityLabel="Kind of task">
+          {KIND_OPTIONS.map((o) => {
+            const on = o.value === kind;
+            const off = ownProgress && !on;
+            return (
+              <Pressable
+                key={o.value}
+                testID={`task-kind-${o.value}`}
+                disabled={off}
+                onPress={() => {
+                  if (on) return;
+                  haptics.selection();
+                  setKind(o.value);
+                  // A link to a Counter of the other kind no longer fits.
+                  if (
+                    counterId &&
+                    !allCounters.some(
+                      (c) =>
+                        c.id === counterId && (c.measure === 'check') === (o.value === 'check'),
+                    )
+                  ) {
+                    setCounterId(null);
+                  }
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on, disabled: off }}
+                style={[styles.kind, on && styles.kindOn, off && styles.kindOff]}
+              >
+                {o.value === 'check' ? (
+                  <Icon
+                    name="check"
+                    size={16}
+                    tint={on ? color.onAccent : color.accent}
+                    strokeWidth={2.6}
+                  />
+                ) : (
+                  <Text style={[styles.kindGlyph, on && styles.kindTextOn]}>12</Text>
+                )}
+                <Text style={[styles.kindText, on && styles.kindTextOn]}>{o.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {check ? null : (
+          <View style={styles.amountRow}>
+            <View style={styles.amount}>
+              <NumericField
+                label={oneGo ? 'How many in one go?' : 'How much today?'}
+                value={targetText}
+                onChangeText={setTargetText}
+                placeholder="20"
+                testID="task-target"
+                error={targetText.trim() !== '' && !target.ok ? target.error : null}
               />
             </View>
-          ) : linked?.unit ? (
-            <Text style={styles.linkedUnit}>{linked.unit}</Text>
-          ) : null}
-        </View>
+            {source === 'own' ? (
+              <View style={styles.unit}>
+                <TextField
+                  label="Unit"
+                  value={unit}
+                  onChangeText={(t) => setUnit(t.slice(0, UNIT_MAX))}
+                  placeholder="reps"
+                  maxLength={UNIT_MAX}
+                  testID="task-unit"
+                />
+              </View>
+            ) : linked?.unit ? (
+              <Text style={styles.linkedUnit}>{linked.unit}</Text>
+            ) : null}
+          </View>
+        )}
         {linked ? (
           <Text style={styles.hint}>
-            {oneGo
-              ? `Done when one attempt on ${linked.title} today reaches this.`
-              : `Fills with what you add to ${linked.title} today. Open it from the list to log.`}
+            {check
+              ? `Done when you complete ${linked.title} today.`
+              : oneGo
+                ? `Done when one attempt on ${linked.title} today reaches this.`
+                : `Fills with what you add to ${linked.title} today. Open it from the list to log.`}
           </Text>
         ) : null}
 
@@ -194,13 +260,21 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
               haptics.selection();
             }}
             options={[
-              { value: 'own', title: 'On this list', detail: 'Log it here with +1 or an amount.' },
+              {
+                value: 'own',
+                title: 'On this list',
+                detail: check
+                  ? 'Tap Complete here when it’s done.'
+                  : 'Log it here with +1 or an amount.',
+              },
               {
                 value: 'counter',
                 title: 'With a Counter',
                 detail:
                   counters.length === 0
-                    ? 'Create a Counter first.'
+                    ? check
+                      ? 'No Counter you just complete yet.'
+                      : 'Create a Counter first.'
                     : ownProgress
                       ? 'This task already has progress of its own.'
                       : 'Use what you record on a Counter today.',
@@ -246,6 +320,27 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
 }
 
 const styles = StyleSheet.create({
+  kinds: {
+    flexDirection: 'row',
+    gap: 4,
+    padding: 4,
+    borderRadius: radius.control,
+    backgroundColor: color.field,
+  },
+  kind: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 6,
+    minHeight: 40,
+    borderRadius: radius.field,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kindOn: { backgroundColor: color.accent },
+  kindOff: { opacity: 0.4 },
+  kindGlyph: { fontFamily: FONT.display, fontSize: 14, fontWeight: '800', color: color.accent },
+  kindText: { fontSize: 15, fontWeight: '700', color: color.textPrimary },
+  kindTextOn: { color: color.onAccent },
   content: { gap: space.lg },
   amountRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   amount: { flex: 1 },

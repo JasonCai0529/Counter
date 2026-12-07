@@ -11,6 +11,7 @@ import {
   updateCounter,
 } from '../data/repositories/counterRepository';
 import {
+  clearCheck,
   deleteEntries,
   deleteEntry,
   type EntryEdit,
@@ -145,6 +146,12 @@ export function makeCounterServices(db: AppDatabase, qc: QueryClient) {
       await refreshCounter(qc, input.counterId);
       reconcileRemindersSoon(db.read, 'progress');
       return outcome;
+    },
+    /** A check Counter's current period, back to not done (D-041). */
+    async clearCheck(counterId: string) {
+      await clearCheck(db, counterId);
+      await refreshCounter(qc, counterId);
+      reconcileRemindersSoon(db.read, 'entry-deleted');
     },
     async undoPast(counterId: string, entryIds: string[]) {
       await deleteEntries(db, entryIds);

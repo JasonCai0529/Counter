@@ -13,6 +13,8 @@ export type TaskDraftInput = {
   target: number | null;
   unit: string;
   counterId: string | null;
+  /** Done or not (D-041): target 1, no unit. */
+  checkoff?: boolean;
 };
 
 async function loadTask(tx: SqlExecutor, id: string): Promise<DayTask> {
@@ -72,9 +74,20 @@ export function createTask(
     if ((await countOn(tx, date)) >= TASKS_PER_DAY_MAX) throw new AppError('task_limit');
     const id = newId();
     await tx.run(
-      `INSERT INTO day_tasks (id, local_date, title, target, unit, counter_id, sort_order, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, date, d.title, d.target, d.unit, d.counterId, await nextSortOrder(tx, date), now, now],
+      `INSERT INTO day_tasks (id, local_date, title, target, unit, counter_id, checkoff, sort_order, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        date,
+        d.title,
+        d.target,
+        d.unit,
+        d.counterId,
+        d.checkoff ? 1 : 0,
+        await nextSortOrder(tx, date),
+        now,
+        now,
+      ],
     );
     return loadTask(tx, id);
   });
@@ -105,8 +118,8 @@ export function updateTask(
       }
     }
     await tx.run(
-      'UPDATE day_tasks SET title = ?, target = ?, unit = ?, counter_id = ?, updated_at = ? WHERE id = ?',
-      [d.title, d.target, d.unit, d.counterId, now, id],
+      'UPDATE day_tasks SET title = ?, target = ?, unit = ?, counter_id = ?, checkoff = ?, updated_at = ? WHERE id = ?',
+      [d.title, d.target, d.unit, d.counterId, d.checkoff ? 1 : 0, now, id],
     );
     return loadTask(tx, id);
   });
@@ -163,13 +176,17 @@ export function recordTaskProgress(
     const task = await loadTask(tx, input.taskId);
     if (task.counterId != null) throw new AppError('task_linked');
     if (task.localDate !== localDateOf(now)) throw new AppError('task_past');
-    const value = validateValue(input.value);
+    const value = validateValue(task.checkoff ? 1 : input.value);
     if (!value.ok) throw new AppError('validation', { userMessage: value.error });
     const sum = await tx.get<{ t: number | null }>(
       'SELECT SUM(value) AS t FROM day_task_entries WHERE task_id = ?',
       [task.id],
     );
     const before = sum?.t ?? 0;
+    // A check task is done once; a second tap would read "2 of 1".
+    if (task.checkoff && before > 0) {
+      throw new AppError('validation', { userMessage: 'That task is already done.' });
+    }
     const entryId = newId();
     await tx.run(
       'INSERT INTO day_task_entries (id, task_id, value, logged_at, created_at) VALUES (?, ?, ?, ?, ?)',
@@ -226,9 +243,9 @@ export function copyTaskList(
     for (const r of source.slice(0, Math.max(0, room))) {
       const link = r.counter_id != null && r.c_status === 'active' ? r.counter_id : null;
       await tx.run(
-        `INSERT INTO day_tasks (id, local_date, title, target, unit, counter_id, sort_order, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [newId(), toDate, r.title, r.target, r.unit, link, order++, now, now],
+        `INSERT INTO day_tasks (id, local_date, title, target, unit, counter_id, checkoff, sort_order, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [newId(), toDate, r.title, r.target, r.unit, link, r.checkoff, order++, now, now],
       );
       copied += 1;
     }

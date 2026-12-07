@@ -57,3 +57,30 @@
 - Screen-by-screen simulator tour. Fixed: tap entries read "+1" (Undo bar, Recent activity) instead of "+1 sessions"; History marks a current period that reached its target as "Target reached"; statistics chart target label moved left (no longer collides with the bar value); empty averages show "—" without a unit; settings footer "Target: 3 sessions a day"; empty timer shows "0m"; targetless tile mini bars use 7 fixed rounded slots (no wide block on new Counters); Past Counters opens on the tab that has Counters; Edit order row says when a timer is running.
 - Dynamic Type: shared Text caps scaling at 1.3x (checked at Accessibility Large: no overlap/clipping); Counter action-row labels cap at 1.1x.
 - verify 144 + 87 pass; Maestro suite on Release sim.
+
+## 2026-12-01: Just complete it (D-041, schema v8)
+- New counting style "Just complete it": the wizard skips target and unit and goes straight to "How often?" (Every day / week / month / Just once). Counter settings hide the target and unit fields and use the same repeat options.
+- Counter screen: a rectangular Complete key (same collar/base/face build and press as the round button), "To do" with a check mark that swells in at the ring's centre, one CEREMONY on completion, a "Completed" resting state, and Mark as not done (confirmed) once Undo has gone.
+- Storage: check Counter = Tap, target 1, no unit, `counters.checkoff = 1`. Tasks: `day_tasks.checkoff`. Additive migration v7→v8; restore checks extended. The database refuses a second completion in a period (record, earlier day, moving an entry).
+- Done/Not done wording in the tile, History, period detail, strip, recent activity, Past Counters and statistics (times completed, completion rate, no averages).
+- Plan today: "What kind of task?" (Reach a number / Just complete it); a check task has no number fields, a Complete key on its row that turns into Done, and can follow a check Counter.
+- verify: 146 unit + 96 integration (9 new) pass. Maestro 17 (new) passes on the Release simulator.
+
+## 2026-12-04: Memos (D-042, schema v9)
+- Notes-style memos: Dashboard card (latest three, or an invitation), /memos list (title, when, preview), full-screen editor with the first line as the title, autosave (pause or leave), Done, delete with confirm; empty memos aren't kept.
+- `memos` table (additive v8→v9); restore requires it; Delete all data removes memos.
+- Task editor: "What kind of task?" cards replaced by a compact two-option switch. The cards pushed the number fields under the keyboard (found by Maestro 13).
+- verify: 152 unit + 103 integration pass. Maestro 01, 02, 03, 08, 09, 11, 12, 13, 16, 17, 18 (new) pass on the Release simulator.
+
+## 2026-12-04: Empty Dashboard redesign
+- Before the first Counter the Dashboard shows the user's mockup: "Make every effort count." headline and lede, full-width Create your first Counter, "Start with an idea" 2×2 cards (Reading, Exercise, Practice, Job search) that open the wizard pre-filled (title, counting style, unit; `/counter/new?idea=`), Plan your day and Memos link rows, and a Past Counters / Settings footer.
+- New icons: book, dumbbell, stopwatch, briefcase, calendarCheck, archive.
+- verify: 153 unit + 103 integration pass. Maestro 19 (new), 01, 03, 13, 18 pass on the Release simulator.
+
+## 2026-12-04: Memo editor uses native text editing (D-043)
+- Memo editor is an uncontrolled native text view: selection, edit menu (Cut/Copy/Paste/Replace), loupe, undo, autocorrect and dictation now work. The in-editor bold first line is gone (it was what broke editing). `splitTitle` removed.
+- verify: 152 unit + 103 integration pass. Maestro 18 (now double-taps a word and cuts it) and 19 pass on the Release simulator.
+
+## 2026-12-04: Wording
+- Dashboard day-plan card: "Plan today" → "Plan your day"; "Numbers to reach, things to finish" → "Set targets. Make things happen." (same line on the empty Dashboard row). Memos, Past Counters, Create your first Counter unchanged.
+- verify 152 + 103 pass; Maestro 13 and 19 pass on the Release simulator.

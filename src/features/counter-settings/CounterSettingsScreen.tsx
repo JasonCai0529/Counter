@@ -6,7 +6,7 @@ import { Text } from '../../shared/components/Text';
 import type { CounterReadModel } from '../../data/queries/readModels';
 import type { CounterPeriod } from '../../domain/counter/types';
 import { parseTarget, TITLE_MAX, UNIT_MAX, validateTitle } from '../../domain/counter/validation';
-import { PERIOD_LABEL } from '../../domain/period/format';
+import { PERIOD_LABEL, REPEAT_DESCRIPTION } from '../../domain/period/format';
 import { formatReminderTime } from '../../domain/reminder/types';
 import { haptics } from '../../platform/haptics/haptics';
 import { isRewardFilePresent } from '../../platform/media/rewardFiles';
@@ -37,6 +37,7 @@ import {
   fromCountStyle,
   MODE_OPTIONS,
   PERIOD_OPTIONS,
+  REPEAT_OPTIONS,
   timeTarget,
 } from '../create-counter/CreateCounterScreen';
 
@@ -66,19 +67,23 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
   const titleCheck = validateTitle(title);
   const oneGo = style === 'single';
   const timer = style === 'timer';
+  /** Done or not (D-041): no target or unit to edit. */
+  const complete = style === 'complete';
   const parsed = parseTarget(targetText);
-  const target: typeof parsed = timer
-    ? timeTarget(targetTime, oneSitting)
-    : oneGo && parsed.ok && parsed.value == null
-      ? { ok: false, error: 'In one go needs a target to reach.' }
-      : parsed;
+  const target: typeof parsed = complete
+    ? { ok: true, value: 1 }
+    : timer
+      ? timeTarget(targetTime, oneSitting)
+      : oneGo && parsed.ok && parsed.value == null
+        ? { ok: false, error: 'In one go needs a target to reach.' }
+        : parsed;
   const shape = fromCountStyle(style, timer && oneSitting);
   const dirty =
     title.trim() !== counter.title ||
     style !== countStyleOf(counter) ||
     shape.goal !== counter.goal ||
     (target.ok ? target.value : NaN) !== counter.target ||
-    (!timer && unit.trim() !== counter.unit) ||
+    (!timer && !complete && unit.trim() !== counter.unit) ||
     period !== counter.period;
   const valid = titleCheck.ok && target.ok;
 
@@ -92,7 +97,7 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
       });
       if (!ok) return;
     }
-    if (hasHistory && !timer && unit.trim() !== counter.unit) {
+    if (hasHistory && !timer && !complete && unit.trim() !== counter.unit) {
       const ok = await confirm({
         title: 'Change the unit?',
         message:
@@ -108,7 +113,7 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
         title,
         ...shape,
         target: target.value,
-        unit,
+        unit: complete ? '' : unit,
         period,
       });
       haptics.selection();
@@ -199,7 +204,7 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
           error={titleCheck.ok ? null : titleCheck.error}
           testID="settings-title"
         />
-        {timer ? (
+        {complete ? null : timer ? (
           <View style={styles.timeTarget}>
             <Text style={styles.fieldLabel}>Target</Text>
             <DurationField
@@ -284,7 +289,7 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
       </Section>
 
       <Section
-        title="Period"
+        title={complete ? 'How often' : 'Period'}
         footer={
           hasHistory
             ? 'Changing the period regroups history and statistics. Recorded entries never change.'
@@ -292,10 +297,10 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
         }
       >
         <ChoiceList
-          options={PERIOD_OPTIONS}
+          options={complete ? REPEAT_OPTIONS : PERIOD_OPTIONS}
           value={period}
           onChange={setPeriod}
-          accessibilityLabel="Period"
+          accessibilityLabel={complete ? 'How often' : 'Period'}
         />
       </Section>
 
@@ -330,9 +335,11 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
       <Section
         title="Lifecycle"
         footer={
-          counter.target != null
-            ? `Target: ${amountText(counter, counter.target)}${counter.goal === 'single' ? (counter.measure === 'time' ? ' in one sitting' : ' in one go') : ''} ${TARGET_SPAN[counter.period]}.`
-            : undefined
+          counter.measure === 'check'
+            ? REPEAT_DESCRIPTION[counter.period]
+            : counter.target != null
+              ? `Target: ${amountText(counter, counter.target)}${counter.goal === 'single' ? (counter.measure === 'time' ? ' in one sitting' : ' in one go') : ''} ${TARGET_SPAN[counter.period]}.`
+              : undefined
         }
       >
         <Group>

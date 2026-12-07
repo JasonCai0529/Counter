@@ -1,0 +1,35 @@
+# The empty Dashboard: one invitation, ideas that open the wizard already
+# filled in, and quiet links to the day plan, memos, Past Counters, Settings.
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- assertVisible: 'Make every effort count.'
+- assertVisible: 'Create your first Counter'
+- assertVisible: 'Reading, Pages read'
+- takeScreenshot: e2e/19-empty
+- scrollUntilVisible:
+    element:
+      id: 'settings-link'
+- assertVisible: 'Plan your day'
+- assertVisible: 'Memos'
+- takeScreenshot: e2e/19-empty-bottom
+- scrollUntilVisible:
+    element: 'Practice, Minutes practiced'
+    direction: UP
+- tapOn: 'Practice, Minutes practiced'
+- assertVisible: 'Practice'
+- takeScreenshot: e2e/19-idea-title
+- tapOn:
+    id: 'wizard-next'
+- assertVisible: 'Time it.*'
+- takeScreenshot: e2e/19-idea-style
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Start counting'
+- tapOn: 'Back'
+- assertVisible: 'Practice.*'
+- assertNotVisible: 'Make every effort count.'

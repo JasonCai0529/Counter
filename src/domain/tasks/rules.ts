@@ -23,9 +23,23 @@ export function validateTaskDraft(draft: {
   target: number | null;
   unit: string;
   counterId: string | null;
+  checkoff?: boolean;
 }): ValidationResult<DayTaskDraft> {
   const title = validateTaskTitle(draft.title);
   if (!title.ok) return title;
+  // Done or not: nothing to count, so nothing to ask (D-041).
+  if (draft.checkoff) {
+    return {
+      ok: true,
+      value: {
+        title: title.value,
+        target: 1,
+        unit: '',
+        counterId: draft.counterId,
+        checkoff: true,
+      },
+    };
+  }
   if (draft.target == null) return fail('Set how much to do today.');
   const target = validateTarget(draft.target);
   if (!target.ok) return target;
@@ -38,6 +52,7 @@ export function validateTaskDraft(draft: {
       target: target.value!,
       unit: unit.value,
       counterId: draft.counterId,
+      checkoff: false,
     },
   };
 }

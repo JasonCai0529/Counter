@@ -5,7 +5,7 @@ import { newId } from '../../domain/progress/ids';
 import { AppError } from '../../shared/errors/AppError';
 import type { SqlExecutor } from '../database/types';
 import { type AppDatabase, writeTransaction } from '../database/writeQueue';
-import { COUNTER_COLUMNS, type CounterRow, toCounter } from '../mappers';
+import { COUNTER_COLUMNS, type CounterRow, measureColumns, toCounter } from '../mappers';
 import { stopTimerTx } from './timerRepository';
 
 export async function loadCounter(tx: SqlExecutor, id: string): Promise<Counter> {
@@ -35,15 +35,17 @@ export function createCounter(
     const sortOrder = (min?.m ?? 1) - 1;
     const id = newId();
     const anchorDate = localDateOf(now);
+    const stored = measureColumns(d.measure);
     await tx.run(
-      `INSERT INTO counters (id, title, mode, goal, measure, target, unit, period, anchor_date, status, sort_order, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
+      `INSERT INTO counters (id, title, mode, goal, measure, checkoff, target, unit, period, anchor_date, status, sort_order, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
       [
         id,
         d.title,
         d.mode,
         d.goal,
-        d.measure,
+        stored.measure,
+        stored.checkoff,
         d.target,
         d.unit,
         d.period,
@@ -82,12 +84,25 @@ export function updateCounter(
       );
       if ((n?.n ?? 0) > 0) throw new AppError('mode_locked');
     }
+    const stored = measureColumns(d.measure);
     await tx.run(
       // A timer only runs on a time Counter.
-      `UPDATE counters SET title = ?, mode = ?, goal = ?, measure = ?, target = ?, unit = ?, period = ?, updated_at = ?,
+      `UPDATE counters SET title = ?, mode = ?, goal = ?, measure = ?, checkoff = ?, target = ?, unit = ?, period = ?, updated_at = ?,
          timer_started_at = CASE WHEN ? = 'time' THEN timer_started_at ELSE NULL END
        WHERE id = ?`,
-      [d.title, d.mode, d.goal, d.measure, d.target, d.unit, d.period, now, d.measure, id],
+      [
+        d.title,
+        d.mode,
+        d.goal,
+        stored.measure,
+        stored.checkoff,
+        d.target,
+        d.unit,
+        d.period,
+        now,
+        stored.measure,
+        id,
+      ],
     );
     return loadCounter(tx, id);
   });
@@ -160,6 +175,7 @@ export function deleteAllCounterData(db: AppDatabase): Promise<void> {
   return writeTransaction(db, async (tx) => {
     await tx.run('DELETE FROM day_tasks');
     await tx.run('DELETE FROM counters');
+    await tx.run('DELETE FROM memos');
     await tx.exec('DROP TABLE IF EXISTS legacy_global_reward');
   });
 }

@@ -37,6 +37,8 @@ export function TaskLogSheet({
   if (!item) return null;
 
   const left = remaining(item.progress, item.task.target);
+  /** Done or not (D-041): one Complete, and the completion to take back. */
+  const check = item.task.checkoff;
   const unit = item.task.unit;
   const add = (value: number) => {
     onAdd(value);
@@ -69,7 +71,11 @@ export function TaskLogSheet({
                 {item.task.title}
               </Text>
               <Text style={styles.progress} accessibilityLiveRegion="polite">
-                {item.done ? `Done · ${taskProgressLabel(item)}` : taskProgressLabel(item)}
+                {check
+                  ? taskProgressLabel(item)
+                  : item.done
+                    ? `Done · ${taskProgressLabel(item)}`
+                    : taskProgressLabel(item)}
               </Text>
             </View>
             <TextButton label="Done" onPress={onClose} />
@@ -88,51 +94,59 @@ export function TaskLogSheet({
             contentContainerStyle={styles.body}
             bounces={false}
           >
-            <View style={styles.amountRow}>
-              <TextInput
-                testID="task-amount-input"
-                value={amount}
-                onChangeText={(t) => {
-                  setAmount(t);
-                  setError(null);
-                }}
-                keyboardType="decimal-pad"
-                placeholder="0"
-                placeholderTextColor={color.textMuted}
-                selectionColor={color.accent}
-                accessibilityLabel={`Amount${unit ? ` in ${unit}` : ''}`}
-                style={styles.amount}
-                maxLength={12}
-                returnKeyType="done"
-                onSubmitEditing={submit}
-              />
-              {unit ? <Text style={styles.unit}>{unit}</Text> : null}
-            </View>
-            {error ? (
-              <Text style={styles.error} accessibilityLiveRegion="assertive">
-                {error}
-              </Text>
-            ) : null}
-            <PrimaryButton
-              label="Add"
-              onPress={submit}
-              disabled={amount.trim() === ''}
-              testID="task-amount-submit"
-            />
-            <View style={styles.chips}>
-              {QUICK.map((q) => (
-                <Chip key={q} label={`+${q}`} onPress={() => add(q)} a11y={`Add ${q}`} />
-              ))}
-              {left > 0 ? (
-                <Chip
-                  label={`Finish · ${formatValue(left)}`}
-                  onPress={() => add(left)}
-                  a11y={`Finish: add the remaining ${formatValue(left)}`}
-                  strong
-                  testID="task-finish"
+            {check ? (
+              item.done ? null : (
+                <PrimaryButton label="Complete" onPress={() => add(1)} testID="task-complete" />
+              )
+            ) : (
+              <>
+                <View style={styles.amountRow}>
+                  <TextInput
+                    testID="task-amount-input"
+                    value={amount}
+                    onChangeText={(t) => {
+                      setAmount(t);
+                      setError(null);
+                    }}
+                    keyboardType="decimal-pad"
+                    placeholder="0"
+                    placeholderTextColor={color.textMuted}
+                    selectionColor={color.accent}
+                    accessibilityLabel={`Amount${unit ? ` in ${unit}` : ''}`}
+                    style={styles.amount}
+                    maxLength={12}
+                    returnKeyType="done"
+                    onSubmitEditing={submit}
+                  />
+                  {unit ? <Text style={styles.unit}>{unit}</Text> : null}
+                </View>
+                {error ? (
+                  <Text style={styles.error} accessibilityLiveRegion="assertive">
+                    {error}
+                  </Text>
+                ) : null}
+                <PrimaryButton
+                  label="Add"
+                  onPress={submit}
+                  disabled={amount.trim() === ''}
+                  testID="task-amount-submit"
                 />
-              ) : null}
-            </View>
+                <View style={styles.chips}>
+                  {QUICK.map((q) => (
+                    <Chip key={q} label={`+${q}`} onPress={() => add(q)} a11y={`Add ${q}`} />
+                  ))}
+                  {left > 0 ? (
+                    <Chip
+                      label={`Finish · ${formatValue(left)}`}
+                      onPress={() => add(left)}
+                      a11y={`Finish: add the remaining ${formatValue(left)}`}
+                      strong
+                      testID="task-finish"
+                    />
+                  ) : null}
+                </View>
+              </>
+            )}
 
             {item.entries.length > 0 ? (
               <View style={styles.entries}>
@@ -141,13 +155,19 @@ export function TaskLogSheet({
                 </Text>
                 {item.entries.map((e) => (
                   <View key={e.id} style={styles.entry}>
-                    <Text style={styles.entryValue}>{formatDelta(e.value, unit)}</Text>
+                    <Text style={styles.entryValue}>
+                      {check ? 'Completed' : formatDelta(e.value, unit)}
+                    </Text>
                     <Text style={styles.entryTime}>{formatClock(e.loggedAt)}</Text>
                     <IconButton
                       icon="close"
                       tint={color.textSecondary}
                       onPress={() => onDeleteEntry(e.id)}
-                      accessibilityLabel={`Delete ${formatDelta(e.value, unit)} at ${formatClock(e.loggedAt)}`}
+                      accessibilityLabel={
+                        check
+                          ? `Mark as not done (completed at ${formatClock(e.loggedAt)})`
+                          : `Delete ${formatDelta(e.value, unit)} at ${formatClock(e.loggedAt)}`
+                      }
                     />
                   </View>
                 ))}

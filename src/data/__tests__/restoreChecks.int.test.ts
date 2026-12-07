@@ -88,11 +88,11 @@ describe('restore validation', () => {
     await db.writeConnection.exec(`
       CREATE TABLE counters2 AS SELECT * FROM counters;
       DROP TABLE counter_rewards; DROP TABLE counter_reminders; DROP TABLE entries; DROP TABLE counters;
-      CREATE TABLE counters (id TEXT PRIMARY KEY, title TEXT, mode TEXT, goal TEXT DEFAULT 'total', target REAL, unit TEXT, period TEXT, anchor_date TEXT, status TEXT, sort_order INTEGER, created_at INTEGER, updated_at INTEGER, completed_at INTEGER, archived_at INTEGER, measure TEXT DEFAULT 'count', timer_started_at INTEGER);
+      CREATE TABLE counters (id TEXT PRIMARY KEY, title TEXT, mode TEXT, goal TEXT DEFAULT 'total', target REAL, unit TEXT, period TEXT, anchor_date TEXT, status TEXT, sort_order INTEGER, created_at INTEGER, updated_at INTEGER, completed_at INTEGER, archived_at INTEGER, measure TEXT DEFAULT 'count', timer_started_at INTEGER, checkoff INTEGER DEFAULT 0);
       CREATE TABLE entries (id TEXT PRIMARY KEY, counter_id TEXT, value REAL, note TEXT, logged_at INTEGER, local_date TEXT, timezone_offset_minutes INTEGER, created_at INTEGER);
       CREATE TABLE counter_rewards (counter_id TEXT PRIMARY KEY, kind TEXT, relative_path TEXT, original_name TEXT, bytes INTEGER, duration_ms INTEGER, added_at INTEGER, updated_at INTEGER);
       CREATE TABLE counter_reminders (counter_id TEXT PRIMARY KEY, enabled INTEGER, time_minutes INTEGER, created_at INTEGER, updated_at INTEGER);
-      INSERT INTO counters VALUES ('c1','Ok','tap','total',NULL,'','daily','2026-10-01','active',0,1,1,NULL,NULL,'count',NULL);
+      INSERT INTO counters VALUES ('c1','Ok','tap','total',NULL,'','daily','2026-10-01','active',0,1,1,NULL,NULL,'count',NULL,0);
       INSERT INTO entries VALUES ('e1','c1',-5,NULL,1,'2026-10-01',0,1);
     `);
     expect(await validateStagedDatabase(db.read)).toMatchObject({
@@ -104,11 +104,11 @@ describe('restore validation', () => {
   it('rejects a timer that isn’t an Amount Counter', async () => {
     await db.writeConnection.exec(`
       DROP TABLE counter_rewards; DROP TABLE counter_reminders; DROP TABLE entries; DROP TABLE counters;
-      CREATE TABLE counters (id TEXT PRIMARY KEY, title TEXT, mode TEXT, goal TEXT, target REAL, unit TEXT, period TEXT, anchor_date TEXT, status TEXT, sort_order INTEGER, created_at INTEGER, updated_at INTEGER, completed_at INTEGER, archived_at INTEGER, measure TEXT DEFAULT 'count', timer_started_at INTEGER);
+      CREATE TABLE counters (id TEXT PRIMARY KEY, title TEXT, mode TEXT, goal TEXT, target REAL, unit TEXT, period TEXT, anchor_date TEXT, status TEXT, sort_order INTEGER, created_at INTEGER, updated_at INTEGER, completed_at INTEGER, archived_at INTEGER, measure TEXT DEFAULT 'count', timer_started_at INTEGER, checkoff INTEGER DEFAULT 0);
       CREATE TABLE entries (id TEXT PRIMARY KEY, counter_id TEXT, value REAL, note TEXT, logged_at INTEGER, local_date TEXT, timezone_offset_minutes INTEGER, created_at INTEGER);
       CREATE TABLE counter_rewards (counter_id TEXT PRIMARY KEY, kind TEXT, relative_path TEXT, original_name TEXT, bytes INTEGER, duration_ms INTEGER, added_at INTEGER, updated_at INTEGER);
       CREATE TABLE counter_reminders (counter_id TEXT PRIMARY KEY, enabled INTEGER, time_minutes INTEGER, created_at INTEGER, updated_at INTEGER);
-      INSERT INTO counters VALUES ('c1','Ok','tap','total',NULL,'min','daily','2026-10-01','active',0,1,1,NULL,NULL,'time',NULL);
+      INSERT INTO counters VALUES ('c1','Ok','tap','total',NULL,'min','daily','2026-10-01','active',0,1,1,NULL,NULL,'time',NULL,0);
     `);
     expect(await validateStagedDatabase(db.read)).toMatchObject({ ok: false });
   });
@@ -116,11 +116,11 @@ describe('restore validation', () => {
   it('rejects an in-one-go Counter without a target or in Tap mode', async () => {
     await db.writeConnection.exec(`
       DROP TABLE counter_rewards; DROP TABLE counter_reminders; DROP TABLE entries; DROP TABLE counters;
-      CREATE TABLE counters (id TEXT PRIMARY KEY, title TEXT, mode TEXT, goal TEXT, target REAL, unit TEXT, period TEXT, anchor_date TEXT, status TEXT, sort_order INTEGER, created_at INTEGER, updated_at INTEGER, completed_at INTEGER, archived_at INTEGER, measure TEXT DEFAULT 'count', timer_started_at INTEGER);
+      CREATE TABLE counters (id TEXT PRIMARY KEY, title TEXT, mode TEXT, goal TEXT, target REAL, unit TEXT, period TEXT, anchor_date TEXT, status TEXT, sort_order INTEGER, created_at INTEGER, updated_at INTEGER, completed_at INTEGER, archived_at INTEGER, measure TEXT DEFAULT 'count', timer_started_at INTEGER, checkoff INTEGER DEFAULT 0);
       CREATE TABLE entries (id TEXT PRIMARY KEY, counter_id TEXT, value REAL, note TEXT, logged_at INTEGER, local_date TEXT, timezone_offset_minutes INTEGER, created_at INTEGER);
       CREATE TABLE counter_rewards (counter_id TEXT PRIMARY KEY, kind TEXT, relative_path TEXT, original_name TEXT, bytes INTEGER, duration_ms INTEGER, added_at INTEGER, updated_at INTEGER);
       CREATE TABLE counter_reminders (counter_id TEXT PRIMARY KEY, enabled INTEGER, time_minutes INTEGER, created_at INTEGER, updated_at INTEGER);
-      INSERT INTO counters VALUES ('c1','Ok','tap','single',10,'','daily','2026-10-01','active',0,1,1,NULL,NULL,'count',NULL);
+      INSERT INTO counters VALUES ('c1','Ok','tap','single',10,'','daily','2026-10-01','active',0,1,1,NULL,NULL,'count',NULL,0);
     `);
     expect(await validateStagedDatabase(db.read)).toMatchObject({ ok: false });
   });

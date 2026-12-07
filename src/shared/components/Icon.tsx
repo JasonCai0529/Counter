@@ -18,7 +18,15 @@ export type IconName =
   | 'bell'
   | 'gift'
   | 'play'
-  | 'stop';
+  | 'stop'
+  | 'memo'
+  | 'trash'
+  | 'book'
+  | 'dumbbell'
+  | 'stopwatch'
+  | 'briefcase'
+  | 'calendarCheck'
+  | 'archive';
 
 /** A small, consistent stroke icon set. Decorative: callers own the a11y label. */
 export function Icon({
@@ -86,6 +94,18 @@ export function Icon({
           {...common}
         />
       )}
+      {name === 'memo' && (
+        <Path
+          d="M7 3.5 H14.5 L19 8 V19 A1.5 1.5 0 0 1 17.5 20.5 H7 A1.5 1.5 0 0 1 5.5 19 V5 A1.5 1.5 0 0 1 7 3.5 Z M14.5 3.5 V8 H19 M8.5 12 H15.5 M8.5 15.5 H13.5"
+          {...common}
+        />
+      )}
+      {name === 'trash' && (
+        <Path
+          d="M4.5 6.5 H19.5 M9.5 6.5 V4.5 H14.5 V6.5 M6.5 6.5 L7.5 19.5 A1 1 0 0 0 8.5 20.5 H15.5 A1 1 0 0 0 16.5 19.5 L17.5 6.5 M10.5 10.5 V16.5 M13.5 10.5 V16.5"
+          {...common}
+        />
+      )}
       {name === 'play' && <Path d="M8 5.5 L19 12 L8 18.5 Z" {...common} fill={tint} />}
       {name === 'stop' && <Path d="M7 7 H17 V17 H7 Z" {...common} fill={tint} />}
       {name === 'gift' && (
@@ -96,6 +116,42 @@ export function Icon({
             {...common}
           />
         </>
+      )}
+      {name === 'book' && (
+        <Path
+          d="M12 6.5 C10 5 7 4.6 3.5 5 V18.5 C7 18.1 10 18.5 12 20 C14 18.5 17 18.1 20.5 18.5 V5 C17 4.6 14 5 12 6.5 Z M12 6.5 V20"
+          {...common}
+        />
+      )}
+      {name === 'dumbbell' && (
+        <Path
+          d="M9 12 H15 M7 7.5 H9 V16.5 H7 Z M15 7.5 H17 V16.5 H15 Z M4.5 9.5 H7 V14.5 H4.5 Z M17 9.5 H19.5 V14.5 H17 Z"
+          {...common}
+        />
+      )}
+      {name === 'stopwatch' && (
+        <>
+          <Circle cx={12} cy={13.5} r={7} {...common} />
+          <Path d="M12 13.5 V10 M9.5 3.5 H14.5 M12 3.5 V6.5" {...common} />
+        </>
+      )}
+      {name === 'briefcase' && (
+        <Path
+          d="M4.5 8 H19.5 A1.5 1.5 0 0 1 21 9.5 V18 A1.5 1.5 0 0 1 19.5 19.5 H4.5 A1.5 1.5 0 0 1 3 18 V9.5 A1.5 1.5 0 0 1 4.5 8 Z M9 8 V6 A1.5 1.5 0 0 1 10.5 4.5 H13.5 A1.5 1.5 0 0 1 15 6 V8 M3 13 H21 M12 12 V14"
+          {...common}
+        />
+      )}
+      {name === 'calendarCheck' && (
+        <Path
+          d="M5.5 5.5 H18.5 A1.5 1.5 0 0 1 20 7 V18.5 A1.5 1.5 0 0 1 18.5 20 H5.5 A1.5 1.5 0 0 1 4 18.5 V7 A1.5 1.5 0 0 1 5.5 5.5 Z M4 10 H20 M8.5 3.5 V7 M15.5 3.5 V7 M9 14.8 L11 16.8 L15 12.8"
+          {...common}
+        />
+      )}
+      {name === 'archive' && (
+        <Path
+          d="M4.5 5 H19.5 A0.5 0.5 0 0 1 20 5.5 V8.5 A0.5 0.5 0 0 1 19.5 9 H4.5 A0.5 0.5 0 0 1 4 8.5 V5.5 A0.5 0.5 0 0 1 4.5 5 Z M5.5 9 V18.5 A1.5 1.5 0 0 0 7 20 H17 A1.5 1.5 0 0 0 18.5 18.5 V9 M10 13 H14"
+          {...common}
+        />
       )}
     </Svg>
   );

@@ -14,8 +14,12 @@ export type CounterGoal = 'total' | 'single';
  * amounts are minutes, recorded by a start/stop timer (or typed as a
  * duration) and shown as time. Everything else — totals, one-go, history,
  * statistics, tasks — is the Amount machinery unchanged (D-039).
+ *
+ * `check` Counters are done or not done (D-041): no number to answer. Each
+ * period is complete once — a Tap Counter with a target of 1 and no unit,
+ * so periods, CEREMONY, history and tasks are the Tap machinery unchanged.
  */
-export type CounterMeasure = 'count' | 'time';
+export type CounterMeasure = 'count' | 'time' | 'check';
 /** The unit a time Counter's amounts are stored in. */
 export const TIME_UNIT = 'min';
 
@@ -74,13 +78,21 @@ export function isCounterGoal(v: unknown): v is CounterGoal {
 }
 
 export function isCounterMeasure(v: unknown): v is CounterMeasure {
-  return v === 'count' || v === 'time';
+  return v === 'count' || v === 'time' || v === 'check';
 }
 
 /** A Counter measured in time (a timer). */
 export function isTimed(counter: { measure?: CounterMeasure }): boolean {
   return counter.measure === 'time';
 }
+
+/** A Counter that is simply completed, once per period (D-041). */
+export function isCheck(counter: { measure?: CounterMeasure }): boolean {
+  return counter.measure === 'check';
+}
+
+/** The target a check Counter's period is complete at. */
+export const CHECK_TARGET = 1;
 
 export function isSingleEffort(counter: Pick<Counter, 'goal'>): boolean {
   return counter.goal === 'single';

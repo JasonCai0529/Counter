@@ -16,6 +16,7 @@ import { amountText, entryText } from '../../../shared/formatting/measure';
 
 /** Beside Undo, short enough to fit: the day is the news. */
 export function pastAddedLabel(counter: Counter, s: PastSubmission, today: CalendarDate): string {
+  if (counter.measure === 'check') return `Marked done: ${dayHeading(s.localDate, today)}`;
   const what =
     counter.measure === 'time'
       ? counter.goal === 'single'

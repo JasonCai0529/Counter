@@ -10,6 +10,7 @@ import {
   isCounterMeasure,
   isCounterMode,
   isCounterPeriod,
+  CHECK_TARGET,
   TIME_UNIT,
 } from './types';
 
@@ -84,6 +85,19 @@ export function validateDraft(draft: {
   }
   const measure = draft.measure ?? 'count';
   if (!isCounterMeasure(measure)) return fail('Choose how to count.');
+  // Done or not: one tap completes the period. No target or unit to ask for.
+  if (measure === 'check') {
+    if (!isCounterPeriod(draft.period)) return fail('Choose how progress is measured.');
+    return ok({
+      title: title.value,
+      mode: 'tap',
+      goal: 'total',
+      measure,
+      target: CHECK_TARGET,
+      unit: '',
+      period: draft.period,
+    });
+  }
   // A timer records amounts of time: Amount mode, always in minutes.
   if (measure === 'time' && draft.mode !== 'amount') return fail('Timers record amounts of time.');
   if (!isCounterPeriod(draft.period)) return fail('Choose how progress is measured.');

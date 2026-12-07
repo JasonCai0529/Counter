@@ -7,7 +7,8 @@ import { PERIOD_THIS } from '../../domain/period/format';
 import { progressFraction } from '../../domain/progress/rules';
 import { liveMinutes } from '../../domain/timer/session';
 import { formatStopwatch } from '../../shared/formatting/duration';
-import { amountOfTarget, numberFormat } from '../../shared/formatting/measure';
+import { Icon } from '../../shared/components';
+import { amountOfTarget, doneText, numberFormat } from '../../shared/formatting/measure';
 import { formatValue } from '../../shared/formatting/numbers';
 import { useTicker } from '../../shared/hooks/useTicker';
 import { color, radius, space, textRampAt, type } from '../../shared/theme';
@@ -30,6 +31,8 @@ export function CounterTile({
   const { counter } = item;
   const oneGo = counter.goal === 'single';
   const timed = counter.measure === 'time';
+  /** Done or not (D-041): a check in the gauge, never "1 of 1". */
+  const check = counter.measure === 'check';
   // A running timer's tile keeps time: its total and gauge move every second.
   const since = timed ? counter.timerStartedAt : null;
   const now = useTicker(since != null);
@@ -41,17 +44,21 @@ export function CounterTile({
   const fmt = numberFormat(counter);
   const period = oneGo
     ? `${PERIOD_THIS[counter.period]}, ${timed ? 'in one sitting' : 'in one go'}`
-    : PERIOD_THIS[counter.period];
+    : check && counter.period === 'lifetime'
+      ? 'One time'
+      : PERIOD_THIS[counter.period];
   const valueColor = fraction == null ? color.textPrimary : textRampAt(Math.min(1, fraction));
   const label = [
     counter.title,
-    timed
-      ? `${oneGo ? 'longest session ' : ''}${amountOfTarget(counter, currentTotal)}`
-      : counter.target != null
-        ? `${oneGo ? 'best attempt ' : ''}${formatValue(currentTotal)} of ${formatValue(counter.target)}${counter.unit ? ` ${counter.unit}` : ''}`
-        : `${formatValue(currentTotal)}${counter.unit ? ` ${counter.unit}` : ''}`,
+    check
+      ? doneText(currentTotal)
+      : timed
+        ? `${oneGo ? 'longest session ' : ''}${amountOfTarget(counter, currentTotal)}`
+        : counter.target != null
+          ? `${oneGo ? 'best attempt ' : ''}${formatValue(currentTotal)} of ${formatValue(counter.target)}${counter.unit ? ` ${counter.unit}` : ''}`
+          : `${formatValue(currentTotal)}${counter.unit ? ` ${counter.unit}` : ''}`,
     period.toLowerCase(),
-    targetReached ? 'target reached' : null,
+    targetReached && !check ? 'target reached' : null,
     since != null ? 'timer running' : null,
   ]
     .filter(Boolean)
@@ -72,7 +79,17 @@ export function CounterTile({
         {counter.title}
       </Text>
       <View style={styles.gaugeRow}>
-        {counter.target != null ? (
+        {check ? (
+          <MiniGauge fraction={fraction} solid>
+            {targetReached ? (
+              <Icon name="check" size={34} tint={textRampAt(1)} strokeWidth={2.8} />
+            ) : (
+              <Text style={styles.todo} numberOfLines={1}>
+                To do
+              </Text>
+            )}
+          </MiniGauge>
+        ) : counter.target != null ? (
           <MiniGauge fraction={fraction} solid={oneGo}>
             <Text
               style={[styles.value, { color: valueColor }]}
@@ -112,7 +129,7 @@ export function CounterTile({
           </View>
         ) : targetReached ? (
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>Reached</Text>
+            <Text style={styles.badgeText}>{check ? 'Done' : 'Reached'}</Text>
           </View>
         ) : null}
       </View>
@@ -132,6 +149,7 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: '#E6EDE6' },
   title: { ...type.counterTitle, minHeight: 22 },
   gaugeRow: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  todo: { ...type.caption, color: color.textSecondary, fontSize: 14, fontWeight: '700' },
   value: {
     fontSize: 26,
     fontWeight: '800',

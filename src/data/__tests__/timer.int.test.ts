@@ -1,5 +1,5 @@
 import { logger } from '../../platform/logging/logger';
-import { SCHEMA_V4, SCHEMA_V5_STEP, SCHEMA_V6_STEP } from '../database/schema';
+import { SCHEMA_V4, SCHEMA_V5_STEP, SCHEMA_V6_STEP, SCHEMA_VERSION } from '../database/schema';
 import { migrateDatabase } from '../migrations/migrate';
 import { getCounterDetail } from '../queries/counterQueries';
 import { getDashboard } from '../queries/dashboardQueries';
@@ -231,7 +231,7 @@ describe('v6 → v7 migration', () => {
       VALUES ('e1', 'c1', 12, 1, '2026-10-01', 0, 1);
       PRAGMA user_version = 6;`);
     const res = await migrateDatabase(conn, logger);
-    expect(res).toMatchObject({ from: 6, to: 7 });
+    expect(res).toMatchObject({ from: 6, to: SCHEMA_VERSION });
     expect(conn.raw.prepare('SELECT measure, timer_started_at FROM counters').get()).toEqual({
       measure: 'count',
       timer_started_at: null,

@@ -80,6 +80,8 @@ export function TaskListScreen() {
 
   const add = useCallback(
     (item: TaskProgress, value: number) => {
+      // A check task is done once; its button is already "Done" (D-041).
+      if (item.task.checkoff && item.done) return;
       haptics.progressPress();
       const id = item.task.id;
       setPending((p) => ({ ...p, [id]: (p[id] ?? 0) + value }));
@@ -87,7 +89,11 @@ export function TaskListScreen() {
         .record(id, value)
         .then((r) => {
           lastAdd.current = r.entryId;
-          undo.current?.show(`${formatDelta(value, item.task.unit)} · ${item.task.title}`);
+          undo.current?.show(
+            item.task.checkoff
+              ? `Done · ${item.task.title}`
+              : `${formatDelta(value, item.task.unit)} · ${item.task.title}`,
+          );
         })
         .catch((e) => toast.current?.show(userMessageOf(e, 'progress_write_failed'), 'error'))
         .finally(() =>

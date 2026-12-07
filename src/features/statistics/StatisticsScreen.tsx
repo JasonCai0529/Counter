@@ -14,7 +14,7 @@ import {
   StatTile,
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
-import { displayUnit, numberFormat, spokenAmount } from '../../shared/formatting/measure';
+import { displayUnit, doneText, numberFormat, spokenAmount } from '../../shared/formatting/measure';
 import { formatPercent, plural } from '../../shared/formatting/numbers';
 import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
 import { PeriodBarChart } from './PeriodBarChart';
@@ -27,6 +27,8 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
   const unit = displayUnit(counter);
   const fmt = numberFormat(counter);
   const timed = counter.measure === 'time';
+  /** Done or not (D-041): counts of completions, never sums or averages. */
+  const check = counter.measure === 'check';
   if (q.isPending) return <LoadingState label="Loading statistics" />;
   if (q.isError)
     return (
@@ -50,13 +52,15 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
   const repeating = counter.period !== 'lifetime';
   /** In one go: every figure is an attempt, never a sum of attempts. */
   const oneGo = counter.goal === 'single';
-  const heroLabel = timed
-    ? oneGo
-      ? 'Longest session ever'
-      : 'Total time'
-    : oneGo
-      ? 'Best attempt ever'
-      : 'All-time total';
+  const heroLabel = check
+    ? 'Times completed'
+    : timed
+      ? oneGo
+        ? 'Longest session ever'
+        : 'Total time'
+      : oneGo
+        ? 'Best attempt ever'
+        : 'All-time total';
   const noun = periodNoun(counter.period);
   const chartWidth = width - SCREEN_PADDING * 2 - space.lg * 2;
 
@@ -73,12 +77,18 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
           {unit ? <Text style={styles.heroUnit}> {unit}</Text> : null}
         </Text>
         <Text style={styles.heroSub}>
-          {plural(
-            s.entryCount,
-            timed ? 'session' : oneGo ? 'attempt' : 'entry',
-            timed ? 'sessions' : oneGo ? 'attempts' : 'entries',
-          )}{' '}
-          since {mediumDate(s.trackingSince)}, {plural(s.trackingDays, 'day')} of tracking.
+          {check ? (
+            `Since ${mediumDate(s.trackingSince)}, ${plural(s.trackingDays, 'day')} of tracking.`
+          ) : (
+            <>
+              {plural(
+                s.entryCount,
+                timed ? 'session' : oneGo ? 'attempt' : 'entry',
+                timed ? 'sessions' : oneGo ? 'attempts' : 'entries',
+              )}{' '}
+              since {mediumDate(s.trackingSince)}, {plural(s.trackingDays, 'day')} of tracking.
+            </>
+          )}
         </Text>
       </View>
 
@@ -87,9 +97,11 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
           <StatTile
             label={oneGo ? `${PERIOD_THIS[counter.period]}, best` : PERIOD_THIS[counter.period]}
             value={
-              counter.target != null
-                ? `${fmt(s.currentTotal)} / ${fmt(counter.target)}`
-                : fmt(s.currentTotal)
+              check
+                ? doneText(s.currentTotal)
+                : counter.target != null
+                  ? `${fmt(s.currentTotal)} / ${fmt(counter.target)}`
+                  : fmt(s.currentTotal)
             }
             unit={unit || undefined}
             caption={repeating ? windowRange(s.currentWindow) : undefined}
@@ -115,7 +127,7 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
         </Card>
       </Section>
 
-      {repeating ? (
+      {repeating && !check ? (
         <Section
           title="Comparison"
           footer={
@@ -142,24 +154,28 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
 
       {repeating && counter.target != null && s.targetHits != null ? (
         <Section
-          title={oneGo ? 'Target in one go' : 'Target'}
-          footer={`${oneGo ? 'A period counts when one attempt reaches the target. ' : ''}Periods still in progress only count once their target is reached — an unfinished period is never a miss.`}
+          title={check ? 'Completed' : oneGo ? 'Target in one go' : 'Target'}
+          footer={
+            check
+              ? `A ${noun} still open only counts once it’s done — an unfinished ${noun} is never a miss.`
+              : `${oneGo ? 'A period counts when one attempt reaches the target. ' : ''}Periods still in progress only count once their target is reached — an unfinished period is never a miss.`
+          }
         >
           <View style={styles.tiles}>
             <StatTile
-              label="Targets reached"
+              label={check ? `${noun[0]!.toUpperCase()}${noun.slice(1)}s done` : 'Targets reached'}
               value={String(s.targetHits)}
               caption={`of ${plural(s.targetEvaluatedPeriods ?? 0, noun)}`}
             />
             <StatTile
-              label="Hit rate"
+              label={check ? 'Completion rate' : 'Hit rate'}
               value={s.targetHitRate != null ? formatPercent(s.targetHitRate) : '—'}
             />
           </View>
         </Section>
       ) : null}
 
-      {!repeating && counter.target != null ? (
+      {!repeating && counter.target != null && !check ? (
         <Section title={oneGo ? 'Target in one go' : 'Target'}>
           <View style={styles.tiles}>
             {oneGo ? (

@@ -24,6 +24,21 @@ export const PERIOD_THIS: Record<CounterPeriod, string> = {
   lifetime: 'All time',
 };
 
+/** For a Counter you just complete (D-041): how often it comes around. */
+export const REPEAT_LABEL: Record<CounterPeriod, string> = {
+  daily: 'Every day',
+  weekly: 'Every week',
+  monthly: 'Every month',
+  lifetime: 'Just once',
+};
+
+export const REPEAT_DESCRIPTION: Record<CounterPeriod, string> = {
+  daily: 'Complete it once a day. It opens again at midnight.',
+  weekly: 'Once in each seven days, starting today.',
+  monthly: 'Once a month, starting today.',
+  lifetime: 'One time. Done is done.',
+};
+
 export const PERIOD_DESCRIPTION: Record<CounterPeriod, string> = {
   daily: 'Starts fresh each day at midnight.',
   weekly: 'Seven days from today, then the next seven.',

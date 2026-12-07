@@ -21,7 +21,7 @@ export function TodayTasksCard({ day, onPress }: { day: TaskDayReadModel; onPres
         testID="today-tasks-card"
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel="Plan today’s tasks"
+        accessibilityLabel="Plan your day"
         accessibilityHint={
           day.previous ? 'Add tasks or repeat an earlier list' : 'Add a few numbers to reach today'
         }
@@ -31,11 +31,11 @@ export function TodayTasksCard({ day, onPress }: { day: TaskDayReadModel; onPres
           <Icon name="plus" size={18} tint={color.accent} />
         </View>
         <View style={styles.inviteText}>
-          <Text style={styles.title}>Plan today</Text>
+          <Text style={styles.title}>Plan your day</Text>
           <Text style={styles.meta}>
             {day.previous
               ? 'Add tasks or repeat an earlier list'
-              : 'Set a few numbers to reach today'}
+              : 'Set targets. Make things happen.'}
           </Text>
         </View>
         <Icon name="chevronRight" size={18} tint={color.textMuted} />

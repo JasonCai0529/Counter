@@ -44,6 +44,7 @@ export async function validateStagedDatabase(db: SqlExecutor): Promise<RestoreCh
           OR period NOT IN ('daily','weekly','monthly','lifetime') OR status NOT IN ('active','completed','archived')
           OR (target IS NOT NULL AND NOT (target > 0))
           OR measure NOT IN ('count','time') OR (measure = 'time' AND mode <> 'amount')
+          OR checkoff NOT IN (0,1) OR (checkoff = 1 AND (mode <> 'tap' OR measure <> 'count' OR target IS NULL OR target <> 1))
           OR goal NOT IN ('total','single') OR (goal = 'single' AND (mode <> 'amount' OR target IS NULL))
           OR anchor_date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]') +
        (SELECT COUNT(*) FROM entries WHERE NOT (value > 0) OR counter_id IS NULL
@@ -52,8 +53,10 @@ export async function validateStagedDatabase(db: SqlExecutor): Promise<RestoreCh
        (SELECT COUNT(*) FROM counter_reminders WHERE enabled NOT IN (0,1) OR time_minutes NOT BETWEEN 0 AND 1439) +
        (SELECT COUNT(*) FROM counter_rewards WHERE kind NOT IN ('audio','video')) +
        (SELECT COUNT(*) FROM day_tasks WHERE length(trim(title)) = 0 OR NOT (target > 0)
+          OR checkoff NOT IN (0,1) OR (checkoff = 1 AND target <> 1)
           OR local_date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]') +
-       (SELECT COUNT(*) FROM day_task_entries WHERE NOT (value > 0) OR task_id IS NULL) AS n`,
+       (SELECT COUNT(*) FROM day_task_entries WHERE NOT (value > 0) OR task_id IS NULL) +
+       (SELECT COUNT(*) FROM memos WHERE body IS NULL OR length(body) > 20000) AS n`,
   );
   if ((bad?.n ?? 0) > 0)
     return { ok: false, reason: 'The backup contains data Counter can’t use.' };

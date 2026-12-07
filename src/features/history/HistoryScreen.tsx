@@ -98,6 +98,7 @@ function PeriodHistory({ detail }: { detail: CounterReadModel }) {
             fmt={numberFormat(counter)}
             denom={denom}
             oneGo={counter.goal === 'single'}
+            check={counter.measure === 'check'}
             onPress={() => router.push(`/counter/${counter.id}/period/${item.key}`)}
           />
         )}
@@ -114,6 +115,7 @@ function PeriodRow({
   fmt,
   denom,
   oneGo,
+  check,
   onPress,
 }: {
   row: PeriodSummary;
@@ -122,20 +124,28 @@ function PeriodRow({
   fmt: (n: number) => string;
   denom: number;
   oneGo: boolean;
+  /** Done or not (D-041). */
+  check: boolean;
   onPress: () => void;
 }) {
   // In one go: the bar is full only when one attempt reached the target.
   const fill = oneGo ? (row.hit ? 1 : 0) : Math.min(1, row.total / denom);
-  const amount = `${oneGo && row.total > 0 ? 'best ' : ''}${
-    target != null ? `${fmt(row.total)} / ${fmt(target)}` : fmt(row.total)
-  }`;
+  const amount = check
+    ? row.hit
+      ? 'Done'
+      : row.isCurrent
+        ? 'Not yet'
+        : 'Not done'
+    : `${oneGo && row.total > 0 ? 'best ' : ''}${
+        target != null ? `${fmt(row.total)} / ${fmt(target)}` : fmt(row.total)
+      }`;
   const range = windowRange(row.window);
-  const status = row.hit ? 'Target reached' : row.isCurrent ? 'In progress' : null;
+  const status = check ? null : row.hit ? 'Target reached' : row.isCurrent ? 'In progress' : null;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${range}${row.isCurrent ? ', current period' : ''}: ${amount}${unit ? ` ${unit}` : ''}${row.hit ? ', target reached' : ''}`}
+      accessibilityLabel={`${range}${row.isCurrent ? ', current period' : ''}: ${amount}${unit ? ` ${unit}` : ''}${row.hit && !check ? ', target reached' : ''}`}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: color.field }]}
     >
       <View style={styles.rowTop}>

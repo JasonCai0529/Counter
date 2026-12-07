@@ -3,7 +3,7 @@ import { Text } from '../../shared/components/Text';
 
 import type { TaskProgress } from '../../domain/tasks/types';
 import { Icon, IconButton } from '../../shared/components';
-import { color, HIT, radius, space, type } from '../../shared/theme';
+import { color, FONT, HIT, radius, space, type } from '../../shared/theme';
 import { taskA11yLabel, taskProgressLabel, TaskRing } from './TaskVisuals';
 
 /**
@@ -23,6 +23,8 @@ export function TaskRow({
   reorder?: { onUp?: () => void; onDown?: () => void };
 }) {
   const { task, counter, done } = item;
+  /** Done or not (D-041): a Complete key instead of +1. */
+  const check = task.checkoff;
   const where = counter
     ? counter.title === task.title
       ? 'on Counter'
@@ -58,6 +60,26 @@ export function TaskRow({
             accessibilityLabel={`Move ${task.title} down`}
           />
         </View>
+      ) : onQuickAdd && check ? (
+        <Pressable
+          testID={`task-complete-${task.id}`}
+          onPress={done ? undefined : onQuickAdd}
+          disabled={done}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={done ? `${task.title} completed` : `Complete ${task.title}`}
+          accessibilityState={{ disabled: done, checked: done }}
+          style={({ pressed }) => [
+            styles.complete,
+            done && styles.completeDone,
+            pressed && styles.addPressed,
+          ]}
+        >
+          {done ? <Icon name="check" size={16} tint={color.accent} strokeWidth={3} /> : null}
+          <Text style={[styles.completeText, done && styles.addTextDone]}>
+            {done ? 'Done' : 'Complete'}
+          </Text>
+        </Pressable>
       ) : onQuickAdd ? (
         <Pressable
           testID={`task-add-${task.id}`}
@@ -138,6 +160,24 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   addTextDone: { color: color.accent },
+  complete: {
+    flexDirection: 'row',
+    gap: 4,
+    minWidth: 96,
+    height: HIT - 4,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.field,
+    backgroundColor: color.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  completeDone: { backgroundColor: color.field },
+  completeText: {
+    fontFamily: FONT.display,
+    color: color.onAccent,
+    fontSize: 15,
+    fontWeight: '800',
+  },
   open: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   openText: { ...type.caption, color: color.accent, fontWeight: '700' },
 });

@@ -95,6 +95,8 @@ export default function RootLayout() {
               <Stack.Screen name="tasks/index" options={{ title: 'Today’s tasks' }} />
               <Stack.Screen name="tasks/edit" options={{ presentation: 'modal', title: 'Task' }} />
               <Stack.Screen name="tasks/day/[date]" options={{ title: '' }} />
+              <Stack.Screen name="memos/index" options={{ title: 'Memos' }} />
+              <Stack.Screen name="memos/edit" options={{ headerShown: false }} />
               <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
               <Stack.Screen name="settings/data" options={{ title: 'Data & backup' }} />
               <Stack.Screen name="settings/privacy" options={{ title: 'Privacy' }} />

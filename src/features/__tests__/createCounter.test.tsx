@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { renderWithProviders } from '../../../test/renderHelpers';
 import { CreateCounterScreen } from '../create-counter/CreateCounterScreen';
+import { ideaByKey } from '../create-counter/ideas';
 
 const mockCreate = jest.fn();
 const mockReplace = jest.fn();
@@ -54,6 +55,23 @@ describe('creation wizard', () => {
       unit: 'questions',
       period: 'weekly',
     });
+  });
+
+  it('starts from an idea with its answers filled in', async () => {
+    mockCreate.mockResolvedValue({ id: 'c2' });
+    await renderWithProviders(<CreateCounterScreen idea={ideaByKey('reading')} />);
+    expect(screen.getByTestId('title-input').props.value).toBe('Reading');
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.changeText(screen.getByTestId('target-input'), '20');
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    expect(screen.getByTestId('unit-input').props.value).toBe('pages');
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.press(screen.getByText('Start counting'));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/counter/c2'));
+    expect(mockCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Reading', mode: 'amount', target: 20, unit: 'pages' }),
+    );
   });
 
   it('treats an empty target as no target and rejects invalid ones', async () => {
@@ -141,5 +159,29 @@ describe('creation wizard', () => {
     expect(mockCreate).toHaveBeenCalledWith(
       expect.objectContaining({ goal: 'single', measure: 'time', target: 45 }),
     );
+  });
+
+  it('Just complete it asks no number questions: straight to how often', async () => {
+    mockCreate.mockResolvedValue({ id: 'c5' });
+    await renderWithProviders(<CreateCounterScreen />);
+    await fireEvent.changeText(screen.getByTestId('title-input'), 'Write the paper');
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.press(screen.getByLabelText(/^Just complete it/));
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    expect(screen.getByText('How often?')).toBeTruthy();
+    expect(screen.getByLabelText('Question 3 of 3')).toBeTruthy();
+    expect(screen.queryByTestId('target-input')).toBeNull();
+    await fireEvent.press(screen.getByLabelText(/^Just once/));
+    await fireEvent.press(screen.getByText('Start counting'));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/counter/c5'));
+    expect(mockCreate).toHaveBeenCalledWith({
+      title: 'Write the paper',
+      mode: 'tap',
+      goal: 'total',
+      measure: 'check',
+      target: 1,
+      unit: '',
+      period: 'lifetime',
+    });
   });
 });

@@ -1,9 +1,14 @@
-import { isCounterGoal, isCounterMode, isCounterStatus } from '../../domain/counter/types';
+import {
+  isCounterGoal,
+  isCounterMeasure,
+  isCounterMode,
+  isCounterStatus,
+} from '../../domain/counter/types';
 import type { CalendarDate } from '../../domain/period/calendarDate';
 import { isTaskDone, summarizeDay, taskFraction } from '../../domain/tasks/rules';
 import type { TaskEntry, TaskProgress } from '../../domain/tasks/types';
 import type { SqlExecutor, SqlValue } from '../database/types';
-import { type TaskRow, toTask } from '../mappers';
+import { COUNTER_MEASURE_SQL, type TaskRow, toTask } from '../mappers';
 import type { TaskDayReadModel, TaskHistoryDay } from './readModels';
 
 type ProgressRow = TaskRow & {
@@ -23,8 +28,8 @@ type ProgressRow = TaskRow & {
  * (counter_id, local_date) and (task_id) indexes; a day holds at most 20 tasks.
  */
 const PROGRESS_SELECT = `
-  SELECT t.id, t.local_date, t.title, t.target, t.unit, t.counter_id, t.sort_order, t.created_at, t.updated_at,
-    c.title AS c_title, c.mode AS c_mode, c.goal AS c_goal, c.measure AS c_measure, c.unit AS c_unit, c.status AS c_status,
+  SELECT t.id, t.local_date, t.title, t.target, t.unit, t.counter_id, t.checkoff, t.sort_order, t.created_at, t.updated_at,
+    c.title AS c_title, c.mode AS c_mode, c.goal AS c_goal, ${COUNTER_MEASURE_SQL} AS c_measure, c.unit AS c_unit, c.status AS c_status,
     CASE
       WHEN t.counter_id IS NULL THEN
         (SELECT COALESCE(SUM(value), 0) FROM day_task_entries WHERE task_id = t.id)
@@ -50,7 +55,7 @@ function toProgress(r: ProgressRow, entries: TaskEntry[]): TaskProgress {
           title: r.c_title!,
           mode: isCounterMode(r.c_mode) ? r.c_mode : 'tap',
           goal: isCounterGoal(r.c_goal) ? r.c_goal : 'total',
-          measure: r.c_measure === 'time' ? 'time' : 'count',
+          measure: isCounterMeasure(r.c_measure) ? r.c_measure : 'count',
           unit: r.c_unit ?? '',
           status: isCounterStatus(r.c_status) ? r.c_status : 'active',
         }

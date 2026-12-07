@@ -4,13 +4,18 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { PastCounter } from '../../data/queries/readModels';
-import { mediumDate, PERIOD_LABEL } from '../../domain/period/format';
+import { mediumDate, PERIOD_LABEL, REPEAT_LABEL } from '../../domain/period/format';
 import { localDateOf } from '../../domain/period/calendarDate';
 import { usePastCounters } from '../../services/queries';
 import { useCounterServices } from '../../services/useCounterServices';
 import { EmptyState, ErrorState, LoadingState, SegmentedChoice } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
-import { displayUnit, numberFormat, spokenAmount } from '../../shared/formatting/measure';
+import {
+  displayUnit,
+  numberFormat,
+  spokenAmount,
+  timesDone,
+} from '../../shared/formatting/measure';
 import { plural } from '../../shared/formatting/numbers';
 import { color, radius, SCREEN_PADDING, space, type } from '../../shared/theme';
 
@@ -96,29 +101,45 @@ function PastCard({
   const [busy, setBusy] = useState(false);
   const endedAt = counter.completedAt ?? counter.archivedAt;
   const verb = counter.status === 'completed' ? 'Completed' : 'Archived';
+  /** Done or not (D-041): how many times it was done, not a total. */
+  const check = counter.measure === 'check';
   return (
     <View style={styles.card}>
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
-        accessibilityLabel={`${counter.title}. ${counter.goal === 'single' ? (counter.measure === 'time' ? 'Longest session ' : 'Best attempt ') : ''}${spokenAmount(counter, item.lifetimeTotal)}${counter.goal === 'single' ? '' : ' in total'}. ${verb}. Open`}
+        accessibilityLabel={
+          check
+            ? `${counter.title}. ${timesDone(item.lifetimeTotal)}. ${verb}. Open`
+            : `${counter.title}. ${counter.goal === 'single' ? (counter.measure === 'time' ? 'Longest session ' : 'Best attempt ') : ''}${spokenAmount(counter, item.lifetimeTotal)}${counter.goal === 'single' ? '' : ' in total'}. ${verb}. Open`
+        }
         style={({ pressed }) => [styles.cardMain, pressed && { opacity: 0.7 }]}
       >
         <Text style={type.counterTitle}>{counter.title}</Text>
         <Text style={styles.total}>
-          {numberFormat(counter)(item.lifetimeTotal)}
-          {displayUnit(counter) ? <Text style={styles.unit}> {displayUnit(counter)}</Text> : null}
+          {check ? timesDone(item.lifetimeTotal) : numberFormat(counter)(item.lifetimeTotal)}
+          {displayUnit(counter) && !check ? (
+            <Text style={styles.unit}> {displayUnit(counter)}</Text>
+          ) : null}
         </Text>
         <Text style={styles.meta}>
-          {counter.goal === 'single'
-            ? counter.measure === 'time'
-              ? 'longest session, '
-              : 'best attempt, '
-            : ''}
-          {counter.measure === 'time'
-            ? plural(item.entryCount, 'session')
-            : plural(item.entryCount, 'entry', 'entries')}
-          , {PERIOD_LABEL[counter.period].toLowerCase()}, since {mediumDate(counter.anchorDate)}
+          {check
+            ? `${REPEAT_LABEL[counter.period].toLowerCase()}, since ${mediumDate(counter.anchorDate)}`
+            : null}
+          {check
+            ? null
+            : counter.goal === 'single'
+              ? counter.measure === 'time'
+                ? 'longest session, '
+                : 'best attempt, '
+              : ''}
+          {check
+            ? null
+            : `${
+                counter.measure === 'time'
+                  ? plural(item.entryCount, 'session')
+                  : plural(item.entryCount, 'entry', 'entries')
+              }, ${PERIOD_LABEL[counter.period].toLowerCase()}, since ${mediumDate(counter.anchorDate)}`}
         </Text>
         {endedAt ? (
           <Text style={styles.meta}>{`${verb} ${mediumDate(localDateOf(endedAt))}`}</Text>
