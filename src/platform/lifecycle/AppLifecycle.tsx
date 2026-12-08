@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 
 import { useDb } from '../../services/DatabaseProvider';
 import { clearExportedBackups } from '../backup/backupService';
+import { syncLiveTimersSoon } from '../liveActivity/liveTimers';
 import { logger } from '../logging/logger';
 import {
   configureNotificationPresentation,
@@ -16,7 +17,8 @@ configureNotificationPresentation();
 
 /**
  * App-wide lifecycle duties: reconcile reminders on launch and every return
- * to the foreground (date, zone or permission may have changed), and route
+ * to the foreground (date, zone or permission may have changed), keep the
+ * running-timer Live Activities in step with the database, and route
  * tapped reminders whether the app was terminated, backgrounded or open.
  */
 export function AppLifecycle() {
@@ -27,8 +29,13 @@ export function AppLifecycle() {
     // Exported backup files from a previous session are no longer in flight.
     clearExportedBackups();
     reconcileRemindersSoon(db.read, 'launch');
+    // Running timers keep their Lock Screen clock across a relaunch; stopped
+    // ones lose theirs (D-044).
+    syncLiveTimersSoon(db.read, 'launch');
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') reconcileRemindersSoon(db.read, 'foreground');
+      if (state !== 'active') return;
+      reconcileRemindersSoon(db.read, 'foreground');
+      syncLiveTimersSoon(db.read, 'foreground');
     });
     return () => sub.remove();
   }, [db]);

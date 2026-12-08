@@ -84,3 +84,13 @@
 ## 2026-12-04: Wording
 - Dashboard day-plan card: "Plan today" → "Plan your day"; "Numbers to reach, things to finish" → "Set targets. Make things happen." (same line on the empty Dashboard row). Memos, Past Counters, Create your first Counter unchanged.
 - verify 152 + 103 pass; Maestro 13 and 19 pass on the Release simulator.
+
+## 2026-12-08: Rapid-tap lag, Recent activity alignment
+- Rapid-tap lag: sampled the main thread during 150 taps (Release sim). The number's colour (`color`) and the strip's live mini ring (SVG props) followed the arc's per-frame chase; neither can take Reanimated's synchronous path, so every frame was a full shadow-tree commit + layout + mount. Both now follow where the arc is headed (`headedProgress` / `ringTarget`), changing once per tap; the number colour still rides the arc during a ceremony count-up. Main-thread busy samples 1525 → 773; shadow-tree commits 301 → 33. Ring chase, number, MICRO, sound, haptics unchanged.
+- Dashboard Recent activity: the time column had no width, so "9:41 PM" / "10:05 PM" / "Yesterday" shifted the title and amount columns row to row. Fixed 84 pt, right-aligned (shrinks to fit for dates with a year).
+- verify: 152 unit + 103 integration pass; lint, format, typecheck clean. Maestro 01, 08, 09, 11, 14 pass on the Release simulator. Device feel check pending.
+
+## 2026-12-08: Running timer on the Lock Screen and Dynamic Island (D-044)
+- Live Activity per running timer: Lock Screen / Notification Center card (stopwatch, title, "Since 4:24 PM", ticking clock) and Dynamic Island (stopwatch + clock; expanded shows the title). Tapping opens the Counter. Stopping, discarding, archiving or deleting removes it.
+- Database-driven sync (`src/platform/liveActivity/liveTimers.ts`) on every timer/status change, launch and foreground; local module `modules/live-timer`; widget extension in `targets/live-timer`, added by `plugins/withLiveTimer.js` (no new npm dependency). No push, no network.
+- verify + Maestro 20 (new, passes twice in a row), 16, 09, 01 pass on the Release simulator. Device check pending.

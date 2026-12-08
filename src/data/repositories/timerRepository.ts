@@ -150,3 +150,16 @@ export function undoTimerStop(
     return { resumed: r.changes > 0 };
   });
 }
+
+/** A timer that is running now, for the Live Activity (D-044). */
+export type RunningTimerRow = { counterId: string; title: string; startedAt: number };
+
+/** Every active timer Counter whose timer is running, oldest first. */
+export async function runningTimers(read: SqlExecutor): Promise<RunningTimerRow[]> {
+  const rows = await read.all<{ id: string; title: string; timer_started_at: number }>(
+    `SELECT id, title, timer_started_at FROM counters
+     WHERE timer_started_at IS NOT NULL AND status = 'active' AND measure = 'time'
+     ORDER BY timer_started_at, id`,
+  );
+  return rows.map((r) => ({ counterId: r.id, title: r.title, startedAt: r.timer_started_at }));
+}

@@ -211,7 +211,12 @@ export function DashboardScreen() {
                       <Text style={styles.activityValue} numberOfLines={1}>
                         {entryText(a, a.value)}
                       </Text>
-                      <Text style={styles.activityTime}>
+                      <Text
+                        style={styles.activityTime}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
+                      >
                         {activityWhen(a.loggedAt, a.localDate, data.today)}
                       </Text>
                     </Pressable>
@@ -295,5 +300,13 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     flex: 1,
   },
-  activityTime: { ...type.caption, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  // A fixed column: "9:41 PM", "10:05 PM" and "Yesterday" differ in width,
+  // which shifted the title and amount columns from row to row.
+  activityTime: {
+    ...type.caption,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
+    width: 84,
+    textAlign: 'right',
+  },
 });

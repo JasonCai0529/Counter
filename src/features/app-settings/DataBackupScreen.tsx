@@ -11,6 +11,7 @@ import {
   pickBackupForRestore,
   restoreFromBackup,
 } from '../../platform/backup/backupService';
+import { syncLiveTimersSoon } from '../../platform/liveActivity/liveTimers';
 import { reconcileReminders } from '../../platform/notifications/notifications';
 import { useDb } from '../../services/DatabaseProvider';
 import { invalidateEverything, useCounterServices } from '../../services/useCounterServices';
@@ -72,6 +73,7 @@ export function DataBackupScreen() {
       qc.clear();
       await invalidateEverything(qc);
       await reconcileReminders(db.read, 'restore').catch(() => undefined);
+      syncLiveTimersSoon(db.read, 'restore');
       setStatus(
         `Restored ${plural(result.counters, 'Counter')} and ${plural(result.entries, 'entry', 'entries')}.`,
       );

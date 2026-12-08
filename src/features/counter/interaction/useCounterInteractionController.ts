@@ -107,6 +107,20 @@ export function useCounterInteractionController(a: Args) {
     return p < 0 ? 0 : p > 1 ? 1 : p;
   });
 
+  /**
+   * Where the arc is headed, not where it is: it moves once per tap instead of
+   * every frame of the chase. For things whose props can't take Reanimated's
+   * synchronous path (text colour, SVG): following the chase cost a full
+   * layout pass on every frame, which read as lag under rapid taps. While a
+   * ceremony counts up (follow off) it rides the arc itself.
+   */
+  const headedProgress = useDerivedValue(() => {
+    const t = targetSv.value;
+    if (t <= 0) return 0;
+    const p = (ringFollow.value === 1 ? ringTarget.value : ringValue.value) / t;
+    return p < 0 ? 0 : p > 1 ? 1 : p;
+  });
+
   /** One integrator drives both fill and pulse; nothing restarts per tap. */
   useFrameCallback((frame) => {
     const ms = frame.timeSincePreviousFrame;
@@ -294,6 +308,6 @@ export function useCounterInteractionController(a: Args) {
     onPressOut,
     syncFromDb,
     ledger,
-    values: { displayed, burst, buttonPress, ringValue, ringTarget, ringVel, ringFollow, ringPulse, ringProgress },
+    values: { displayed, burst, buttonPress, ringValue, ringTarget, ringVel, ringFollow, ringPulse, ringProgress, headedProgress },
   };
 }

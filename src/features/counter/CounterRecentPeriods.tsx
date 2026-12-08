@@ -45,6 +45,8 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 /**
  * The current period, driven by the gauge's own count — it fills as you tap
  * without a database call or a React render on the press path (protected).
+ * `live` must change per tap, not per frame: SVG props can't take
+ * Reanimated's synchronous path, so each change is a full layout pass.
  */
 function LiveRing({ live, denom, markReached, neutral }: { live: SharedValue<number>; denom: number; markReached: boolean; neutral: boolean }) {
   // rampAt is plain JS and would crash in a worklet; interpolateColor walks the same ramp.

@@ -1,0 +1,52 @@
+# The running timer's Live Activity (D-044): the clock is pinned to the Lock
+# Screen and the Dynamic Island while the timer runs, opens its Counter when
+# tapped, and is gone once the timer stops. The island and Lock Screen are
+# system UI: judge the screenshots (and a physical iPhone) by eye.
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Study'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Time it.*'
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'target-time-minutes'
+- inputText: '30'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Start counting'
+- tapOn:
+    id: 'add-button'
+- assertVisible: 'Timer running since .*'
+- pressKey: home
+- takeScreenshot: e2e/20-island-running
+# Notification Center shows the Lock Screen presentation.
+- swipe:
+    start: '15%,1%'
+    end: '15%,60%'
+    duration: 600
+- takeScreenshot: e2e/20-lock-screen
+- runFlow:
+    when:
+      visible: 'Allow'
+    commands:
+      - tapOn: 'Allow'
+# System UI text isn't in Maestro's view tree: tap the activity card by position.
+- tapOn:
+    point: '50%,81%'
+- extendedWaitUntil:
+    visible: 'Timer running since .*'
+    timeout: 8000
+- tapOn:
+    id: 'add-button'
+- extendedWaitUntil:
+    notVisible: 'Timer running since .*'
+    timeout: 5000
+- pressKey: home
+- takeScreenshot: e2e/20-island-stopped

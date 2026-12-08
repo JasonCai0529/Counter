@@ -42,6 +42,7 @@ import {
   reconcileRemindersSoon,
   requestPermission,
 } from '../platform/notifications/notifications';
+import { syncLiveTimersSoon } from '../platform/liveActivity/liveTimers';
 import { useDb } from './DatabaseProvider';
 import { queryKeys } from './queryKeys';
 
@@ -131,6 +132,8 @@ export function makeCounterServices(db: AppDatabase, qc: QueryClient) {
       const counter = await updateCounter(db, id, draft);
       invalidateCounter(qc, id);
       reconcileRemindersSoon(db.read, 'counter-updated');
+      // A renamed running timer shows its new name.
+      syncLiveTimersSoon(db.read, 'counter-updated');
       return counter;
     },
     /** Hot path: no invalidation here. The Counter controller settles caches. */
@@ -178,6 +181,7 @@ export function makeCounterServices(db: AppDatabase, qc: QueryClient) {
       const out = await startTimer(db, counterId);
       invalidateCounter(qc, counterId);
       reconcileRemindersSoon(db.read, 'timer-started');
+      syncLiveTimersSoon(db.read, 'timer-started');
       return out;
     },
     /**
@@ -185,22 +189,36 @@ export function makeCounterServices(db: AppDatabase, qc: QueryClient) {
      * Null when the session was too short to keep.
      */
     stopTimer(counterId: string) {
-      return stopTimer(db, counterId);
+      const out = stopTimer(db, counterId);
+      // Stopped (or not): the Lock Screen clock follows the database either way.
+      void out.then(
+        () => syncLiveTimersSoon(db.read, 'timer-stopped'),
+        () => syncLiveTimersSoon(db.read, 'timer-stop-failed'),
+      );
+      return out;
     },
     async discardTimer(counterId: string) {
       const out = await discardTimer(db, counterId);
       invalidateCounter(qc, counterId);
       reconcileRemindersSoon(db.read, 'timer-discarded');
+      syncLiveTimersSoon(db.read, 'timer-discarded');
       return out;
     },
     /** Raw, for the controller's Undo: it settles totals itself. */
     undoTimerStopRaw(stop: { counterId: string; entryIds: string[]; startedAt: number }) {
-      return undoTimerStop(db, stop);
+      const out = undoTimerStop(db, stop);
+      // Undo of a Stop resumes the session: its clock comes back.
+      void out.then(
+        () => syncLiveTimersSoon(db.read, 'timer-resumed'),
+        () => undefined,
+      );
+      return out;
     },
     async setStatus(id: string, status: CounterStatus) {
       const counter = await setCounterStatus(db, id, status);
       invalidateCounter(qc, id);
       reconcileRemindersSoon(db.read, `status-${status}`);
+      syncLiveTimersSoon(db.read, `status-${status}`);
       return counter;
     },
     async reorder(ids: readonly string[]) {
@@ -214,12 +232,14 @@ export function makeCounterServices(db: AppDatabase, qc: QueryClient) {
       qc.removeQueries({ queryKey: queryKeys.counterAll(id) });
       invalidateCounter(qc, id);
       reconcileRemindersSoon(db.read, 'counter-deleted');
+      syncLiveTimersSoon(db.read, 'counter-deleted');
     },
     async deleteAllData() {
       await deleteAllCounterData(db);
       deleteAllRewardFiles();
       await invalidateEverything(qc);
       await reconcileReminders(db.read, 'delete-all').catch(() => undefined);
+      syncLiveTimersSoon(db.read, 'delete-all');
     },
     async pickReward(counterId: string, kind: 'audio' | 'video') {
       const result =

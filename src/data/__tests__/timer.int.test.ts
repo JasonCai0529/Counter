@@ -8,6 +8,7 @@ import { recordProgress } from '../repositories/progressRepository';
 import { listReminderCandidates, saveReminder } from '../repositories/reminderRepository';
 import {
   discardTimer,
+  runningTimers,
   startTimer,
   stopTimer,
   undoTimerStop,
@@ -240,5 +241,34 @@ describe('v6 → v7 migration', () => {
     await conn.close();
     const reopened = await openTestDb({ dir, file });
     await reopened.dispose();
+  });
+});
+
+describe('running timers for the Live Activity (D-044)', () => {
+  it('lists only active timer Counters whose timer is running, oldest first', async () => {
+    const a = await study();
+    const b = await study();
+    const idle = await study();
+    const paused = await study();
+    await startTimer(db, b.id, CREATED + 1_000);
+    await startTimer(db, a.id, CREATED + 2_000);
+    await startTimer(db, paused.id, CREATED + 3_000);
+    await setCounterStatus(db, paused.id, 'archived');
+
+    expect(await runningTimers(db.read)).toEqual([
+      { counterId: b.id, title: 'Study', startedAt: CREATED + 1_000 },
+      { counterId: a.id, title: 'Study', startedAt: CREATED + 2_000 },
+    ]);
+    expect((await runningTimers(db.read)).map((t) => t.counterId)).not.toContain(idle.id);
+  });
+
+  it('drops a timer once it is stopped or discarded', async () => {
+    const a = await study();
+    const b = await study();
+    await startTimer(db, a.id, CREATED);
+    await startTimer(db, b.id, CREATED);
+    await stopTimer(db, a.id, CREATED + 30 * 60_000);
+    await discardTimer(db, b.id);
+    expect(await runningTimers(db.read)).toEqual([]);
   });
 });

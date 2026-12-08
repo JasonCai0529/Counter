@@ -468,3 +468,16 @@ How it is set up:
 **Context.** The editor set the memo's first line as a bold title by rebuilding the field's styled text on every keystroke. On iOS that resets the text view each time: selection, the edit menu, the cursor loupe, undo and keyboard suggestions all broke ("you can only type and delete").
 
 **Decision.** The editor is an uncontrolled `TextInput` (`defaultValue`, changes read through `onChangeText`) in one body style. iOS owns the text, so double-tap/drag selection, Cut/Copy/Paste/Replace/Look Up, the loupe, shake or three-finger undo/redo, dictation, autocorrect and text replacements all behave as in any iOS app. The first line still names the memo in the list and on the Dashboard; it is no longer bold inside the editor. No dependency was added (a rich-text/WebView editor would add weight, network/privacy review and a storage format change for no requested feature).
+
+## D-044: A running timer is pinned to the Lock Screen and Dynamic Island
+
+**Context.** A running timer was only visible inside the app. The user wants its clock pinned above notifications while it runs, and gone when it stops.
+
+**Decision.** Each running timer Counter gets an iOS Live Activity (ActivityKit): on the Lock Screen and in Notification Center it shows the stopwatch, the Counter's title, "Since <start time>" and the elapsed clock. The Dynamic Island shows the stopwatch and the clock, expanding to the title. The clock is `Text(timerInterval:)`, so iOS ticks it with no app updates. Tapping it opens the Counter (`counter://counter/<id>`).
+
+- **The database is the truth.** `syncLiveTimers` reads the running timers (`timer_started_at` set, active, time measure) and makes the activities match. It ends the missing or stale ones, updates a changed start and starts the new ones. It runs after start, stop, discard, undo-stop, status change, rename, delete, delete-all and restore, and on launch and every return to the foreground. A missed sync is corrected by the next one. Syncs never overlap.
+- **Local only.** `pushType: nil`: no push token, no `aps-environment` entitlement, no network. Failures are logged (`live_timer.sync_failed`, reason only, never titles) and never block a timer write.
+- **No new dependency.** A local Expo module (`modules/live-timer`) talks to ActivityKit. An in-house config plugin (`plugins/withLiveTimer.js`) adds the WidgetKit extension target `LiveTimer` (iOS 16.4+) and `NSSupportsLiveActivities` at prebuild. The activity type is compiled into both targets from two identical copies, and a unit test keeps them identical.
+- The user can switch Live Activities off in Settings; timers work exactly as before.
+
+**Limits.** iOS ends a Live Activity after about 8 hours (the clock then stays on the Lock Screen, stale, for up to 4 more). The timer itself keeps running in the database, and the next launch or foreground starts a fresh activity. Free provisioning needs an App ID for the extension (`com.jason.progresscounter.LiveTimer`), which Xcode creates automatically.

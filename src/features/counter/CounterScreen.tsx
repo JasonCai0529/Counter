@@ -458,12 +458,16 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
   // Worklets must capture shared values only. Referencing `ceremony.values.x`
   // would capture the whole controller object (refs included) and freeze it.
   const { dim, veil, cardFlip, cardScale } = ceremony.values;
-  const { ringProgress } = v;
+  const { headedProgress } = v;
   const dimStyle = useAnimatedStyle(() => ({ opacity: dim.value * SCRIM_MAX }));
   const veilStyle = useAnimatedStyle(() => ({ opacity: veil.value * SCRIM_MAX }));
-  /** The number wears the arc's colour at its own position on the ramp. */
+  /**
+   * The number wears the arc's colour at the number's own position on the
+   * ramp. `color` can't be updated synchronously, so it steps with the count
+   * rather than following every frame of the arc's chase.
+   */
   const numberStyle = useAnimatedStyle(() => ({
-    color: targeted ? interpolateColor(ringProgress.value, RAMP_STOPS, TEXT_RAMP) : color.textPrimary,
+    color: targeted ? interpolateColor(headedProgress.value, RAMP_STOPS, TEXT_RAMP) : color.textPrimary,
   }));
   /**
    * No preserve-3d in RN: each face carries its own perspective and rotation,
@@ -627,7 +631,8 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
         <CounterRecentPeriods
           rows={detail.recent}
           target={counter.target}
-          live={v.ringValue}
+          // Per tap, not per frame: SVG props would cost a layout pass every frame.
+          live={v.ringTarget}
           liveTotal={settledTotal}
           allOrNothing={oneGo}
           check={check}
