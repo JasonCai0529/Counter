@@ -8,7 +8,7 @@ The product promise is:
 
 > **Make progress feel like progress.**
 
-Read `README.md`, `DECISIONS.md`, `AGENTS.md`, and the relevant numbered `docs/` before making substantial changes.
+Read `docs/HANDOFF.md` (the specification handoff; the root `README.md` is the public product overview), `DECISIONS.md`, `AGENTS.md`, and the relevant numbered `docs/` before making substantial changes.
 
 ## Default working procedure
 

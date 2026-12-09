@@ -6,20 +6,20 @@ The specification is intentionally ordered from **why → what → experience �
 
 ## Reading order
 
-1. `docs/00_PRODUCT_PHILOSOPHY.md` — why Counter exists and the principles that should survive feature changes.
-2. `docs/01_PRODUCT_DEFINITION.md` — what V1 is, who it is for, and explicit scope/non-scope.
-3. `docs/02_PRODUCT_REQUIREMENTS.md` — exact user-visible behavior and core functional rules.
-4. `docs/03_UX_AND_INTERACTION_DESIGN.md` — information architecture, navigation, screens, states, and flows.
-5. `docs/04_DESIGN_SYSTEM.md` — visual, motion, sound, haptic, and accessibility language.
-6. `docs/05_SYSTEM_ARCHITECTURE.md` — production software architecture and technology choices.
-7. `docs/06_DATA_AND_DOMAIN_MODEL.md` — entities, SQLite schema, period semantics, migrations, and derived statistics.
-8. `docs/07_RELIABILITY_TESTING_AND_PERFORMANCE.md` — quality contract and validation requirements.
-9. `docs/08_PRIVACY_DATA_AND_PLATFORM.md` — local-first privacy, backup/restore, permissions, and iOS/App Store requirements.
-10. `docs/09_IMPLEMENTATION_ROADMAP.md` — dependency-ordered implementation phases.
-11. `docs/10_RELEASE_CRITERIA.md` — release gates and definition of shippable V1.
-12. `DECISIONS.md` — durable product/technical decisions and rationale.
-13. `AGENTS.md` — repository-wide instructions for any coding agent.
-14. `CLAUDE.md` — Claude Code operating procedure and task protocol.
+1. `00_PRODUCT_PHILOSOPHY.md` — why Counter exists and the principles that should survive feature changes.
+2. `01_PRODUCT_DEFINITION.md` — what V1 is, who it is for, and explicit scope/non-scope.
+3. `02_PRODUCT_REQUIREMENTS.md` — exact user-visible behavior and core functional rules.
+4. `03_UX_AND_INTERACTION_DESIGN.md` — information architecture, navigation, screens, states, and flows.
+5. `04_DESIGN_SYSTEM.md` — visual, motion, sound, haptic, and accessibility language.
+6. `05_SYSTEM_ARCHITECTURE.md` — production software architecture and technology choices.
+7. `06_DATA_AND_DOMAIN_MODEL.md` — entities, SQLite schema, period semantics, migrations, and derived statistics.
+8. `07_RELIABILITY_TESTING_AND_PERFORMANCE.md` — quality contract and validation requirements.
+9. `08_PRIVACY_DATA_AND_PLATFORM.md` — local-first privacy, backup/restore, permissions, and iOS/App Store requirements.
+10. `09_IMPLEMENTATION_ROADMAP.md` — dependency-ordered implementation phases.
+11. `10_RELEASE_CRITERIA.md` — release gates and definition of shippable V1.
+12. `../DECISIONS.md` — durable product/technical decisions and rationale.
+13. `../AGENTS.md` — repository-wide instructions for any coding agent.
+14. `../CLAUDE.md` — Claude Code operating procedure and task protocol.
 
 ## Source prototype
 
@@ -56,11 +56,11 @@ Counter helps users persist in activities whose real reward is delayed by turnin
 
 ## Conflict resolution
 
-If two documents appear to conflict, use this precedence unless a later explicit `DECISIONS.md` entry supersedes it:
+If two documents appear to conflict, use this precedence unless a later explicit `../DECISIONS.md` entry supersedes it:
 
 `00 → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09 → 10 → DECISIONS.md`
 
-`AGENTS.md` and `CLAUDE.md` govern how agents work, not product semantics.
+`../AGENTS.md` and `../CLAUDE.md` govern how agents work, not product semantics.
 
 ## Engineering rule
 
@@ -68,6 +68,6 @@ No agent should claim a task complete without showing what changed and what was 
 
 ## Implementation
 
-The production app lives at the repository root (`app/`, `src/`). How to run, test and the current
-release-criteria status are in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md). `Counter/` is the
+The production app lives at the repository root (`app/`, `src/`); the product overview is the root [`README.md`](../README.md). How to run, test and the current
+release-criteria status are in [`IMPLEMENTATION_STATUS.md`](../IMPLEMENTATION_STATUS.md). `Counter/` is the
 original prototype, kept only as a reference.
