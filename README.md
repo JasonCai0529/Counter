@@ -1,73 +1,122 @@
-# Counter — Product & Engineering Handoff
+<p align="center">
+  <img src="assets/icon.png" width="112" alt="Counter app icon" />
+</p>
 
-This repository specification set defines the production V1 of **Counter**, an iPhone progress-tracking application designed to make delayed, cumulative progress visible and emotionally tangible.
+<h1 align="center">Counter</h1>
 
-The specification is intentionally ordered from **why → what → experience → design → architecture → data → quality → privacy → execution → release**. Coding agents should not jump directly to the roadmap without understanding the product and its protected interaction core.
+<p align="center">
+  <strong>Make progress feel like progress.</strong><br />
+  A progress tracker for iPhone that turns every real-world effort into something you can see, hear and feel.
+</p>
 
-## Reading order
+<p align="center">
+  iPhone · iOS 16.4+ · Expo SDK 57 · React Native · TypeScript · SQLite · Local-only
+</p>
 
-1. `docs/00_PRODUCT_PHILOSOPHY.md` — why Counter exists and the principles that should survive feature changes.
-2. `docs/01_PRODUCT_DEFINITION.md` — what V1 is, who it is for, and explicit scope/non-scope.
-3. `docs/02_PRODUCT_REQUIREMENTS.md` — exact user-visible behavior and core functional rules.
-4. `docs/03_UX_AND_INTERACTION_DESIGN.md` — information architecture, navigation, screens, states, and flows.
-5. `docs/04_DESIGN_SYSTEM.md` — visual, motion, sound, haptic, and accessibility language.
-6. `docs/05_SYSTEM_ARCHITECTURE.md` — production software architecture and technology choices.
-7. `docs/06_DATA_AND_DOMAIN_MODEL.md` — entities, SQLite schema, period semantics, migrations, and derived statistics.
-8. `docs/07_RELIABILITY_TESTING_AND_PERFORMANCE.md` — quality contract and validation requirements.
-9. `docs/08_PRIVACY_DATA_AND_PLATFORM.md` — local-first privacy, backup/restore, permissions, and iOS/App Store requirements.
-10. `docs/09_IMPLEMENTATION_ROADMAP.md` — dependency-ordered implementation phases.
-11. `docs/10_RELEASE_CRITERIA.md` — release gates and definition of shippable V1.
-12. `DECISIONS.md` — durable product/technical decisions and rationale.
-13. `AGENTS.md` — repository-wide instructions for any coding agent.
-14. `CLAUDE.md` — Claude Code operating procedure and task protocol.
+<p align="center">
+  <img src="docs/media/demo.gif" width="300" alt="Tapping +1 from 41 to 50 push-ups: each tap moves the ring, then the target crossing dims the screen, counts up to 50 and bursts into confetti" />
+  <br />
+  <sub>Each tap answers at once. Crossing the target triggers one celebration, never two.</sub>
+</p>
 
-## Source prototype
+## Why Counter
 
-The starting prototype is an Expo/React Native application with a strong, tuned Counter interaction but an immature product shell. It already contains SQLite persistence, Tap/Amount modes, progress rings, haptics, sound, particles, target-crossing CEREMONY, reward media, and anchored period logic.
+The things most worth doing (reading, training, studying, a new language) pay off long after the effort. Counter closes that gap: every contribution moves a ring, fires a small acknowledgement, and adds to a total you can look back on.
 
-The production effort is therefore **not a rewrite**. The correct strategy is:
+It is **progress-first, not streak-first**. You define what counts, targets are optional, and a missed day never erases what you have already earned.
 
-> preserve the interaction core → harden architecture/data → build the product shell → validate → ship.
+## A look inside
 
-## Product in one sentence
+| Dashboard | Counter | Five ways to count | Statistics |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/media/dashboard.png" width="200" alt="Dashboard" /> | <img src="docs/media/counter.png" width="200" alt="Counter screen" /> | <img src="docs/media/counting-styles.png" width="200" alt="Counting styles" /> | <img src="docs/media/statistics.png" width="200" alt="Statistics" /> |
+| **Timer** | **Today's tasks** | **History** | **Just complete it** |
+| <img src="docs/media/timer.png" width="200" alt="Running timer" /> | <img src="docs/media/tasks.png" width="200" alt="Today's tasks" /> | <img src="docs/media/history.png" width="200" alt="History" /> | <img src="docs/media/just-complete.png" width="200" alt="Done-or-not Counter" /> |
 
-> **Make progress feel like progress.**
+## Features
 
-Counter helps users persist in activities whose real reward is delayed by turning each real-world contribution into visible, tactile, cumulative evidence.
+**Count anything, your way**
 
-## V1 summary
+- **Five counting styles.** One tap at a time, enter an amount, time it, in one go (your best single try counts) or just complete it.
+- **Optional targets** over a day, a week, a month or a lifetime. Days follow your calendar; weeks and months start the day you created the Counter.
+- **Amounts with context.** Add an optional note, and log for an earlier time when you forgot.
 
-- iPhone only; App Store target.
-- Expo + React Native + TypeScript.
-- Local-only; no account, backend, analytics, advertising, or cloud sync.
-- SQLite is authoritative storage.
-- Tap and Amount Counters.
-- Optional target.
-- Daily, Weekly, Monthly, Lifetime periods.
-- Daily = local calendar day; Weekly/Monthly remain creation-anchored.
-- Optional notes on Amount entries.
-- Immediate and historical correction/undo.
-- Dashboard + Counter + History + Statistics.
-- Per-Counter audio/video reward.
-- Active / Completed / Archived lifecycle.
-- Per-Counter inactivity reminder, opt-in, default 8 PM local, max five reminder notifications per day app-wide.
-- Explicit backup and restore.
-- Calm-at-rest visual system with expressive MICRO/CEREMONY feedback.
+**Feedback that feels earned**
 
-## Conflict resolution
+- **Every add is acknowledged.** The ring chases the new total while the number, particles, sound and haptics respond on the press itself.
+- **One celebration per target.** Crossing the target dims the screen, counts up and bursts. The database decides the crossing, so rapid taps still celebrate exactly once.
+- **Personal rewards.** Attach your own video or audio clip to a Counter, and it plays in that Counter's celebration.
 
-If two documents appear to conflict, use this precedence unless a later explicit `DECISIONS.md` entry supersedes it:
+**Timers that survive anything**
 
-`00 → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09 → 10 → DECISIONS.md`
+- **Start, stop, done.** A running session is stored as its start time, so it keeps counting through backgrounding, force-quits and restarts.
+- **On the Lock Screen and in the Dynamic Island.** A Live Activity shows the running clock. It is updated on the device itself, with no push service.
+- **Midnight-aware.** A session that runs past midnight is split between the two days.
 
-`AGENTS.md` and `CLAUDE.md` govern how agents work, not product semantics.
+**Plan the day**
 
-## Engineering rule
+- **Dashboard.** Today's summary, task plan and Counter tiles at a glance. Touch and hold a tile to drag your Counters into order.
+- **Today's tasks.** A short list of numbers to reach. A task can follow a Counter or count on its own, and yesterday's list repeats in one tap.
+- **Memos.** Plain native notes for everything else.
 
-No agent should claim a task complete without showing what changed and what was validated. For performance- or sensory-sensitive Counter changes, automated tests are necessary but not sufficient; physical iPhone Release-build validation is required.
+**An honest record**
 
-## Implementation
+- **Undo instantly, correct anytime.** Edit or delete any entry, and fill in a forgotten day from the period strip or History.
+- **History and statistics.** Browse every period, with charts, averages and best days. Totals are always recalculated from your raw entries, never stored separately.
+- **Keep finished goals.** Completed and archived Counters keep their full history under Past Counters.
 
-The production app lives at the repository root (`app/`, `src/`). How to run, test and the current
-release-criteria status are in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md). `Counter/` is the
-original prototype, kept only as a reference.
+**Private by design**
+
+- **No account, no backend, no analytics, no tracking.** Your data stays in SQLite on your iPhone.
+- **Backup and restore** to a single file you own.
+- **Gentle reminders.** Off by default. When on, a Counter reminds you only if nothing has been logged that day, at 8 PM unless you choose another time, and never more than five reminders a day across the app.
+
+## Engineering highlights
+
+- **Optimistic, serialized writes.** A press updates the number and animation immediately. Writes then queue into one SQLite transaction at a time, which owns the true total and the target crossing, and the screen reconciles quietly.
+- **Derived, never duplicated.** Totals, periods, statistics and task progress are computed from raw entries. The schema (v9) is migrated in transactions from the original prototype's data, and the version only advances after success.
+- **Smooth under pressure.** Animation runs on the UI thread with Reanimated worklets. Rapid tapping is tested to persist every tap across a restart.
+- **Native where it matters.** The Live Activity uses a local Expo module plus an in-house config plugin, with no extra dependency, push token or network use.
+- **Tested end to end.** 158 unit and component tests, 105 integration tests against real SQLite, and 20 Maestro journeys on the iOS simulator.
+
+**Stack:** Expo Router · TanStack Query · Reanimated · expo-sqlite · expo-notifications · ActivityKit/WidgetKit
+
+## Getting started
+
+Requires macOS with Xcode and Node.js.
+
+```bash
+npm install
+npm run ios            # Debug build on the iOS simulator
+npm run ios:release    # Release build: use this to judge feel and performance
+npm run verify         # typecheck, lint, format check, unit and SQLite integration tests
+```
+
+End-to-end journeys use [Maestro](https://maestro.mobile.dev) (Java 17+) against a booted simulator:
+
+```bash
+maestro test .maestro/
+```
+
+## Project structure
+
+```text
+app/            Expo Router routes
+src/domain/     Pure product rules: periods, target crossing, statistics, reminders, backup format
+src/data/       SQLite schema, migrations, write queue, repositories and queries
+src/features/   Screens, including the protected Counter interaction
+src/platform/   iOS services: audio, haptics, notifications, backup, Live Activity
+modules/        Local native module for the Live Activity
+targets/        Widget extension for the Lock Screen and Dynamic Island
+.maestro/       End-to-end journeys
+```
+
+## Documentation
+
+- [`docs/HANDOFF.md`](docs/HANDOFF.md): product and engineering specification, from philosophy to release criteria
+- [`DECISIONS.md`](DECISIONS.md): product and technical decisions, with their reasoning
+- [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md): how to run it and progress against the release criteria
+
+## Status
+
+Version 1 is feature-complete and passes its automated and simulator end-to-end suites. Validation on a physical iPhone and TestFlight distribution are in progress.
