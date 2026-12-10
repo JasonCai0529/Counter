@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { TaskDayReadModel } from '../../data/queries/readModels';
-import { type Memo, memoTitle } from '../../domain/memos/memo';
 import { Icon, type IconName, PrimaryButton } from '../../shared/components';
 import { color, FONT, radius, SCREEN_PADDING, space, type } from '../../shared/theme';
 import { COUNTER_IDEAS, type CounterIdea } from '../create-counter/ideas';
@@ -12,20 +11,16 @@ import { daySummaryLine } from '../tasks/TaskVisuals';
 /**
  * The Dashboard before the first Counter: one clear invitation, a few ideas
  * that open the wizard already filled in, and quiet ways to today's plan,
- * memos, Past Counters and Settings.
+ * Past Counters and Settings.
  */
 export function EmptyDashboard({
   tasks,
-  memos,
   pastCount,
 }: {
   tasks: TaskDayReadModel | undefined;
-  memos: Memo[] | undefined;
   pastCount: number;
 }) {
   const taskCount = tasks?.tasks.length ?? 0;
-  const memoCount = memos?.length ?? 0;
-  const latestMemo = memos?.[0];
 
   return (
     <View style={styles.root}>
@@ -72,18 +67,6 @@ export function EmptyDashboard({
             tasks && taskCount > 0
               ? `Today’s tasks, ${daySummaryLine(tasks.summary)}`
               : 'Plan your day'
-          }
-        />
-        <LinkRow
-          icon="memo"
-          title="Memos"
-          detail={latestMemo ? memoTitle(latestMemo.body) : 'Capture thoughts along the way.'}
-          onPress={() => router.push('/memos')}
-          testID="memos-card"
-          accessibilityLabel={
-            latestMemo
-              ? `Memos, ${memoCount} ${memoCount === 1 ? 'memo' : 'memos'}. ${memoTitle(latestMemo.body)}`
-              : 'Memos'
           }
         />
       </View>

@@ -1,5 +1,5 @@
 # The empty Dashboard: one invitation, ideas that open the wizard already
-# filled in, and quiet links to the day plan, memos, Past Counters, Settings.
+# filled in, and quiet links to the day plan, Past Counters, Settings.
 appId: com.jason.progresscounter
 ---
 - launchApp:
@@ -13,7 +13,7 @@ appId: com.jason.progresscounter
     element:
       id: 'settings-link'
 - assertVisible: 'Plan your day'
-- assertVisible: 'Memos'
+- assertNotVisible: 'Memos'
 - takeScreenshot: e2e/19-empty-bottom
 - scrollUntilVisible:
     element: 'Practice, Minutes practiced'

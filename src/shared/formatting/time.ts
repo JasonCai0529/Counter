@@ -33,22 +33,3 @@ export function formatDateTime(ms: number): string {
   const d = new Date(ms);
   return `${MONTHS[d.getMonth()]!.slice(0, 3)} ${d.getDate()}, ${formatClock(ms)}`;
 }
-
-/** A memo in the list (like Notes): "8:13 PM", "Yesterday", "Tuesday", "Oct 11", "Oct 11, 2025". */
-export function formatMemoWhen(ms: number, now: number = Date.now()): string {
-  const d = new Date(ms);
-  const today = new Date(now);
-  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
-  const DAY = 86_400_000;
-  if (ms >= startOfToday) return formatClock(ms);
-  if (ms >= startOfToday - DAY) return 'Yesterday';
-  if (ms >= startOfToday - 6 * DAY) return WEEKDAYS[d.getDay()]!;
-  const md = `${MONTHS[d.getMonth()]!.slice(0, 3)} ${d.getDate()}`;
-  return d.getFullYear() === today.getFullYear() ? md : `${md}, ${d.getFullYear()}`;
-}
-
-/** The editor's stamp: "December 4, 2026 at 8:13 PM". */
-export function formatMemoStamp(ms: number): string {
-  const d = new Date(ms);
-  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()} at ${formatClock(ms)}`;
-}

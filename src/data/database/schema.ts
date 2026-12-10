@@ -1,5 +1,5 @@
 /** Production schema version. PRAGMA user_version advances only after success. */
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 /**
  * docs/06 schema as of v4 — frozen: the v3→v4 migration builds exactly this.
@@ -129,22 +129,19 @@ ALTER TABLE day_tasks ADD COLUMN checkoff INTEGER NOT NULL DEFAULT 0 CHECK (chec
 `;
 
 /**
- * v8 → v9: memos (D-042). Plain text, standing apart from Counters: no
- * foreign keys, nothing derived. Additive; nothing existing changes.
+ * v9 → v10: Memos removed (D-045). v9 added a standalone `memos` table
+ * (D-042); the feature is gone, so the table and its index are dropped, memos
+ * included, as the owner chose. Nothing references it; no other table changes.
+ * A v8 database goes straight to v10 (it never had the table). New databases
+ * never create it.
  */
-export const SCHEMA_V9_STEP = `
-CREATE TABLE IF NOT EXISTS memos (
-  id TEXT PRIMARY KEY,
-  body TEXT NOT NULL CHECK (length(body) <= 20000),
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_memos_updated ON memos(updated_at DESC);
+export const SCHEMA_V10_STEP = `
+DROP INDEX IF EXISTS idx_memos_updated;
+DROP TABLE IF EXISTS memos;
 `;
 
 export const V4_TABLES = ['counters', 'entries', 'counter_rewards', 'counter_reminders'] as const;
-export const REQUIRED_TABLES = [...V4_TABLES, 'day_tasks', 'day_task_entries', 'memos'] as const;
+export const REQUIRED_TABLES = [...V4_TABLES, 'day_tasks', 'day_task_entries'] as const;
 
 /** Applied on every connection: SQLite pragmas are per-connection. */
 export const CONNECTION_PRAGMAS = `

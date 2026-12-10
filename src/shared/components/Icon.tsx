@@ -19,7 +19,6 @@ export type IconName =
   | 'gift'
   | 'play'
   | 'stop'
-  | 'memo'
   | 'trash'
   | 'book'
   | 'dumbbell'
@@ -91,12 +90,6 @@ export function Icon({
       {name === 'bell' && (
         <Path
           d="M6 16 V11 A6 6 0 0 1 18 11 V16 L19.5 18 H4.5 Z M10 20.5 A2 2 0 0 0 14 20.5"
-          {...common}
-        />
-      )}
-      {name === 'memo' && (
-        <Path
-          d="M7 3.5 H14.5 L19 8 V19 A1.5 1.5 0 0 1 17.5 20.5 H7 A1.5 1.5 0 0 1 5.5 19 V5 A1.5 1.5 0 0 1 7 3.5 Z M14.5 3.5 V8 H19 M8.5 12 H15.5 M8.5 15.5 H13.5"
           {...common}
         />
       )}

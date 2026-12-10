@@ -8,7 +8,7 @@ import { ScrollView } from 'react-native-gesture-handler';
 import type { DashboardReadModel } from '../../data/queries/readModels';
 import { dayHeading, PERIOD_THIS } from '../../domain/period/format';
 import { haptics } from '../../platform/haptics/haptics';
-import { useDashboard, useMemos, useTaskDay } from '../../services/queries';
+import { useDashboard, useTaskDay } from '../../services/queries';
 import { useDb } from '../../services/DatabaseProvider';
 import { refreshAfterWrites, useCounterServices } from '../../services/useCounterServices';
 import {
@@ -30,7 +30,6 @@ import { CounterTile } from './CounterTile';
 import { EmptyDashboard } from './EmptyDashboard';
 import { ReorderList } from './ReorderList';
 import { TodaySummaryCard } from './TodaySummaryCard';
-import { MemosCard } from './MemosCard';
 import { TodayTasksCard } from './TodayTasksCard';
 
 export { summarySentence } from './summary';
@@ -38,7 +37,6 @@ export { summarySentence } from './summary';
 export function DashboardScreen() {
   const query = useDashboard();
   const tasks = useTaskDay();
-  const memos = useMemos();
   const db = useDb();
   const qc = useQueryClient();
   const firstFocus = useRef(true);
@@ -145,7 +143,7 @@ export function DashboardScreen() {
         {header}
 
         {empty ? (
-          <EmptyDashboard tasks={tasks.data} memos={memos.data} pastCount={data.pastCount} />
+          <EmptyDashboard tasks={tasks.data} pastCount={data.pastCount} />
         ) : (
           <>
             {!reordering ? (
@@ -226,12 +224,6 @@ export function DashboardScreen() {
             ) : null}
           </>
         )}
-
-        {!empty && !reordering && memos.data ? (
-          <View style={styles.pad}>
-            <MemosCard memos={memos.data} now={now} onPress={() => router.push('/memos')} />
-          </View>
-        ) : null}
 
         {!empty && !reordering ? (
           <View style={styles.pad}>

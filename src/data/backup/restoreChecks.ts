@@ -55,8 +55,7 @@ export async function validateStagedDatabase(db: SqlExecutor): Promise<RestoreCh
        (SELECT COUNT(*) FROM day_tasks WHERE length(trim(title)) = 0 OR NOT (target > 0)
           OR checkoff NOT IN (0,1) OR (checkoff = 1 AND target <> 1)
           OR local_date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]') +
-       (SELECT COUNT(*) FROM day_task_entries WHERE NOT (value > 0) OR task_id IS NULL) +
-       (SELECT COUNT(*) FROM memos WHERE body IS NULL OR length(body) > 20000) AS n`,
+       (SELECT COUNT(*) FROM day_task_entries WHERE NOT (value > 0) OR task_id IS NULL) AS n`,
   );
   if ((bad?.n ?? 0) > 0)
     return { ok: false, reason: 'The backup contains data Counter can’t use.' };

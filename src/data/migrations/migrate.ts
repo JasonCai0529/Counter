@@ -7,7 +7,7 @@ import {
   SCHEMA_V6_STEP,
   SCHEMA_V7_STEP,
   SCHEMA_V8_STEP,
-  SCHEMA_V9_STEP,
+  SCHEMA_V10_STEP,
   SCHEMA_VERSION,
 } from '../database/schema';
 import type { SqlConnection } from '../database/types';
@@ -53,7 +53,6 @@ export async function migrateDatabase(
           await tx.exec(SCHEMA_V6_STEP);
           await tx.exec(SCHEMA_V7_STEP);
           await tx.exec(SCHEMA_V8_STEP);
-          await tx.exec(SCHEMA_V9_STEP);
           await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
         });
         log.info('db.created', { version: SCHEMA_VERSION });
@@ -122,13 +121,14 @@ export async function migrateDatabase(
       log.info('db.migrated.v8');
     }
 
-    if (version < 9) {
+    // v9 (memos) was dropped again in v10, so a v8 database skips it.
+    if (version < 10) {
       await inTransaction(db, async (tx) => {
-        await tx.exec(SCHEMA_V9_STEP);
-        await tx.exec('PRAGMA user_version = 9');
+        await tx.exec(SCHEMA_V10_STEP);
+        await tx.exec('PRAGMA user_version = 10');
       });
-      version = 9;
-      log.info('db.migrated.v9');
+      version = 10;
+      log.info('db.migrated.v10');
     }
 
     for (const table of REQUIRED_TABLES) {

@@ -57,7 +57,6 @@ It is **progress-first, not streak-first**. You define what counts, targets are 
 
 - **Dashboard.** Today's summary, task plan and Counter tiles at a glance. Touch and hold a tile to drag your Counters into order.
 - **Today's tasks.** A short list of numbers to reach. A task can follow a Counter or count on its own, and yesterday's list repeats in one tap.
-- **Memos.** Plain native notes for everything else.
 
 **An honest record**
 

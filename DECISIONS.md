@@ -440,6 +440,8 @@ How it is set up:
 
 ## D-042 — Memos
 
+> **Superseded by D-045:** Memos were removed in schema v10.
+
 **Decision:** Memos are plain text notes in the spirit of iOS Notes, for writing things down and nothing more: no folders, formatting, attachments or links to Counters.
 
 - **Where:**
@@ -465,6 +467,8 @@ How it is set up:
 
 ## D-043: The memo editor is a plain native iOS text view
 
+> **Superseded by D-045:** Memos were removed in schema v10.
+
 **Context.** The editor set the memo's first line as a bold title by rebuilding the field's styled text on every keystroke. On iOS that resets the text view each time: selection, the edit menu, the cursor loupe, undo and keyboard suggestions all broke ("you can only type and delete").
 
 **Decision.** The editor is an uncontrolled `TextInput` (`defaultValue`, changes read through `onChangeText`) in one body style. iOS owns the text, so double-tap/drag selection, Cut/Copy/Paste/Replace/Look Up, the loupe, shake or three-finger undo/redo, dictation, autocorrect and text replacements all behave as in any iOS app. The first line still names the memo in the list and on the Dashboard; it is no longer bold inside the editor. No dependency was added (a rich-text/WebView editor would add weight, network/privacy review and a storage format change for no requested feature).
@@ -481,3 +485,14 @@ How it is set up:
 - The user can switch Live Activities off in Settings; timers work exactly as before.
 
 **Limits.** iOS ends a Live Activity after about 8 hours (the clock then stays on the Lock Screen, stale, for up to 4 more). The timer itself keeps running in the database, and the next launch or foreground starts a fresh activity. Free provisioning needs an App ID for the extension (`com.jason.progresscounter.LiveTimer`), which Xcode creates automatically.
+
+## D-045: Memos removed
+
+**Context.** Memos (D-042, D-043) duplicated what dedicated note apps already do better, and they pulled Counter away from its one job: making progress feel like progress.
+
+**Decision.** The feature is gone: the `/memos` list and editor, the Dashboard Memos card, the Memos link on the empty Dashboard, and the code behind them (domain, repository, services, query, icon, time formatters).
+
+- **Data (schema v10).** At the owner's request, the `memos` table and its index are dropped, memos included. A v9 database loses its memos on upgrade. A v8 database goes straight to v10, and new databases never create the table. A restored v9 backup migrates the same way, so its memos are dropped too. Nothing else changes.
+- "Delete all data" and the backup description no longer mention memos.
+
+**Status:** Accepted (schema v10).

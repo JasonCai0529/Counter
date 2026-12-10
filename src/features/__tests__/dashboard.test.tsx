@@ -21,7 +21,6 @@ let mockTasks: { data?: TaskDayReadModel } = {};
 jest.mock('../../services/queries', () => ({
   useDashboard: () => ({ ...mockState, refetch: jest.fn() }),
   useTaskDay: () => mockTasks,
-  useMemos: () => ({ data: [] }),
 }));
 jest.mock('../../services/useCounterServices', () => ({
   useCounterServices: () => ({ reorder: mockReorder }),
@@ -79,7 +78,7 @@ describe('dashboard', () => {
     await renderWithProviders(<DashboardScreen />);
     expect(screen.getByText('Create your first Counter')).toBeTruthy();
     expect(screen.queryByTestId('today-summary')).toBeNull();
-    // Ideas open the wizard already filled in; the day plan and memos stay one tap away.
+    // Ideas open the wizard already filled in; the day plan stays one tap away.
     const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
     router.push.mockClear();
     await fireEvent.press(screen.getByLabelText('Reading, Pages read'));
@@ -88,7 +87,7 @@ describe('dashboard', () => {
       params: { idea: 'reading' },
     });
     expect(screen.getByTestId('today-tasks-card')).toBeTruthy();
-    expect(screen.getByTestId('memos-card')).toBeTruthy();
+    expect(screen.queryByTestId('memos-card')).toBeNull();
     expect(screen.getByTestId('settings-link')).toBeTruthy();
   });
 
