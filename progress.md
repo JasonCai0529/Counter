@@ -94,3 +94,12 @@
 - Live Activity per running timer: Lock Screen / Notification Center card (stopwatch, title, "Since 4:24 PM", ticking clock) and Dynamic Island (stopwatch + clock; expanded shows the title). Tapping opens the Counter. Stopping, discarding, archiving or deleting removes it.
 - Database-driven sync (`src/platform/liveActivity/liveTimers.ts`) on every timer/status change, launch and foreground; local module `modules/live-timer`; widget extension in `targets/live-timer`, added by `plugins/withLiveTimer.js` (no new npm dependency). No push, no network.
 - verify + Maestro 20 (new, passes twice in a row), 16, 09, 01 pass on the Release simulator. Device check pending.
+
+## 2026-12-09: Memos removed (D-045)
+- Deleted the Memos list/editor routes, Dashboard Memos card, empty-Dashboard Memos link, memo domain/repository/services/query key, `memo` icon, memo time formatters, their unit/integration tests and Maestro 18.
+- Schema v10: drops `memos` + `idx_memos_updated` (owner chose permanent deletion). v8 skips straight to v10; fresh DBs never create it; restored v9 backups migrate the same way. Restore checks and "Delete all data" no longer touch memos.
+- New `memosRemoved.int.test.ts` (v9→v10, v8→v10, fresh DB). Maestro 19 now asserts no Memos link.
+- verify: typecheck, lint, format clean; 153 unit + 101 integration pass. Not yet run on the simulator/device.
+
+## 2026-12-09: App icon without the plus
+- assets/icon.png (1024, opaque), splash-icon.png (1024, transparent), favicon.png (48): the Twelve Marks dial ("Counter logo concepts" artifact, FinalClockIcon `full`) with the centre plus removed. Same geometry and colours, rendered with CoreGraphics. Takes effect on the next native build.
