@@ -25,11 +25,13 @@ appId: com.jason.progresscounter
     timeout: 4000
 # Into yesterday: the period can be added to, and its entries corrected.
 - tapOn: '.*: 2 / 3 sessions'
-- assertVisible: 'Add to Yesterday'
+- assertVisible: 'A past day. Anything you add counts for Yesterday, not today.'
+- assertVisible: 'Add one to Yesterday'
 - assertVisible: 'Tap an entry to change or delete it.'
 - takeScreenshot: e2e/15-period
+# The entry, not the page's +1 Add button.
 - tapOn:
-    text: '\+1'
+    text: '\+1 at .*'
     index: 0
 - assertVisible: 'One tap'
 - assertVisible: 'Logged yesterday at .*'

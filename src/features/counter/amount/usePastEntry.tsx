@@ -71,6 +71,19 @@ export function usePastEntry(
     }
   };
 
+  /**
+   * Records straight away, without the sheet: the past-day page's own Add
+   * (D-048). Rejects on failure; the caller says so.
+   */
+  const record = useCallback(
+    async (s: PastSubmission) => {
+      const outcome = await services.recordPast({ counterId: counter.id, ...s });
+      onRecorded(outcome, s, today);
+      return outcome;
+    },
+    [services, counter.id, onRecorded, today],
+  );
+
   const sheet =
     state && range ? (
       <PastEntrySheet
@@ -86,7 +99,7 @@ export function usePastEntry(
       />
     ) : null;
 
-  return { canLog: range != null, range, open, sheet };
+  return { canLog: range != null, range, open, record, sheet };
 }
 
 /**
@@ -115,5 +128,6 @@ export function usePastEntryWithUndo(counter: Counter, topOffset: number) {
       <Toast ref={toastRef} topInset={topOffset - 8} />
     </>
   );
-  return { canLog: past.canLog, range: past.range, open: past.open, overlay };
+  const fail = (e: unknown) => toastRef.current?.show(userMessageOf(e, 'progress_write_failed'), 'error');
+  return { canLog: past.canLog, range: past.range, open: past.open, record: past.record, fail, overlay };
 }

@@ -119,3 +119,9 @@
 - Device build with Xcode 27.2 / iOS 27.2 SDK trapped at launch on the iPhone (iOS 27.2.1): `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`. New `plugins/withSceneLifecycle.js` adds the scene manifest (`EXExpoAppSceneDelegate`) and makes AppDelegate an `ExpoReactNativeFactoryProvider`; applied to the current ios/ too.
 - Native icon/splash assets in ios/ refreshed from assets/ (they only update at prebuild).
 - Simulator (iOS 26.5) Release: Maestro 01, 20, 13, 21 pass. iPhone: installed, launched, running, no new crash log.
+
+## 2026-12-10: Earlier period as its own Counter page (D-048)
+- Strip rings and History rows open the period page: ring at that period's total, Add, entries below. Banner "A past day. Anything you add counts for <day>, not today."; the first add of a visit asks "Add to <day>?". Daily tap/check add directly (optimistic ring, Undo); others use the D-036 sheet. Current period: ring and entries, no banner or Add.
+- The Counter screen no longer hosts the past-entry sheet (its Undo path removed).
+- Maestro 14 rewritten, 15 adjusted; 01, 02, 14, 15 pass on the Release simulator (iOS 26.5). typecheck, lint, format clean; 154 unit + 114 integration pass.
+

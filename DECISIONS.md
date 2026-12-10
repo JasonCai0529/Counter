@@ -536,3 +536,17 @@ The plugin is idempotent and fails loudly if the template changes shape. No new 
 **Validation.** Release builds on the iOS 26.5 simulator pass Maestro 01, 13, 20 and 21. On the iPhone (iOS 27.2.1) the app launches and stays running. Because the simulator can't catch iOS 27-only launch checks, device builds made with a new Xcode must be launch-checked on the iPhone.
 
 **Status:** Accepted.
+
+---
+
+## D-048 — An earlier period opens as its own Counter page
+
+**Decision:** Tapping an earlier ring in the Counter's recent-periods strip, or a period in History, opens that period's page. The page shows the Counter's ring at that period's total, an Add button, and the period's entries below, which can still be corrected as in D-037. A pale yellow banner stays at the top: "A past day. Anything you add counts for <day>, not today." 
+
+The first add on each visit asks "Add to <day>?" and explains that the day has passed. Later adds on the same visit record straight away, each with Undo. For a daily tap Counter, +1 records one entry. For a daily done/not-done Counter, the button marks the day done. Amount, timer and weekly or monthly Counters open the D-036 sheet, which already names the day and previews the change before saving.
+
+The past still fills quietly: no MICRO, no CEREMONY. The current period's page shows its ring and entries without the banner or an Add, because the Counter screen owns the current period. The strip no longer opens the sheet directly, and History's "Add for an earlier day" is unchanged.
+
+**Rationale:** A day you open should look like the Counter you know. A banner and a one-time confirmation make it hard to change the past by mistake, without slowing down a run of corrections.
+
+**Status:** Accepted.

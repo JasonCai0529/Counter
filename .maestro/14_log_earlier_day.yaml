@@ -1,4 +1,5 @@
-# Log progress for an earlier day from the recent-periods strip (D-036).
+# An earlier day from the recent-periods strip opens that day's own page:
+# its ring, its entries, and an Add that records for that day (D-036, D-048).
 # Run setup/14_create_gym.yaml, then scripts/backdate-counter.sh, then this
 # with -e YESTERDAY=<yyyy-mm-dd>.
 appId: com.jason.progresscounter
@@ -9,33 +10,37 @@ appId: com.jason.progresscounter
 - takeScreenshot: e2e/14-strip
 - tapOn:
     id: 'period-${YESTERDAY}'
-- assertVisible: 'Yesterday'
-- assertVisible: 'Nothing logged for Yesterday yet'
-- tapOn: 'One more'
-- tapOn: 'One more'
-- assertVisible: 'Yesterday reaches its target: 3 of 3 sessions.'
-- takeScreenshot: e2e/14-sheet
+- assertVisible: 'A past day. Anything you add counts for Yesterday, not today.'
+- assertVisible: 'Yesterday: 0 of 3 sessions.*'
+- takeScreenshot: e2e/14-day-page
+# The first add of a visit asks first; later ones don't.
 - tapOn:
-    id: 'past-submit'
-- assertVisible: '\+3 sessions for Yesterday'
-# The past fills quietly: no celebration, and today is untouched.
+    id: 'add-button'
+- assertVisible: 'Add to Yesterday\?'
+- assertVisible: 'Yesterday has passed. What you add here is recorded for that day, not today.'
+- takeScreenshot: e2e/14-confirm
+- tapOn: 'Add'
+- assertVisible: '\+1 sessions for Yesterday'
+- tapOn:
+    id: 'add-button'
+- tapOn:
+    id: 'add-button'
+- extendedWaitUntil:
+    visible: 'Yesterday: 3 of 3 sessions, 3 entries, target reached'
+    timeout: 4000
+# The past fills quietly: no celebration.
 - assertNotVisible: 'Target reached. Dismiss celebration'
-- assertVisible: '0 of 3 sessions today'
-- assertVisible: '.*: 3 of 3, target reached'
 - takeScreenshot: e2e/14-filled
-# Undo removes all three taps.
+# Undo removes the latest tap.
 - tapOn:
     id: 'undo-button'
 - extendedWaitUntil:
-    notVisible: '.*: 3 of 3, target reached'
-    timeout: 3000
-# Log again; History shows the day with its new total.
-- tapOn:
-    id: 'period-${YESTERDAY}'
-- tapOn: 'One more'
-- tapOn:
-    id: 'past-submit'
-- assertVisible: '\+2 sessions for Yesterday'
+    visible: 'Yesterday: 2 of 3 sessions, 2 entries'
+    timeout: 4000
+# Today is untouched; the strip shows yesterday's new total.
+# Native back buttons carry the previous screen's title.
+- tapOn: 'Counter'
+- assertVisible: '0 of 3 sessions today'
 - assertVisible: '.*: 2 of 3'
 - tapOn: 'History'
 - assertVisible: 'Daily periods for Gym.*'

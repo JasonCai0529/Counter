@@ -1,20 +1,34 @@
 import { Stack } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text } from '../../shared/components/Text';
+import { useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import type { CounterReadModel } from '../../data/queries/readModels';
-import { dayHeading, windowRange } from '../../domain/period/format';
+import { dayHeading, PERIOD_THIS, windowRange } from '../../domain/period/format';
 import { lastDateOf, windowFromKey } from '../../domain/period/periods';
+import { haptics } from '../../platform/haptics/haptics';
 import { useWindowTotal } from '../../services/queries';
-import { useToday } from '../../shared/hooks/useToday';
-import { usePastEntryWithUndo } from '../counter/amount/usePastEntry';
-import { AddEarlierButton } from './AddEarlierButton';
-import { EmptyState, Screen } from '../../shared/components';
+import { confirm, EmptyState, Icon, Screen } from '../../shared/components';
+import { Text } from '../../shared/components/Text';
+import { formatDuration } from '../../shared/formatting/duration';
 import { displayUnit, doneText, numberFormat, spokenAmount } from '../../shared/formatting/measure';
-import { plural } from '../../shared/formatting/numbers';
-import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
+import { formatValue, plural } from '../../shared/formatting/numbers';
+import { useToday } from '../../shared/hooks/useToday';
+import { color, FONT, radius, SCREEN_PADDING, space, TEXT_RAMP, type } from '../../shared/theme';
+import { usePastEntryWithUndo } from '../counter/amount/usePastEntry';
+import { CounterAddButton } from '../counter/interaction/CounterAddButton';
+import { CounterProgressRing, RING_HOLE } from '../counter/interaction/CounterProgressRing';
 import { EntriesList } from './EntriesList';
 
+const PRESS_MS = 70;
+
+/**
+ * An earlier day (or week, or month) as its own Counter page (D-048): the
+ * Counter's ring at that period's total, its entries below, and an Add that
+ * records for that period. A banner says so the whole time, and the first
+ * add of a visit asks first. The past still fills quietly (D-036): no MICRO,
+ * no CEREMONY. The current period belongs to the Counter screen.
+ */
 export function PeriodDetailScreen({
   detail,
   periodKey,
@@ -24,10 +38,27 @@ export function PeriodDetailScreen({
 }) {
   const { counter } = detail;
   const window = windowFromKey(counter.period, counter.anchorDate, periodKey);
-  const oneGo = counter.goal === 'single';
   const total = useWindowTotal(counter.id, window, counter.goal);
   const today = useToday();
   const past = usePastEntryWithUndo(counter, space.xs);
+  /** Adds not yet confirmed by the database, so the ring answers at once. */
+  const [pending, setPending] = useState(0);
+  const confirmed = useRef(false);
+
+  const targeted = counter.target != null;
+  const oneGo = counter.goal === 'single';
+  const timed = counter.measure === 'time';
+  const check = counter.measure === 'check';
+  const t = (total.data?.total ?? 0) + pending;
+  const fraction = targeted ? Math.min(1, t / counter.target!) : 0;
+
+  const progress = useSharedValue(fraction);
+  const pulse = useSharedValue(1);
+  const press = useSharedValue(0);
+  useEffect(() => {
+    progress.value = withTiming(fraction, { duration: 320 });
+  }, [fraction, progress]);
+
   if (!window) {
     return (
       <Screen>
@@ -38,76 +69,168 @@ export function PeriodDetailScreen({
       </Screen>
     );
   }
-  const t = total.data?.total ?? 0;
-  const reached = counter.target != null && t >= counter.target;
+  // The current period's Add (with MICRO and CEREMONY) lives on the Counter screen.
+  const isCurrent = window.start === detail.window.start;
+
+  const daily = counter.period === 'daily';
+  const lastDay = lastDateOf(window);
+  const when = daily ? dayHeading(window.start, today) : windowRange(window);
+  const thatPeriod = daily ? when : counter.period === 'weekly' ? 'that week' : 'that month';
+  const reached = targeted && t >= counter.target!;
+  const addable =
+    !isCurrent &&
+    (!check || !reached) &&
+    past.range != null &&
+    lastDay != null &&
+    lastDay <= past.range.last &&
+    window.start >= past.range.first;
+  /** A tap Counter's daily +1, or a check Counter's done, records at once; the rest use the sheet. */
+  const direct = daily && (check || (counter.mode === 'tap' && !timed));
+
   const fmt = numberFormat(counter);
   const unit = displayUnit(counter);
-  const timed = counter.measure === 'time';
-  const check = counter.measure === 'check';
-  const summary = check
-    ? doneText(t)
-    : `${oneGo ? (timed ? 'Longest session ' : 'Best attempt ') : ''}${timed ? spokenAmount(counter, t) : fmt(t)}${counter.target != null ? ` of ${timed ? spokenAmount(counter, counter.target) : fmt(counter.target)}` : ''}`;
-  // Spoken: "85 of 120 min, 2 entries"; the unit stays with its number.
   const spoken = [
-    `${summary}${unit ? ` ${unit}` : ''}`,
+    `${isCurrent ? '' : `${when}: `}${check ? doneText(t) : `${oneGo ? 'best attempt ' : ''}${timed ? spokenAmount(counter, t) : fmt(t)}${targeted ? ` of ${timed ? spokenAmount(counter, counter.target!) : fmt(counter.target!)}` : ''}${unit ? ` ${unit}` : ''}`}`,
     total.data ? plural(total.data.entryCount, 'entry', 'entries') : null,
     reached && !check ? 'target reached' : null,
   ]
     .filter(Boolean)
     .join(', ');
-  const meta = check
-    ? reached
-      ? 'Completed'
-      : 'Not completed'
-    : [
-        oneGo
-          ? unit
-            ? `${unit}, best attempt`
-            : timed
-              ? 'longest session'
-              : 'best attempt'
-          : unit || null,
-        total.data ? plural(total.data.entryCount, 'entry', 'entries') : null,
-        reached ? 'target reached' : null,
-      ]
-        .filter(Boolean)
-        .join(', ');
-  // Only a period that has ended can be added to here; the current one has the Add button.
-  const lastDay = lastDateOf(window);
-  const addable =
-    (!check || !reached) && past.range != null && lastDay != null && lastDay <= past.range.last;
-  const addLabel = check
-    ? 'Mark as done'
-    : counter.period === 'daily'
-      ? `Add to ${dayHeading(window.start, today)}`
-      : `Add to this ${counter.period === 'weekly' ? 'week' : 'month'}`;
+
+  /** Once per visit: this changes a day that has passed. */
+  const askFirst = async () => {
+    if (confirmed.current) return true;
+    const ok = await confirm({
+      title: check ? `Mark ${when} as done?` : `Add to ${when}?`,
+      message: `${when} has passed. What you add here is recorded for ${daily ? 'that day' : thatPeriod}, not today.`,
+      confirmLabel: check ? 'Mark done' : 'Add',
+    });
+    confirmed.current = ok;
+    return ok;
+  };
+
+  const add = async () => {
+    if (!addable || lastDay == null) return;
+    if (!direct) {
+      // The sheet names the day and previews the change before anything is saved.
+      past.open(lastDay);
+      return;
+    }
+    if (!(await askFirst())) return;
+    haptics.progressPress();
+    pulse.value = withSequence(
+      withTiming(1.03, { duration: 90 }),
+      withTiming(1, { duration: 220 }),
+    );
+    setPending((p) => p + 1);
+    try {
+      await past.record({ localDate: lastDay, value: 1, note: null });
+    } catch (e) {
+      past.fail(e);
+    } finally {
+      setPending((p) => p - 1);
+    }
+  };
+
+  const target = targeted
+    ? timed
+      ? formatDuration(counter.target!)
+      : formatValue(counter.target!)
+    : null;
+  const label = check ? (reached ? 'Done' : 'Mark done') : counter.mode === 'tap' ? '+1' : '+';
+
+  const header = (
+    <View style={styles.header}>
+      {isCurrent ? null : (
+        <View style={styles.banner} accessibilityRole="text">
+          <Icon name="calendarCheck" size={18} tint={color.textPrimary} strokeWidth={2.2} />
+          <Text style={styles.bannerText}>
+            {daily ? 'A past day.' : `A past ${counter.period === 'weekly' ? 'week' : 'month'}.`}{' '}
+            {addable
+              ? `Anything you add counts for ${daily ? when : thatPeriod}, not today.`
+              : 'Its entries are below.'}
+          </Text>
+        </View>
+      )}
+
+      <View style={styles.card} accessible accessibilityLabel={spoken}>
+        <CounterProgressRing
+          progress={progress}
+          pulse={pulse}
+          targetless={!targeted}
+          solid={oneGo || check}
+          tickColor={color.card}
+          footer={
+            target ? (
+              <Text style={styles.targetValue}>{target}</Text>
+            ) : (
+              <Text style={styles.caption}>{isCurrent ? PERIOD_THIS[counter.period] : when}</Text>
+            )
+          }
+        >
+          <View style={styles.readout}>
+            <Text style={styles.bigNumber} numberOfLines={1} adjustsFontSizeToFit>
+              {!total.data
+                ? ' '
+                : check
+                  ? t >= 1
+                    ? 'Done'
+                    : '—'
+                  : timed
+                    ? formatDuration(t)
+                    : fmt(t)}
+            </Text>
+            {unit && !check && !timed ? (
+              <Text style={styles.unit} numberOfLines={1}>
+                {unit}
+              </Text>
+            ) : null}
+            {oneGo ? (
+              <Text style={styles.caption}>{timed ? 'longest session' : 'best attempt'}</Text>
+            ) : null}
+          </View>
+        </CounterProgressRing>
+      </View>
+
+      {addable ? (
+        <View style={styles.addZone}>
+          <CounterAddButton
+            progress={progress}
+            press={press}
+            label={check ? '✓' : label}
+            accessibilityLabel={
+              check
+                ? `Mark ${when} as done`
+                : counter.mode === 'tap' && direct
+                  ? `Add one to ${when}`
+                  : `Add to ${when}`
+            }
+            accessibilityHint={`Records for ${when}, not today`}
+            onPressIn={() => {
+              press.value = withTiming(1, { duration: PRESS_MS });
+            }}
+            onPressOut={() => {
+              press.value = withTiming(0, { duration: PRESS_MS * 2 });
+              void add();
+            }}
+            onAccessibilityTap={() => void add()}
+          />
+        </View>
+      ) : null}
+      <Text style={styles.hint}>Tap an entry to change or delete it.</Text>
+    </View>
+  );
+
   return (
     <View style={styles.fill}>
-      <Stack.Screen options={{ title: windowRange(window) }} />
+      <Stack.Screen options={{ title: `${counter.title} · ${when}` }} />
       <EntriesList
         counter={counter}
         window={window}
-        emptyTitle="Nothing was recorded in this period."
-        header={
-          <View style={styles.header}>
-            {/* The figures read as one sentence; the hint and the button stay reachable. */}
-            <View accessible accessibilityLabel={spoken}>
-              <Text style={styles.total}>
-                {!total.data ? ' ' : check ? (reached ? 'Done' : 'Not done') : fmt(t)}
-                {counter.target != null && !check ? (
-                  <Text style={styles.of}> / {fmt(counter.target)}</Text>
-                ) : null}
-              </Text>
-              <Text style={styles.meta}>{meta}</Text>
-            </View>
-            <Text style={styles.hint}>Tap an entry to change or delete it.</Text>
-            {addable ? (
-              <View style={styles.add}>
-                <AddEarlierButton label={addLabel} onPress={() => past.open(lastDay)} />
-              </View>
-            ) : null}
-          </View>
+        emptyTitle={
+          daily ? 'Nothing was recorded that day.' : 'Nothing was recorded in this period.'
         }
+        header={header}
       />
       {past.overlay}
     </View>
@@ -116,15 +239,55 @@ export function PeriodDetailScreen({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  add: { marginTop: space.sm },
-  header: { paddingHorizontal: SCREEN_PADDING + 4, paddingTop: space.sm, gap: 2 },
-  total: {
-    fontSize: 44,
+  header: {
+    paddingHorizontal: SCREEN_PADDING,
+    paddingTop: space.sm,
+    alignItems: 'center',
+    gap: space.md,
+  },
+  banner: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.control,
+    backgroundColor: '#FFF4D6',
+  },
+  bannerText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    color: color.textPrimary,
+    lineHeight: 19,
+  },
+  card: { alignItems: 'center', padding: 14, borderRadius: 40, backgroundColor: color.card },
+  readout: { alignItems: 'center' },
+  bigNumber: {
+    fontFamily: FONT.display,
+    color: color.textPrimary,
+    fontSize: 72,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
-    color: color.textPrimary,
+    textAlign: 'center',
+    width: RING_HOLE,
   },
-  of: { fontSize: 24, color: color.textSecondary, fontWeight: '700' },
-  meta: { ...type.secondary },
-  hint: { ...type.caption, fontWeight: '500', marginTop: space.xs },
+  unit: {
+    marginTop: -6,
+    maxWidth: RING_HOLE,
+    color: color.textSecondary,
+    fontSize: 15,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+  },
+  targetValue: {
+    color: TEXT_RAMP[TEXT_RAMP.length - 1],
+    fontSize: 26,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  caption: { color: color.textSecondary, fontSize: 13, fontWeight: '700' },
+  addZone: { marginTop: -space.xs },
+  hint: { ...type.caption, fontWeight: '500', alignSelf: 'flex-start' },
 });

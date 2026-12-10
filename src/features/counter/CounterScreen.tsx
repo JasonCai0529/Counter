@@ -13,7 +13,6 @@ import type { StopOutcome } from '../../data/repositories/timerRepository';
 import { startOfLocalDate } from '../../domain/period/calendarDate';
 import { liveMinutes, MIN_SESSION_MS } from '../../domain/timer/session';
 import { PERIOD_THIS, timeLeft, windowRange } from '../../domain/period/format';
-import { lastDateOf } from '../../domain/period/periods';
 import { useSounds } from '../../platform/audio/sounds';
 import { haptics } from '../../platform/haptics/haptics';
 import { playableRewardUri } from '../../platform/media/rewardFiles';
@@ -31,7 +30,6 @@ import { useReduceMotion } from '../../shared/hooks/useReduceMotion';
 import { AppError, userMessageOf } from '../../shared/errors/AppError';
 import { color, FONT, RAMP_STOPS, SCRIM_MAX, space, TEXT_RAMP } from '../../shared/theme';
 import { AmountEntrySheet, type AmountSubmission } from './amount/AmountEntrySheet';
-import { pastAddedLabel, usePastEntry } from './amount/usePastEntry';
 import { CounterRecentPeriods } from './CounterRecentPeriods';
 import { AnimatedProgressNumber } from './interaction/AnimatedProgressNumber';
 import { AudioReward } from './interaction/AudioReward';
@@ -90,8 +88,6 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
     setAmountSession((n) => n + 1);
     setAmountOpen(true);
   }, []);
-  /** The latest earlier-day entry (D-036), for Undo. */
-  const pastAdd = useRef<{ entryIds: string[] } | null>(null);
   const [settledTotal, setSettledTotal] = useState(detail.currentTotal);
   const reconcileTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -192,7 +188,6 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
     onSettled,
     onAdded: (add) => {
       lastAdd.current = add;
-      pastAdd.current = null;
       if (check) {
         undoRef.current?.show(add.inCurrent ? 'Marked done' : `Marked done for an earlier ${counter.period === 'daily' ? 'day' : 'period'}`);
         return;
@@ -405,19 +400,13 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
   );
 
   const onUndo = useCallback(() => {
-    const earlier = pastAdd.current;
-    if (earlier) {
-      pastAdd.current = null;
-      services.undoPast(counter.id, earlier.entryIds).catch((e: unknown) => toastRef.current?.show(userMessageOf(e), 'error'));
-      return;
-    }
     const last = lastAdd.current;
     lastAdd.current = null;
     if (last) {
       if (check) setCheckDone(false);
       void controller.undo(last);
     }
-  }, [check, controller, counter.id, services]);
+  }, [check, controller]);
 
   /** After Undo has gone: this period back to not done (D-041). */
   const markNotDone = useCallback(async () => {
@@ -437,21 +426,14 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
     });
   }, [controller.ledger, counter.id, counter.period, services]);
 
-  /** Earlier periods, logged from the strip (D-036): quiet, no MICRO or CEREMONY. */
-  const past = usePastEntry(counter, (outcome, s, today) => {
-    sounds.playClick();
-    haptics.selection();
-    lastAdd.current = null;
-    pastAdd.current = { entryIds: outcome.entryIds };
-    undoRef.current?.show(pastAddedLabel(counter, s, today));
-  });
-  const openPastOpen = past.open;
+  /** An earlier ring opens that period's own page, ring and Add included (D-048). */
   const openPast = useCallback(
     (period: RecentPeriod) => {
       nudgeRef.current?.hide();
-      openPastOpen(lastDateOf(period.window) ?? period.window.start);
+      haptics.selection();
+      router.push(`/counter/${counter.id}/period/${period.key}`);
     },
-    [openPastOpen],
+    [counter.id],
   );
 
   // ----------------------------------------------------------------- STYLES
@@ -636,7 +618,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
           liveTotal={settledTotal}
           allOrNothing={oneGo}
           check={check}
-          onPressPast={past.canLog ? openPast : undefined}
+          onPressPast={openPast}
           format={timed ? formatDuration : undefined}
         />
       </View>
@@ -697,7 +679,6 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
         />
       ) : null}
 
-      {past.sheet}
 
       {counter.mode === 'amount' ? (
         <AmountEntrySheet key={amountSession} visible={amountOpen} counter={counter} onCancel={() => setAmountOpen(false)} onSubmit={submitAmount} />

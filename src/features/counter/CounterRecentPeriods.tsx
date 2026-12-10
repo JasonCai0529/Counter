@@ -104,7 +104,7 @@ export function CounterRecentPeriods({
   liveTotal: number;
   /** In-one-go: a period's ring is empty or full, never part-way. */
   allOrNothing?: boolean;
-  /** Earlier rings open logging for that period (D-036); absent = display only. */
+  /** Earlier rings open that period's page (D-048); absent = display only. */
   onPressPast?: (row: RecentPeriod) => void;
   /** How totals are spoken (durations for a timer). */
   format?: (n: number) => string;
@@ -135,7 +135,7 @@ export function CounterRecentPeriods({
             accessible
             accessibilityRole={!r.isCurrent && onPressPast ? 'button' : undefined}
             accessibilityLabel={label}
-            accessibilityHint={!r.isCurrent && onPressPast ? (check ? 'Mark this period done' : 'Add progress for this period') : undefined}
+            accessibilityHint={!r.isCurrent && onPressPast ? 'Opens this period' : undefined}
             testID={`period-${r.key}`}
           >
             {r.isCurrent ? (
