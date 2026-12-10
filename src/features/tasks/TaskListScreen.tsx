@@ -157,9 +157,10 @@ export function TaskListScreen() {
     setOrder(next);
   };
 
+  const showEdit = tasks.length > 1;
   const headerRight = () => (
-    <View style={styles.headerActions}>
-      {tasks.length > 1 ? (
+    <View style={[styles.headerActions, showEdit && !reordering && styles.headerActionsPair]}>
+      {showEdit ? (
         <TextButton
           label={reordering ? 'Done' : 'Edit'}
           onPress={toggleReorder}
@@ -325,6 +326,9 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: color.background },
   content: { gap: space.lg },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: space.xxs },
+  // The plus glyph sits ~14 pt inside its 44 pt tap box; "Edit" only 4 pt inside its own.
+  // Matching that on the left keeps the pair centred in the header's glass pill.
+  headerActionsPair: { paddingLeft: 10 },
   date: { ...type.secondary, marginTop: -space.xs },
   summary: {
     gap: space.sm,

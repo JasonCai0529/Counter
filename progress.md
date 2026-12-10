@@ -103,3 +103,7 @@
 
 ## 2026-12-09: App icon without the plus
 - assets/icon.png (1024, opaque), splash-icon.png (1024, transparent), favicon.png (48): the Twelve Marks dial ("Counter logo concepts" artifact, FinalClockIcon `full`) with the centre plus removed. Same geometry and colours, rendered with CoreGraphics. Takes effect on the next native build.
+
+## 2026-12-09: Today's tasks header alignment
+- Edit sat against the left edge of the header pill while the plus had ~14 pt of empty tap box on its right. When both show, the pair gets 10 pt leading padding, so both ends of the pill are even (measured on the Release simulator, iOS 26.5: 53 px vs 52 px). "Done" alone and "+" alone unchanged.
+- typecheck, lint, format clean; feature tests 53 pass.
