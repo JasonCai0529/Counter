@@ -521,3 +521,18 @@ How it is set up:
 **Data.** Additive: one table plus a nullable column and a partial unique index on `day_tasks`. Backup and restore carry routines. A restore validates them. "Delete all data" removes them.
 
 **Status:** Accepted (schema v11).
+
+## D-047: The iOS app adopts the UIScene life cycle
+
+**Context.** Built with the iOS 27 SDK (Xcode 27.2), the app stopped at launch on an iPhone running iOS 27.2.1, before any app code ran. The crash was `EXC_BREAKPOINT` in `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`: iOS 27 requires apps linked against its SDK to adopt the scene-based life cycle. Our iOS 26.5 simulator doesn't enforce this, so simulator runs passed.
+
+**Decision.** Use Expo SDK 57's own scene support, wired up by an in-house config plugin (`plugins/withSceneLifecycle.js`) because Expo's app template doesn't do it yet. The plugin:
+
+- adds a single-window `UIApplicationSceneManifest` to Info.plist, whose scene delegate is Expo's `EXExpoAppSceneDelegate`;
+- makes `AppDelegate` conform to `ExpoReactNativeFactoryProvider` and stops it creating its own window. The scene delegate makes the window from the connecting scene and starts React Native in it with the app delegate's factory. URLs, user activities and life-cycle events are forwarded to the app delegate, so linking (including the Live Activity's `counter://` link) works as before.
+
+The plugin is idempotent and fails loudly if the template changes shape. No new dependency.
+
+**Validation.** Release builds on the iOS 26.5 simulator pass Maestro 01, 13, 20 and 21. On the iPhone (iOS 27.2.1) the app launches and stays running. Because the simulator can't catch iOS 27-only launch checks, device builds made with a new Xcode must be launch-checked on the iPhone.
+
+**Status:** Accepted.

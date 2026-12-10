@@ -114,3 +114,8 @@
 - Swipe left on today's tasks → Delete (VoiceOver action too). One-off with no progress goes at once; with progress asks; a repeating task asks "Remove from today" / "Stop repeating" (same prompt from the editor).
 - Tests: routines.int.test.ts (13), taskLabels.test.ts; Maestro 21 (new; setup/21 + scripts/backdate-tasks.sh), 13, 19 pass on the Release simulator (iOS 26.5).
 - verify: typecheck, lint, format clean; 154 unit + 114 integration pass.
+
+## 2026-12-10: iOS 27 launch crash fixed (D-047)
+- Device build with Xcode 27.2 / iOS 27.2 SDK trapped at launch on the iPhone (iOS 27.2.1): `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`. New `plugins/withSceneLifecycle.js` adds the scene manifest (`EXExpoAppSceneDelegate`) and makes AppDelegate an `ExpoReactNativeFactoryProvider`; applied to the current ios/ too.
+- Native icon/splash assets in ios/ refreshed from assets/ (they only update at prebuild).
+- Simulator (iOS 26.5) Release: Maestro 01, 20, 13, 21 pass. iPhone: installed, launched, running, no new crash log.

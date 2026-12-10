@@ -93,6 +93,7 @@
       ],
       "./plugins/withLiveTimer",
       "./plugins/withLocalNotificationsOnly",
+      "./plugins/withSceneLifecycle",
       "expo-font"
     ]
   }
