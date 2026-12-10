@@ -28,7 +28,7 @@ type ProgressRow = TaskRow & {
  * (counter_id, local_date) and (task_id) indexes; a day holds at most 20 tasks.
  */
 const PROGRESS_SELECT = `
-  SELECT t.id, t.local_date, t.title, t.target, t.unit, t.counter_id, t.checkoff, t.sort_order, t.created_at, t.updated_at,
+  SELECT t.id, t.local_date, t.title, t.target, t.unit, t.counter_id, t.checkoff, t.sort_order, t.routine_id, t.created_at, t.updated_at,
     c.title AS c_title, c.mode AS c_mode, c.goal AS c_goal, ${COUNTER_MEASURE_SQL} AS c_measure, c.unit AS c_unit, c.status AS c_status,
     CASE
       WHEN t.counter_id IS NULL THEN
@@ -90,12 +90,16 @@ async function loadRange(
   return rows.map((r) => toProgress(r, byTask.get(r.id) ?? []));
 }
 
-/** One day's list, plus the most recent earlier list it could be repeated from. */
+/**
+ * One day's list, plus the most recent earlier list it could be repeated
+ * from. Only one-off tasks count there: tasks that repeat every day place
+ * themselves (D-046).
+ */
 export async function getTaskDay(db: SqlExecutor, date: CalendarDate): Promise<TaskDayReadModel> {
   const [tasks, previous] = await Promise.all([
     loadRange(db, 't.local_date = ?', [date]),
     db.get<{ local_date: string; n: number }>(
-      `SELECT local_date, COUNT(*) AS n FROM day_tasks WHERE local_date < ?
+      `SELECT local_date, COUNT(*) AS n FROM day_tasks WHERE local_date < ? AND routine_id IS NULL
        GROUP BY local_date ORDER BY local_date DESC LIMIT 1`,
       [date],
     ),

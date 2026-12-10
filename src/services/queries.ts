@@ -6,6 +6,7 @@ import { getEntriesPage, getPeriodHistory, getWindowTotal } from '../data/querie
 import { listPastCounters } from '../data/queries/pastQueries';
 import { getStatistics } from '../data/queries/statisticsQueries';
 import { getTaskDay, getTaskHistory } from '../data/queries/taskQueries';
+import { planRoutines, routinesDue } from '../data/repositories/taskRepository';
 import type { EntryCursor } from '../data/queries/readModels';
 import type { Counter } from '../domain/counter/types';
 import type { PeriodWindow } from '../domain/period/periods';
@@ -99,7 +100,12 @@ export function useTaskDay(date?: string) {
   const day = date ?? today;
   return useQuery({
     queryKey: queryKeys.tasks(day),
-    queryFn: () => getTaskDay(db.read, day),
+    queryFn: async () => {
+      // Today's list starts with the tasks that repeat every day (D-046),
+      // placed once, on first read. Earlier days are a record: never touched.
+      if (day >= today && (await routinesDue(db.read, day))) await planRoutines(db, day);
+      return getTaskDay(db.read, day);
+    },
     placeholderData: date ? undefined : keepPreviousData,
   });
 }

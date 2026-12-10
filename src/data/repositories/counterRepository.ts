@@ -174,6 +174,7 @@ export function deleteCounter(db: AppDatabase, id: string): Promise<{ deleted: b
 export function deleteAllCounterData(db: AppDatabase): Promise<void> {
   return writeTransaction(db, async (tx) => {
     await tx.run('DELETE FROM day_tasks');
+    await tx.run('DELETE FROM task_routines');
     await tx.run('DELETE FROM counters');
     await tx.exec('DROP TABLE IF EXISTS legacy_global_reward');
   });

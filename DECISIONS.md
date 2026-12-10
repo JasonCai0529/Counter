@@ -327,7 +327,7 @@ This file records decisions that should not be repeatedly reopened by coding age
 
 **Rationale:** Requested by the product owner. Keeping every task numeric keeps the feature progress-first (docs/01: Counter is not primarily a to-do list) and lets the list reuse Counter progress instead of creating a second source of truth.
 
-**Status:** Accepted (schema v6).
+**Status:** Accepted (schema v6). A new day no longer always starts empty, and repeating a list can take only some tasks: see D-046.
 
 ---
 
@@ -496,3 +496,28 @@ How it is set up:
 - "Delete all data" and the backup description no longer mention memos.
 
 **Status:** Accepted (schema v10).
+
+## D-046: Tasks that repeat every day; repeat part of a list; swipe to delete
+
+**Context.** Some tasks belong on every day's list, such as a study session or a workout. With D-035 that meant tapping "Repeat <day>'s list" each morning, which also brought back one-offs and broke the chain after a skipped day. Removing a task took three taps through the editor. Repeating a list was all or nothing.
+
+**Decision.**
+
+- **Repeat every day.** The task editor has a "Repeat every day" switch, for tasks that count on the list and for tasks that follow a Counter. It saves a *routine* (schema v11, `task_routines`), the standing plan for the task.
+  - **Placement.** The first time a day's list is read, each routine is placed on it once, as an ordinary `day_tasks` row with `routine_id` set, with fresh progress, in routine order, after anything already there. This happens on today's list (or a later day's), never on an earlier one. `last_planned_date` records the last day a routine was placed, and a unique `(routine_id, local_date)` index refuses a second copy.
+  - **Edits apply from today on.** Earlier days keep what they had.
+  - **Switching off.** Removes the routine. Today's copy stays, with its progress, as a one-off.
+  - **Reordering.** Reordering today's list also sets the routines' order for later days.
+  - **Linked Counters.** A link to a Counter that is no longer active is left off that day's copy. Deleting the Counter unlinks the routine (`ON DELETE SET NULL`).
+  - **Caps.** At most 20 routines. When the day's list is full, a routine is skipped for that day.
+- **Swipe to delete.** On today's list, swiping a task left reveals Delete. VoiceOver gets the same action on the row.
+  - A one-off with nothing logged goes at once. One with its own progress asks first.
+  - A repeating task asks "Remove from today" or "Stop repeating". Removed from today, it doesn't come back until tomorrow.
+  - The editor's "Remove task" uses the same prompt.
+- **Repeat part of a list.** "Repeat <day>'s list" and "Add from <day>'s list" (shown once today has tasks) open a picker. It has every task ticked, except any already on today's list by name, plus a Select all / Deselect all toggle. The chosen tasks are copied in their original order with fresh progress. Repeating tasks are never offered or copied, since they place themselves, and the "previous day" offered is the last day with one-off tasks.
+
+**Not done, to stay progress-first (docs/00).** No streaks, no "missed" marks, nothing carried over. A day the app wasn't opened has no list, rather than one marked as failed.
+
+**Data.** Additive: one table plus a nullable column and a partial unique index on `day_tasks`. Backup and restore carry routines. A restore validates them. "Delete all data" removes them.
+
+**Status:** Accepted (schema v11).

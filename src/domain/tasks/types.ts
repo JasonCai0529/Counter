@@ -16,6 +16,8 @@ export type DayTask = {
   /** Done or not, no number (D-041). */
   checkoff: boolean;
   sortOrder: number;
+  /** Placed by a task that repeats every day (D-046); null for a one-off. */
+  routineId: string | null;
   createdAt: number;
   updatedAt: number;
 };

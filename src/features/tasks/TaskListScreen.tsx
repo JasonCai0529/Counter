@@ -2,6 +2,7 @@ import { router, Stack } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
+import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { dayHeading } from '../../domain/period/format';
@@ -30,9 +31,11 @@ import { formatLongDate } from '../../shared/formatting/time';
 import { useNow } from '../../shared/hooks/useNow';
 import { color, radius, space, type } from '../../shared/theme';
 import { Toast, type ToastHandle, UndoBar, type UndoBarHandle } from '../counter/UndoBar';
+import { askRemoveTask } from './removeTask';
+import { SwipeToDelete } from './SwipeToDelete';
 import { TaskLogSheet } from './TaskLogSheet';
 import { TaskRow } from './TaskRow';
-import { daySummaryLine, PlanBar } from './TaskVisuals';
+import { addFromListLabel, daySummaryLine, PlanBar, repeatListLabel } from './TaskVisuals';
 
 /** Applies not-yet-confirmed adds so the list answers a tap at once. */
 function withPending(tasks: TaskProgress[], pending: Record<string, number>): TaskProgress[] {
@@ -62,6 +65,7 @@ export function TaskListScreen() {
   const undo = useRef<UndoBarHandle>(null);
   const toast = useRef<ToastHandle>(null);
   const lastAdd = useRef<string | null>(null);
+  const swipes = useRef(new Map<string, SwipeableMethods>());
 
   const data = query.data;
   const tasks = useMemo(() => withPending(data?.tasks ?? [], pending), [data?.tasks, pending]);
@@ -124,10 +128,22 @@ export function TaskListScreen() {
     [services],
   );
 
-  const repeat = async () => {
+  // All of an earlier list, or only the tasks you pick.
+  const repeat = () => {
     if (!data?.previous) return;
+    router.push({ pathname: '/tasks/repeat', params: { from: data.previous.date } });
+  };
+
+  // One row open at a time, as in Mail.
+  const onSwipeOpen = (id: string) => {
+    for (const [other, s] of swipes.current) if (other !== id) s.close();
+  };
+
+  const remove = async (item: TaskProgress) => {
+    const choice = await askRemoveTask(item);
+    if (!choice) return;
     try {
-      await services.repeat(data.previous.date, data.date);
+      await services.remove(item.task.id, choice === 'stop');
       haptics.selection();
     } catch (e) {
       toast.current?.show(userMessageOf(e), 'error');
@@ -199,7 +215,7 @@ export function TaskListScreen() {
             />
             {data.previous ? (
               <SecondaryButton
-                label={`Repeat ${dayHeading(data.previous.date, data.date)}’s list`}
+                label={repeatListLabel(data.previous.date, data.date)}
                 accessibilityHint={plural(data.previous.count, 'task')}
                 onPress={repeat}
                 testID="task-repeat"
@@ -246,24 +262,38 @@ export function TaskListScreen() {
         </View>
 
         <Group>
-          {shown.map((t, i) => (
-            <TaskRow
-              key={t.task.id}
-              item={t}
-              reorder={
-                reordering
-                  ? {
-                      onUp: i > 0 ? () => move(i, -1) : undefined,
-                      onDown: i < shown.length - 1 ? () => move(i, 1) : undefined,
-                    }
-                  : undefined
-              }
-              onPress={() =>
-                t.counter ? router.push(`/counter/${t.counter.id}`) : setSheetId(t.task.id)
-              }
-              onQuickAdd={t.counter ? undefined : () => add(t, 1)}
-            />
-          ))}
+          {shown.map((t, i) =>
+            reordering ? (
+              <TaskRow
+                key={t.task.id}
+                item={t}
+                reorder={{
+                  onUp: i > 0 ? () => move(i, -1) : undefined,
+                  onDown: i < shown.length - 1 ? () => move(i, 1) : undefined,
+                }}
+              />
+            ) : (
+              <SwipeToDelete
+                key={t.task.id}
+                ref={(s) => {
+                  if (s) swipes.current.set(t.task.id, s);
+                  else swipes.current.delete(t.task.id);
+                }}
+                onOpen={() => onSwipeOpen(t.task.id)}
+                onDelete={() => remove(t)}
+                testID={`task-delete-${t.task.id}`}
+              >
+                <TaskRow
+                  item={t}
+                  onPress={() =>
+                    t.counter ? router.push(`/counter/${t.counter.id}`) : setSheetId(t.task.id)
+                  }
+                  onQuickAdd={t.counter ? undefined : () => add(t, 1)}
+                  onDelete={() => remove(t)}
+                />
+              </SwipeToDelete>
+            ),
+          )}
         </Group>
         {!reordering ? (
           <Group>
@@ -273,6 +303,15 @@ export function TaskListScreen() {
               onPress={() => router.push('/tasks/edit')}
               testID="task-add-row"
             />
+            {data.previous ? (
+              <Row
+                label={addFromListLabel(data.previous.date, data.date)}
+                tone="accent"
+                accessibilityHint="Choose which tasks to repeat"
+                onPress={repeat}
+                testID="task-repeat-row"
+              />
+            ) : null}
           </Group>
         ) : null}
       </>

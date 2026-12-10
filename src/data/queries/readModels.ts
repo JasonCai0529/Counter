@@ -92,7 +92,7 @@ export type TaskDayReadModel = {
   date: CalendarDate;
   tasks: TaskProgress[];
   summary: DayPlanSummary;
-  /** The most recent earlier day with a list, offered to repeat. */
+  /** The most recent earlier day with one-off tasks, offered to repeat (D-046). */
   previous: { date: CalendarDate; count: number } | null;
 };
 

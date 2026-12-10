@@ -28,13 +28,18 @@ export function makeTaskServices(db: AppDatabase, qc: QueryClient) {
     return v;
   };
   return {
-    create: (date: CalendarDate, draft: TaskDraftInput) => settle(createTask(db, date, draft)),
-    update: (id: string, draft: TaskDraftInput) => settle(updateTask(db, id, draft)),
-    remove: (id: string) => settle(deleteTask(db, id)),
+    create: (date: CalendarDate, draft: TaskDraftInput, repeatDaily = false) =>
+      settle(createTask(db, date, draft, Date.now(), { repeatDaily })),
+    update: (id: string, draft: TaskDraftInput, repeatDaily?: boolean) =>
+      settle(updateTask(db, id, draft, Date.now(), { repeatDaily })),
+    /** `stopRepeating`: a task that repeats every day also leaves later days (D-046). */
+    remove: (id: string, stopRepeating = false) =>
+      settle(deleteTask(db, id, Date.now(), { stopRepeating })),
     reorder: (date: CalendarDate, ids: readonly string[]) => settle(reorderTasks(db, date, ids)),
     record: (taskId: string, value: number) => settle(recordTaskProgress(db, { taskId, value })),
     deleteEntry: (entryId: string) => settle(deleteTaskEntry(db, entryId)),
-    repeat: (from: CalendarDate, to: CalendarDate) => settle(copyTaskList(db, from, to)),
+    repeat: (from: CalendarDate, to: CalendarDate, taskIds?: readonly string[]) =>
+      settle(copyTaskList(db, from, to, Date.now(), taskIds)),
   };
 }
 

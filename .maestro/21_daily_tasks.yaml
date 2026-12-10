@@ -1,0 +1,51 @@
+# Tasks that repeat every day, repeating part of yesterday's list, and swipe
+# to delete (D-046). Run setup/21_plan_yesterday.yaml, then
+# scripts/backdate-tasks.sh, then this.
+appId: com.jason.progresscounter
+---
+- launchApp
+- tapOn:
+    id: 'today-tasks-card'
+# Study placed itself on today's list, fresh; the one-offs stayed yesterday.
+- extendedWaitUntil:
+    visible: '.*Study, 0 of 60 min.*repeats every day.*'
+    timeout: 5000
+- assertNotVisible: '.*Laundry.*'
+- takeScreenshot: e2e/21-today-placed
+# Repeat yesterday: everything ticked; untick one, add the other.
+- tapOn:
+    id: 'task-repeat-row'
+- assertVisible: 'Repeat yesterday’s list'
+- assertVisible: '2 of 2 selected'
+- assertNotVisible: '.*Study, .*'
+- takeScreenshot: e2e/21-picker
+- tapOn: 'Groceries.*'
+- assertVisible: '1 of 2 selected'
+- tapOn:
+    id: 'repeat-add'
+- extendedWaitUntil:
+    visible: '.*Laundry, To do.*'
+    timeout: 3000
+- assertNotVisible: '.*Groceries.*'
+- takeScreenshot: e2e/21-repeated
+# A one-off with nothing logged goes at once.
+- swipe:
+    from: '.*Laundry, To do.*'
+    direction: LEFT
+- takeScreenshot: e2e/21-swiped
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    notVisible: '.*Laundry.*'
+    timeout: 3000
+# A repeating task asks: just today, or stop repeating.
+- swipe:
+    from: '.*Study, 0 of 60 min.*'
+    direction: LEFT
+- tapOn: 'Delete'
+- assertVisible: 'It repeats every day.'
+- takeScreenshot: e2e/21-remove-choice
+- tapOn: 'Remove from today'
+- extendedWaitUntil:
+    visible: 'What will you get done today?'
+    timeout: 3000
+- takeScreenshot: e2e/21-empty-again

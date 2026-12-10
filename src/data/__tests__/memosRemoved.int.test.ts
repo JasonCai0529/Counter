@@ -49,7 +49,6 @@ describe('memos removed (v10, D-045)', () => {
       PRAGMA user_version = 9;`);
 
     expect(await migrateDatabase(conn, logger)).toMatchObject({ from: 9, to: SCHEMA_VERSION });
-    expect(SCHEMA_VERSION).toBe(10);
     expect(memoObjects(conn)).toEqual([]);
     expect(conn.raw.prepare('SELECT title FROM counters').get()).toEqual({ title: 'Reading' });
     expect(conn.raw.prepare('SELECT value FROM entries').get()).toEqual({ value: 12 });

@@ -60,22 +60,61 @@ async function nextSortOrder(tx: SqlExecutor, date: CalendarDate): Promise<numbe
   return (r?.m ?? -1) + 1;
 }
 
+type ValidDraft = ReturnType<typeof validate>;
+
+/**
+ * A routine is the standing plan for a task that repeats every day (D-046).
+ * It is "planned" for `date` already: the day's copy exists, so it isn't
+ * placed again until the next day.
+ */
+async function insertRoutine(
+  tx: SqlExecutor,
+  d: ValidDraft,
+  date: CalendarDate,
+  now: number,
+): Promise<string> {
+  const n = await tx.get<{ n: number; m: number | null }>(
+    'SELECT COUNT(*) AS n, MAX(sort_order) AS m FROM task_routines',
+  );
+  if ((n?.n ?? 0) >= TASKS_PER_DAY_MAX) throw new AppError('task_limit');
+  const id = newId();
+  await tx.run(
+    `INSERT INTO task_routines (id, title, target, unit, counter_id, checkoff, sort_order, last_planned_date, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      d.title,
+      d.target,
+      d.unit,
+      d.counterId,
+      d.checkoff ? 1 : 0,
+      (n?.m ?? -1) + 1,
+      date,
+      now,
+      now,
+    ],
+  );
+  return id;
+}
+
 /** New tasks go to the end of the day's list, in the order they were planned. */
 export function createTask(
   db: AppDatabase,
   date: CalendarDate,
   input: TaskDraftInput,
   now = Date.now(),
+  options: { repeatDaily?: boolean } = {},
 ): Promise<DayTask> {
   return writeTransaction(db, async (tx) => {
     assertEditable(date, now);
     const d = validate(input);
     await assertLinkable(tx, d.counterId);
     if ((await countOn(tx, date)) >= TASKS_PER_DAY_MAX) throw new AppError('task_limit');
+    const routineId = options.repeatDaily ? await insertRoutine(tx, d, date, now) : null;
     const id = newId();
     await tx.run(
-      `INSERT INTO day_tasks (id, local_date, title, target, unit, counter_id, checkoff, sort_order, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO day_tasks (id, local_date, title, target, unit, counter_id, checkoff, sort_order, routine_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         date,
@@ -85,6 +124,7 @@ export function createTask(
         d.counterId,
         d.checkoff ? 1 : 0,
         await nextSortOrder(tx, date),
+        routineId,
         now,
         now,
       ],
@@ -102,6 +142,7 @@ export function updateTask(
   id: string,
   input: TaskDraftInput,
   now = Date.now(),
+  options: { repeatDaily?: boolean } = {},
 ): Promise<DayTask> {
   return writeTransaction(db, async (tx) => {
     const current = await loadTask(tx, id);
@@ -121,16 +162,42 @@ export function updateTask(
       'UPDATE day_tasks SET title = ?, target = ?, unit = ?, counter_id = ?, checkoff = ?, updated_at = ? WHERE id = ?',
       [d.title, d.target, d.unit, d.counterId, d.checkoff ? 1 : 0, now, id],
     );
+    // Every day (D-046): a change applies from today on; earlier days keep theirs.
+    const repeat = options.repeatDaily ?? current.routineId != null;
+    if (repeat && current.routineId == null) {
+      const routineId = await insertRoutine(tx, d, current.localDate, now);
+      await tx.run('UPDATE day_tasks SET routine_id = ? WHERE id = ?', [routineId, id]);
+    } else if (repeat && current.routineId != null) {
+      await tx.run(
+        'UPDATE task_routines SET title = ?, target = ?, unit = ?, counter_id = ?, checkoff = ?, updated_at = ? WHERE id = ?',
+        [d.title, d.target, d.unit, d.counterId, d.checkoff ? 1 : 0, now, current.routineId],
+      );
+    } else if (!repeat && current.routineId != null) {
+      // Stops future days. Today's copy stays, with its progress, as a one-off.
+      await tx.run('DELETE FROM task_routines WHERE id = ?', [current.routineId]);
+    }
     return loadTask(tx, id);
   });
 }
 
-/** Removes the task and its own entries. A linked Counter's entries are untouched. */
-export function deleteTask(db: AppDatabase, id: string, now = Date.now()) {
+/**
+ * Removes the task from its day, with its own entries. A linked Counter's
+ * entries are untouched. A task that repeats every day comes back tomorrow
+ * unless `stopRepeating` also ends its routine (D-046).
+ */
+export function deleteTask(
+  db: AppDatabase,
+  id: string,
+  now = Date.now(),
+  options: { stopRepeating?: boolean } = {},
+) {
   return writeTransaction(db, async (tx) => {
     const current = await loadTask(tx, id);
     assertEditable(current.localDate, now);
     await tx.run('DELETE FROM day_tasks WHERE id = ?', [id]);
+    if (options.stopRepeating && current.routineId != null) {
+      await tx.run('DELETE FROM task_routines WHERE id = ?', [current.routineId]);
+    }
     return { deleted: true, localDate: current.localDate };
   });
 }
@@ -147,8 +214,15 @@ export function reorderTasks(
     for (const id of orderedIds) {
       await tx.run(
         'UPDATE day_tasks SET sort_order = ?, updated_at = ? WHERE id = ? AND local_date = ?',
-        [i++, now, id, date],
+        [i, now, id, date],
       );
+      // Tomorrow's list starts in the order you last arranged (D-046).
+      await tx.run(
+        `UPDATE task_routines SET sort_order = ?, updated_at = ?
+         WHERE id = (SELECT routine_id FROM day_tasks WHERE id = ? AND local_date = ?)`,
+        [i, now, id, date],
+      );
+      i += 1;
     }
   });
 }
@@ -219,24 +293,29 @@ export function deleteTaskEntry(db: AppDatabase, entryId: string) {
 
 /**
  * Plans `toDate` from an earlier list: same names, numbers and links, fresh
- * progress. A link to a Counter that is no longer active is dropped.
+ * progress. A link to a Counter that is no longer active is dropped. Tasks
+ * that repeat every day are skipped: they place themselves (D-046). With
+ * `taskIds`, only those tasks are copied.
  */
 export function copyTaskList(
   db: AppDatabase,
   fromDate: CalendarDate,
   toDate: CalendarDate,
   now = Date.now(),
+  taskIds?: readonly string[],
 ): Promise<{ copied: number }> {
   return writeTransaction(db, async (tx) => {
     assertEditable(toDate, now);
-    const source = await tx.all<TaskRow & { c_status: string | null }>(
+    const all = await tx.all<TaskRow & { c_status: string | null }>(
       `SELECT ${TASK_COLUMNS.split(', ')
         .map((c) => `t.${c}`)
         .join(', ')}, c.status AS c_status
        FROM day_tasks t LEFT JOIN counters c ON c.id = t.counter_id
-       WHERE t.local_date = ? ORDER BY t.sort_order, t.created_at`,
+       WHERE t.local_date = ? AND t.routine_id IS NULL ORDER BY t.sort_order, t.created_at`,
       [fromDate],
     );
+    const wanted = taskIds ? new Set(taskIds) : null;
+    const source = wanted ? all.filter((r) => wanted.has(r.id)) : all;
     const room = TASKS_PER_DAY_MAX - (await countOn(tx, toDate));
     let order = await nextSortOrder(tx, toDate);
     let copied = 0;
@@ -250,5 +329,67 @@ export function copyTaskList(
       copied += 1;
     }
     return { copied };
+  });
+}
+
+/** Cheap read: does any routine still need placing on `date`? */
+export async function routinesDue(db: SqlExecutor, date: CalendarDate): Promise<boolean> {
+  const r = await db.get<{ x: number }>(
+    'SELECT 1 AS x FROM task_routines WHERE last_planned_date < ? LIMIT 1',
+    [date],
+  );
+  return r != null;
+}
+
+/**
+ * Places every task that repeats every day on `date`'s list, once (D-046):
+ * fresh progress, in routine order, after anything already there. A link to a
+ * Counter that is no longer active is left off that day's copy. Idempotent:
+ * a routine already planned for `date` (or later) is skipped, and the unique
+ * (routine_id, local_date) index refuses a second copy.
+ */
+export function planRoutines(
+  db: AppDatabase,
+  date: CalendarDate,
+  now = Date.now(),
+): Promise<{ placed: number }> {
+  return writeTransaction(db, async (tx) => {
+    if (date < localDateOf(now)) return { placed: 0 };
+    const due = await tx.all<{
+      id: string;
+      title: string;
+      target: number;
+      unit: string;
+      counter_id: string | null;
+      checkoff: number;
+      c_status: string | null;
+    }>(
+      `SELECT r.id, r.title, r.target, r.unit, r.counter_id, r.checkoff, c.status AS c_status
+       FROM task_routines r LEFT JOIN counters c ON c.id = r.counter_id
+       WHERE r.last_planned_date < ? ORDER BY r.sort_order, r.created_at`,
+      [date],
+    );
+    if (due.length === 0) return { placed: 0 };
+    let room = TASKS_PER_DAY_MAX - (await countOn(tx, date));
+    let order = await nextSortOrder(tx, date);
+    let placed = 0;
+    for (const r of due) {
+      const exists = await tx.get<{ x: number }>(
+        'SELECT 1 AS x FROM day_tasks WHERE routine_id = ? AND local_date = ?',
+        [r.id, date],
+      );
+      if (!exists && room > 0) {
+        const link = r.counter_id != null && r.c_status === 'active' ? r.counter_id : null;
+        await tx.run(
+          `INSERT INTO day_tasks (id, local_date, title, target, unit, counter_id, checkoff, sort_order, routine_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [newId(), date, r.title, r.target, r.unit, link, r.checkoff, order++, r.id, now, now],
+        );
+        room -= 1;
+        placed += 1;
+      }
+      await tx.run('UPDATE task_routines SET last_planned_date = ? WHERE id = ?', [date, r.id]);
+    }
+    return { placed };
   });
 }

@@ -107,3 +107,10 @@
 ## 2026-12-09: Today's tasks header alignment
 - Edit sat against the left edge of the header pill while the plus had ~14 pt of empty tap box on its right. When both show, the pair gets 10 pt leading padding, so both ends of the pill are even (measured on the Release simulator, iOS 26.5: 53 px vs 52 px). "Done" alone and "+" alone unchanged.
 - typecheck, lint, format clean; feature tests 53 pass.
+
+## 2026-12-09: Repeat every day, repeat part of a list, swipe to delete (D-046)
+- "Repeat every day" switch in the task editor → `task_routines` (schema v11) + `day_tasks.routine_id` (partial unique index per day). Routines are placed once on the first read of today's list (`planRoutines`, guarded by `last_planned_date`); earlier days and unopened days are never filled. Removed from today = back tomorrow; "Stop repeating" ends it. Edits apply from today on; switching off keeps today as a one-off; reordering today sets routine order. Inactive/deleted Counters leave the day's copy unlinked.
+- "Repeat <day>'s list" / "Add from yesterday's list" open a picker (all ticked, Select/Deselect all; ones already on today by name start unticked); routines are never offered or copied.
+- Swipe left on today's tasks → Delete (VoiceOver action too). One-off with no progress goes at once; with progress asks; a repeating task asks "Remove from today" / "Stop repeating" (same prompt from the editor).
+- Tests: routines.int.test.ts (13), taskLabels.test.ts; Maestro 21 (new; setup/21 + scripts/backdate-tasks.sh), 13, 19 pass on the Release simulator (iOS 26.5).
+- verify: typecheck, lint, format clean; 154 unit + 114 integration pass.

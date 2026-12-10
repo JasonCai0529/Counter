@@ -1,0 +1,45 @@
+# Setup for journey 21: a list with one task that repeats every day and two
+# one-offs. The runner then moves it to yesterday (scripts/backdate-tasks.sh).
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'today-tasks-card'
+- tapOn:
+    id: 'task-first'
+- inputText: 'Study'
+- tapOn:
+    id: 'task-target'
+- inputText: '60'
+- tapOn:
+    id: 'task-unit'
+- inputText: 'min'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: 'task-repeat-daily'
+- tapOn:
+    id: 'task-repeat-daily'
+- takeScreenshot: e2e/21-editor-every-day
+- tapOn:
+    id: 'task-save'
+- assertVisible: '.*Study.*repeats every day.*'
+- tapOn:
+    id: 'task-new'
+- inputText: 'Laundry'
+- tapOn:
+    id: 'task-kind-check'
+- tapOn:
+    id: 'task-save'
+- tapOn:
+    id: 'task-new'
+- inputText: 'Groceries'
+- tapOn:
+    id: 'task-kind-check'
+- tapOn:
+    id: 'task-save'
+- assertVisible: '0 of 3 done'
+- takeScreenshot: e2e/21-yesterday
+- stopApp

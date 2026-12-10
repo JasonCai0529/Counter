@@ -14,6 +14,7 @@ export function TaskRow({
   item,
   onPress,
   onQuickAdd,
+  onDelete,
   reorder,
 }: {
   item: TaskProgress;
@@ -21,6 +22,8 @@ export function TaskRow({
   /** Standalone tasks on today's list only. */
   onQuickAdd?: () => void;
   reorder?: { onUp?: () => void; onDown?: () => void };
+  /** Today's list: the swipe's Delete, offered to VoiceOver as an action too. */
+  onDelete?: () => void;
 }) {
   const { task, counter, done } = item;
   /** Done or not (D-041): a Complete key instead of +1. */
@@ -30,9 +33,19 @@ export function TaskRow({
       ? 'on Counter'
       : `on ${counter.title}`
     : null;
-  const sub = counter
+  const base = counter
     ? `${taskProgressLabel(item)} · ${where}${counter.status !== 'active' ? ' (not active)' : ''}`
     : taskProgressLabel(item);
+  // Repeats every day (D-046).
+  const sub = task.routineId != null ? `${base} · every day` : base;
+  const a11yActions = onDelete
+    ? { accessibilityActions: [{ name: 'delete', label: 'Delete' }] }
+    : {};
+  const onA11yAction = onDelete
+    ? (e: { nativeEvent: { actionName: string } }) => {
+        if (e.nativeEvent.actionName === 'delete') onDelete();
+      }
+    : undefined;
 
   const body = (
     <View style={styles.row}>
@@ -109,7 +122,12 @@ export function TaskRow({
     return reorder ? (
       body
     ) : (
-      <View accessible accessibilityLabel={taskA11yLabel(item)}>
+      <View
+        accessible
+        accessibilityLabel={taskA11yLabel(item)}
+        {...a11yActions}
+        onAccessibilityAction={onA11yAction}
+      >
         {body}
       </View>
     );
@@ -121,6 +139,8 @@ export function TaskRow({
       accessibilityRole="button"
       accessibilityLabel={taskA11yLabel(item)}
       accessibilityHint={counter ? `Opens ${counter.title}` : 'Add an amount or see entries'}
+      {...a11yActions}
+      onAccessibilityAction={onA11yAction}
       style={({ pressed }) => pressed && { backgroundColor: color.pressed }}
     >
       {body}

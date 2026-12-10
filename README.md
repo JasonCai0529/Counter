@@ -56,7 +56,7 @@ It is **progress-first, not streak-first**. You define what counts, targets are 
 **Plan the day**
 
 - **Dashboard.** Today's summary, task plan and Counter tiles at a glance. Touch and hold a tile to drag your Counters into order.
-- **Today's tasks.** A short list of numbers to reach. A task can follow a Counter or count on its own, and yesterday's list repeats in one tap.
+- **Today's tasks.** A short list of numbers to reach. A task can follow a Counter or count on its own. Mark a task "Repeat every day" and it's on each new day's list, starting fresh. Repeat yesterday's list in full or pick a few tasks, and swipe left to delete.
 
 **An honest record**
 
@@ -73,7 +73,7 @@ It is **progress-first, not streak-first**. You define what counts, targets are 
 ## Engineering highlights
 
 - **Optimistic, serialized writes.** A press updates the number and animation immediately. Writes then queue into one SQLite transaction at a time, which owns the true total and the target crossing, and the screen reconciles quietly.
-- **Derived, never duplicated.** Totals, periods, statistics and task progress are computed from raw entries. The schema (v9) is migrated in transactions from the original prototype's data, and the version only advances after success.
+- **Derived, never duplicated.** Totals, periods, statistics and task progress are computed from raw entries. The schema (v11) is migrated in transactions from the original prototype's data, and the version only advances after success.
 - **Smooth under pressure.** Animation runs on the UI thread with Reanimated worklets. Rapid tapping is tested to persist every tap across a restart.
 - **Native where it matters.** The Live Activity uses a local Expo module plus an in-house config plugin, with no extra dependency, push token or network use.
 - **Tested end to end.** 158 unit and component tests, 105 integration tests against real SQLite, and 20 Maestro journeys on the iOS simulator.

@@ -13,18 +13,20 @@ import { useDashboard } from '../../services/queries';
 import { useTaskServices } from '../../services/useTaskServices';
 import {
   ChoiceList,
-  confirm,
+  Group,
   Icon,
   NumericField,
   Screen,
   SecondaryButton,
   Section,
+  SwitchRow,
   TextButton,
   TextField,
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { useToday } from '../../shared/hooks/useToday';
 import { color, FONT, radius, space, type } from '../../shared/theme';
+import { askRemoveTask } from './removeTask';
 
 type Source = 'own' | 'counter';
 /** A number to reach, or simply done (D-041). */
@@ -61,6 +63,7 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
   const [counterId, setCounterId] = useState<string | null>(task?.counterId ?? null);
   const [targetText, setTargetText] = useState(task ? String(task.target) : '');
   const [unit, setUnit] = useState(task && !task.counterId ? task.unit : '');
+  const [repeatDaily, setRepeatDaily] = useState(task?.routineId != null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const autoTitle = useRef<string | null>(null);
@@ -103,8 +106,8 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
       checkoff: check,
     };
     try {
-      if (task) await services.update(task.id, draft);
-      else await services.create(today, draft);
+      if (task) await services.update(task.id, draft, repeatDaily);
+      else await services.create(today, draft, repeatDaily);
       haptics.selection();
       router.back();
     } catch (e) {
@@ -115,18 +118,11 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
   };
 
   const remove = async () => {
-    if (!task) return;
-    const ok = await confirm({
-      title: 'Remove this task?',
-      message: existing?.counter
-        ? `It comes off today’s list. ${existing.counter.title} keeps all of its progress.`
-        : 'It comes off today’s list, with the progress logged on it.',
-      confirmLabel: 'Remove task',
-      destructive: true,
-    });
-    if (!ok) return;
+    if (!task || !existing) return;
+    const choice = await askRemoveTask(existing);
+    if (!choice) return;
     try {
-      await services.remove(task.id);
+      await services.remove(task.id, choice === 'stop');
       router.back();
     } catch (e) {
       setError(userMessageOf(e));
@@ -298,6 +294,23 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
             />
           </Section>
         ) : null}
+
+        <Group>
+          <SwitchRow
+            label="Repeat every day"
+            detail={
+              repeatDaily
+                ? 'On your list each day, starting fresh. Changes apply from today on.'
+                : 'Put it on your list each day, starting fresh.'
+            }
+            value={repeatDaily}
+            onValueChange={(v) => {
+              setRepeatDaily(v);
+              haptics.selection();
+            }}
+            testID="task-repeat-daily"
+          />
+        </Group>
 
         {error ? (
           <Text style={styles.error} accessibilityLiveRegion="assertive">

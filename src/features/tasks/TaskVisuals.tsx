@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { dayHeading } from '../../domain/period/format';
 import type { TaskProgress } from '../../domain/tasks/types';
 import { formatDuration } from '../../shared/formatting/duration';
 import { formatValue } from '../../shared/formatting/numbers';
@@ -33,6 +34,7 @@ export function taskA11yLabel(t: TaskProgress): string {
     taskProgressLabel(t),
     t.done && taskProgressLabel(t) !== 'Done' ? 'done' : null,
     t.counter ? `follows ${t.counter.title}` : null,
+    t.task.routineId != null ? 'repeats every day' : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -129,3 +131,17 @@ const styles = StyleSheet.create({
   plan: { flexDirection: 'row', gap: 4, alignSelf: 'stretch' },
   segment: { flex: 1, backgroundColor: PROGRESS_TRACK, overflow: 'hidden' },
 });
+
+/**
+ * Naming an earlier list inside a label: "yesterday’s list" reads as a
+ * sentence; an older day is named by its date.
+ */
+export function repeatListLabel(date: string, today: string): string {
+  const h = dayHeading(date, today);
+  return h === 'Yesterday' ? 'Repeat yesterday’s list' : `Repeat the list from ${h}`;
+}
+
+export function addFromListLabel(date: string, today: string): string {
+  const h = dayHeading(date, today);
+  return h === 'Yesterday' ? 'Add from yesterday’s list' : `Add from ${h}`;
+}

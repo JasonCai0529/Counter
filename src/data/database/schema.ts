@@ -1,5 +1,5 @@
 /** Production schema version. PRAGMA user_version advances only after success. */
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 /**
  * docs/06 schema as of v4 — frozen: the v3→v4 migration builds exactly this.
@@ -140,8 +140,40 @@ DROP INDEX IF EXISTS idx_memos_updated;
 DROP TABLE IF EXISTS memos;
 `;
 
+/**
+ * v10 → v11: tasks that repeat every day (D-046). A routine is the plan for
+ * the task; each day it is placed on the list once, as an ordinary
+ * `day_tasks` row that remembers its routine. `last_planned_date` is the last
+ * day it was placed: removing today's copy doesn't bring it back until
+ * tomorrow, and a day nobody opened gets nothing. Additive.
+ */
+export const SCHEMA_V11_STEP = `
+CREATE TABLE IF NOT EXISTS task_routines (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+  target REAL NOT NULL CHECK (target > 0),
+  unit TEXT NOT NULL DEFAULT '',
+  counter_id TEXT REFERENCES counters(id) ON DELETE SET NULL,
+  checkoff INTEGER NOT NULL DEFAULT 0 CHECK (checkoff IN (0,1)),
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  last_planned_date TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+ALTER TABLE day_tasks ADD COLUMN routine_id TEXT REFERENCES task_routines(id) ON DELETE SET NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_day_tasks_routine_day
+  ON day_tasks(routine_id, local_date) WHERE routine_id IS NOT NULL;
+`;
+
 export const V4_TABLES = ['counters', 'entries', 'counter_rewards', 'counter_reminders'] as const;
-export const REQUIRED_TABLES = [...V4_TABLES, 'day_tasks', 'day_task_entries'] as const;
+export const REQUIRED_TABLES = [
+  ...V4_TABLES,
+  'day_tasks',
+  'day_task_entries',
+  'task_routines',
+] as const;
 
 /** Applied on every connection: SQLite pragmas are per-connection. */
 export const CONNECTION_PRAGMAS = `

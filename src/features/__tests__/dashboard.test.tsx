@@ -217,6 +217,7 @@ describe('today’s tasks on the dashboard', () => {
       counterId: null,
       checkoff: false,
       sortOrder: 0,
+      routineId: null,
       createdAt: 0,
       updatedAt: 0,
     },
