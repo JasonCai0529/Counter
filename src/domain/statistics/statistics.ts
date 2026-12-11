@@ -1,14 +1,21 @@
 import { combineMeasure, type Counter, type CounterGoal } from '../counter/types';
 import { type CalendarDate, addDays, daysBetween, parseYMD } from '../period/calendarDate';
-import { monthLong, monthShort, windowRange } from '../period/format';
+import { monthLong, monthShort, shortDate, weekdayShort, windowRange } from '../period/format';
 import { isRepeating, periodContaining, type PeriodWindow } from '../period/periods';
 import { type DailyAggregate, type PeriodSummary, summarizePeriods } from './periodSummaries';
 
 export type ChartBar = {
   key: string;
+  /** Small line above the label: a daily bar's weekday letter, else ''. */
+  tick: string;
+  /** Under the bar: day of month, a week's first day, or a month. */
   label: string;
+  /** The month (or, for months, the year) the bar belongs to; drawn where it changes. */
+  group: string;
   /** Spoken/readout form, e.g. "Oct 11" or "Sep 23 – 29". */
   a11yLabel: string;
+  /** Above the chart while the bar is pressed, e.g. "Today, Thu Dec 11". */
+  readout: string;
   total: number;
   isCurrent: boolean;
 };
@@ -49,11 +56,51 @@ type Config = Pick<Counter, 'period' | 'anchorDate' | 'target'> & {
   goal?: Counter['goal'];
 };
 
-function barLabel(window: PeriodWindow): string {
-  const { m, d } = parseYMD(window.start);
-  if (window.period === 'monthly') return monthShort(m);
-  if (window.period === 'weekly') return `${monthShort(m)} ${d}`;
-  return String(d);
+/**
+ * Where the month (or year) row names a new group: the first bar, then each
+ * change. The first bar's name is dropped when a change follows too soon
+ * for both names to fit.
+ */
+export function groupStarts(bars: readonly Pick<ChartBar, 'group'>[]): number[] {
+  const starts: number[] = [];
+  bars.forEach((b, i) => {
+    if (i === 0 || b.group !== bars[i - 1]!.group) starts.push(i);
+  });
+  if (starts.length > 1 && starts[1]! <= 2) starts.shift();
+  return starts;
+}
+
+/** Labels for one period's bar: weekday over day for days, month row beneath. */
+function barLabels(
+  window: PeriodWindow,
+  isCurrent: boolean,
+): Pick<ChartBar, 'tick' | 'label' | 'group' | 'readout'> {
+  const { y, m, d } = parseYMD(window.start);
+  if (window.period === 'monthly') {
+    const name = `${monthLong(m)} ${y}`;
+    return {
+      tick: '',
+      label: monthShort(m),
+      group: String(y),
+      readout: isCurrent ? `This month, ${name}` : name,
+    };
+  }
+  if (window.period === 'weekly') {
+    const range = windowRange(window);
+    return {
+      tick: '',
+      label: String(d),
+      group: monthShort(m),
+      readout: isCurrent ? `This week, ${range}` : `Week of ${range}`,
+    };
+  }
+  const day = `${weekdayShort(window.start)} ${shortDate(window.start)}`;
+  return {
+    tick: weekdayShort(window.start).charAt(0),
+    label: String(d),
+    group: monthShort(m),
+    readout: isCurrent ? `Today, ${day}` : day,
+  };
 }
 
 /**
@@ -144,7 +191,7 @@ export function computeStatistics(
     .reverse()
     .map((p) => ({
       key: p.key,
-      label: barLabel(p.window),
+      ...barLabels(p.window, p.isCurrent),
       a11yLabel:
         p.window.period === 'monthly'
           ? `${monthLong(parseYMD(p.window.start).m)} ${parseYMD(p.window.start).y}`
@@ -185,8 +232,11 @@ function lifetimeMonthlyChart(
     const key = `${year}-${String(month).padStart(2, '0')}`;
     const bar: ChartBar = {
       key,
+      tick: '',
       label: monthShort(month),
+      group: String(year),
       a11yLabel: `${monthLong(month)} ${year}`,
+      readout: `${i === 0 ? 'This month, ' : ''}${monthLong(month)} ${year}`,
       total: 0,
       isCurrent: i === 0,
     };

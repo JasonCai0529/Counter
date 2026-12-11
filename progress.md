@@ -125,3 +125,8 @@
 - The Counter screen no longer hosts the past-entry sheet (its Undo path removed).
 - Maestro 14 rewritten, 15 adjusted; 01, 02, 14, 15 pass on the Release simulator (iOS 26.5). typecheck, lint, format clean; 154 unit + 114 integration pass.
 
+
+## 2026-12-11: Statistics chart dates and press highlight
+- Bar labels: daily bars show the weekday letter over the day number; weekly bars the week's first day; monthly/lifetime bars the month. A row beneath names the month (or year) at the first bar and at each change, with a hairline divider. The readout names the pressed bar in full ("Today, Fri Dec 11", "Week of Nov 24 – 30", "September 2026").
+- Pressing: one touch surface maps the finger to the bar under it (the old per-bar hit boxes were misaligned with the right-aligned slots, so a press could pick a neighbour). Slide across to scrub, with a selection haptic per bar. Only the pressed bar whitens; the others stay as they are.
+- Tests: chart label tests in statistics.test.ts. typecheck, lint, format clean; 158 unit + 114 integration pass. Release simulator (iOS 26.5): chart checked with 3 weeks of seeded entries across Nov/Dec, held-bar screenshot; Maestro 02 passes.

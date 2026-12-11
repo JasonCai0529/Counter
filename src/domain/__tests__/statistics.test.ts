@@ -1,4 +1,4 @@
-import { computeStatistics } from '../statistics/statistics';
+import { computeStatistics, groupStarts } from '../statistics/statistics';
 import { summarizePeriods } from '../statistics/periodSummaries';
 
 const agg = (date: string, total: number, count = 1) => ({ date, total, count });
@@ -98,5 +98,77 @@ describe('statistics', () => {
       '2026-10-20',
     );
     expect(a).toEqual(b);
+  });
+});
+
+describe('chart labels', () => {
+  it('daily bars carry a weekday letter, the day, and their month', () => {
+    const stats = computeStatistics(
+      { period: 'daily', anchorDate: '2026-11-20', target: 3 },
+      [agg('2026-11-30', 2), agg('2026-12-11', 1)],
+      '2026-12-11',
+    );
+    const bars = stats.chart.bars;
+    expect(bars).toHaveLength(14);
+    const nov30 = bars.find((b) => b.key === '2026-11-30')!;
+    expect([nov30.tick, nov30.label, nov30.group, nov30.readout]).toEqual([
+      'M',
+      '30',
+      'Nov',
+      'Mon Nov 30',
+    ]);
+    const today = bars[bars.length - 1]!;
+    expect([today.tick, today.label, today.group, today.readout]).toEqual([
+      'F',
+      '11',
+      'Dec',
+      'Today, Fri Dec 11',
+    ]);
+    // Nov 28 – 30, then Dec 1 – 11: the month row names both.
+    expect(groupStarts(bars).map((i) => bars[i]!.group)).toEqual(['Nov', 'Dec']);
+  });
+
+  it('weekly bars show the first day, and the week in full when read', () => {
+    const stats = computeStatistics(
+      { period: 'weekly', anchorDate: '2026-11-17', target: null },
+      [],
+      '2026-12-11',
+    );
+    const bars = stats.chart.bars;
+    expect(bars.map((b) => [b.label, b.group])).toEqual([
+      ['17', 'Nov'],
+      ['24', 'Nov'],
+      ['1', 'Dec'],
+      ['8', 'Dec'],
+    ]);
+    expect(bars[1]!.readout).toBe('Week of Nov 24 – 30');
+    expect(bars[3]!.readout).toBe('This week, Dec 8 – 14');
+  });
+
+  it('monthly and lifetime bars name the month, with the year as the group', () => {
+    const monthly = computeStatistics(
+      { period: 'monthly', anchorDate: '2026-10-05', target: null },
+      [],
+      '2026-12-11',
+    ).chart.bars;
+    expect(monthly.map((b) => [b.label, b.group])).toEqual([
+      ['Oct', '2026'],
+      ['Nov', '2026'],
+      ['Dec', '2026'],
+    ]);
+    expect(monthly[1]!.readout).toBe('November 2026');
+    const lifetime = computeStatistics(
+      { period: 'lifetime', anchorDate: '2026-01-05', target: null },
+      [],
+      '2026-12-11',
+    ).chart.bars;
+    expect(lifetime[11]!.readout).toBe('This month, December 2026');
+  });
+
+  it('drops the first group name when the next one follows too closely', () => {
+    const g = (group: string) => ({ group });
+    expect(groupStarts([g('Nov'), g('Dec'), g('Dec'), g('Dec')])).toEqual([1]);
+    expect(groupStarts([g('Nov'), g('Nov'), g('Nov'), g('Dec')])).toEqual([0, 3]);
+    expect(groupStarts([g('2026')])).toEqual([0]);
   });
 });
