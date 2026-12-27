@@ -5,7 +5,6 @@ import { Text } from '../../shared/components/Text';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
-import { dayHeading } from '../../domain/period/format';
 import { isTaskDone, summarizeDay, taskFraction } from '../../domain/tasks/rules';
 import type { TaskProgress } from '../../domain/tasks/types';
 import { haptics } from '../../platform/haptics/haptics';
@@ -32,6 +31,7 @@ import { useNow } from '../../shared/hooks/useNow';
 import { color, radius, space, type } from '../../shared/theme';
 import { Toast, type ToastHandle, UndoBar, type UndoBarHandle } from '../counter/UndoBar';
 import { askRemoveTask } from './removeTask';
+import { PastDayRow } from './PastDayRow';
 import { SwipeToDelete } from './SwipeToDelete';
 import { TaskLogSheet } from './TaskLogSheet';
 import { TaskRow } from './TaskRow';
@@ -329,12 +329,12 @@ export function TaskListScreen() {
           <Section title="Earlier days" style={styles.past}>
             <Group>
               {past.map((d) => (
-                <Row
+                <PastDayRow
                   key={d.date}
-                  label={dayHeading(d.date, data?.date ?? d.date)}
-                  value={daySummaryLine(d.summary)}
-                  detail={d.titles.join(', ')}
-                  chevron
+                  date={d.date}
+                  today={data?.date ?? d.date}
+                  summary={d.summary}
+                  titles={d.titles}
                   onPress={() => router.push(`/tasks/day/${d.date}`)}
                   testID={`task-day-${d.date}`}
                 />

@@ -136,3 +136,9 @@
 - Launch screen: assets/splash-blank.png (transparent) in app.json; the generated ios/ SplashScreenLogo images replaced to match.
 - Tests: intro.test.tsx (timeline = icon geometry, ≤1.4 s; waits for both build and ready; hidden from VoiceOver). 163 unit + 114 integration pass; typecheck, lint, format clean.
 - Release simulator (iOS 26.5): cold launch recorded and checked frame by frame; Maestro 01, 02, 13, 19 pass. About 2 s of plain launch screen precedes the intro on the simulator (code start-up); not yet measured on the iPhone.
+
+
+## 2026-12-26: Earlier days as calendar pages
+- Today's tasks › Earlier days: each row leads with a calendar page (`src/features/tasks/PastDayRow.tsx`): month on the band, day number below, a torn-off page edge behind. The page fills from the bottom by the day's done fraction in the progress ramp; a finished day gets a check on the corner. Fixed-width pages line the dates up; the line beside reads "Yesterday" or the weekday in full, with the count on the same line (tabular figures) and task names below (two lines max).
+- `calendarLeaf` in domain/period/format.ts (year on the band for an earlier year), tested in period.test.ts.
+- typecheck, lint, format clean; 165 unit pass. Release simulator (iOS 26.5): seeded a week of mixed days and checked by screenshot; Maestro 13 passes.

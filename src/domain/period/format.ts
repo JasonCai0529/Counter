@@ -81,6 +81,26 @@ export function dayHeading(date: CalendarDate, today: CalendarDate): string {
   return y === ty ? base : `${base}, ${y}`;
 }
 
+const WEEKDAYS_LONG = 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
+
+/**
+ * An earlier day drawn as a calendar page: the month for the page's band
+ * (with the year when it isn't this year), the day number, and the line
+ * beside it ("Yesterday", or the weekday in full).
+ */
+export function calendarLeaf(
+  date: CalendarDate,
+  today: CalendarDate,
+): { month: string; day: string; title: string; spoken: string } {
+  const { y, m, d } = parseYMD(date);
+  const sameYear = y === parseYMD(today).y;
+  const weekday = WEEKDAYS_LONG[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] ?? '';
+  const month = sameYear ? monthShort(m) : `${monthShort(m)} ’${String(y % 100).padStart(2, '0')}`;
+  const title = date === addDays(today, -1) ? 'Yesterday' : weekday;
+  const spoken = `${title === weekday ? '' : `${title}, `}${weekday}, ${monthLong(m)} ${d}${sameYear ? '' : `, ${y}`}`;
+  return { month: month.toUpperCase(), day: String(d), title, spoken };
+}
+
 /** A day inside a sentence: "today", "yesterday" or "on Tue, Sep 23". */
 export function dayPhrase(date: CalendarDate, today: CalendarDate): string {
   const h = dayHeading(date, today);

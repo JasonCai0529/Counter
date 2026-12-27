@@ -5,7 +5,7 @@ import {
   isCalendarDate,
   localDateOf,
 } from '../period/calendarDate';
-import { timeLeft, windowRange } from '../period/format';
+import { calendarLeaf, timeLeft, windowRange } from '../period/format';
 import {
   periodBounds,
   periodContaining,
@@ -146,5 +146,29 @@ describe('window helpers', () => {
     expect(timeLeft(w, now)).toBe('5 hours left');
     expect(timeLeft(w, new Date(2026, 9, 11, 23, 30).getTime())).toBe('30 min left');
     expect(timeLeft(periodBounds('lifetime', '2026-10-11', 0), now)).toBeNull();
+  });
+});
+
+describe('calendar leaf', () => {
+  it('names yesterday, then the weekday in full', () => {
+    expect(calendarLeaf('2026-12-25', '2026-12-26')).toEqual({
+      month: 'DEC',
+      day: '25',
+      title: 'Yesterday',
+      spoken: 'Yesterday, Friday, December 25',
+    });
+    expect(calendarLeaf('2026-12-14', '2026-12-26')).toEqual({
+      month: 'DEC',
+      day: '14',
+      title: 'Monday',
+      spoken: 'Monday, December 14',
+    });
+  });
+
+  it('adds the year on the band for an earlier year', () => {
+    const leaf = calendarLeaf('2025-12-31', '2026-01-02');
+    expect(leaf.month).toBe('DEC \u201925');
+    expect(leaf.title).toBe('Wednesday');
+    expect(leaf.spoken).toBe('Wednesday, December 31, 2025');
   });
 });
