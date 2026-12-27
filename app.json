@@ -36,7 +36,7 @@
       "appleTeamId": "C7986C3579"
     },
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/splash-blank.png",
       "resizeMode": "contain",
       "backgroundColor": "#F4F6F7"
     },
@@ -86,7 +86,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
+          "image": "./assets/splash-blank.png",
           "imageWidth": 120,
           "backgroundColor": "#F4F6F7"
         }

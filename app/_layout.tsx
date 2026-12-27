@@ -7,16 +7,20 @@ import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { markAppReady } from '@/features/intro/introGate';
+import { IntroOverlay } from '@/features/intro/IntroOverlay';
 import { AppLifecycle } from '@/platform/lifecycle/AppLifecycle';
 import { DatabaseProvider } from '@/services/DatabaseProvider';
 import { ErrorState, SafeArea } from '@/shared/components';
 import { color } from '@/shared/theme';
 
+// The intro overlay hides the launch screen once it covers it (D-049).
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-function HideSplash() {
+/** The app underneath can be seen: the intro may fade. */
+function AppReady() {
   useEffect(() => {
-    SplashScreen.hideAsync().catch(() => undefined);
+    markAppReady();
   }, []);
   return null;
 }
@@ -43,7 +47,7 @@ export default function RootLayout() {
             renderLoading={() => <View style={styles.boot} />}
             renderError={(error, retry) => (
               <SafeArea style={styles.errorScreen}>
-                <HideSplash />
+                <AppReady />
                 <ErrorState
                   title="Counter couldn’t open your data"
                   body={`${error.userMessage} If this keeps happening, restart your iPhone and try again.`}
@@ -52,7 +56,7 @@ export default function RootLayout() {
               </SafeArea>
             )}
           >
-            <HideSplash />
+            <AppReady />
             <AppLifecycle />
             <Stack
               screenOptions={{
@@ -104,6 +108,7 @@ export default function RootLayout() {
               <Stack.Screen name="settings/privacy" options={{ title: 'Privacy' }} />
             </Stack>
           </DatabaseProvider>
+          <IntroOverlay />
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

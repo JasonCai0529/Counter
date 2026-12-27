@@ -130,3 +130,9 @@
 - Bar labels: daily bars show the weekday letter over the day number; weekly bars the week's first day; monthly/lifetime bars the month. A row beneath names the month (or year) at the first bar and at each change, with a hairline divider. The readout names the pressed bar in full ("Today, Fri Dec 11", "Week of Nov 24 – 30", "September 2026").
 - Pressing: one touch surface maps the finger to the bar under it (the old per-bar hit boxes were misaligned with the right-aligned slots, so a press could pick a neighbour). Slide across to scrub, with a selection haptic per bar. Only the pressed bar whitens; the others stay as they are.
 - Tests: chart label tests in statistics.test.ts. typecheck, lint, format clean; 158 unit + 114 integration pass. Release simulator (iOS 26.5): chart checked with 3 weeks of seeded entries across Nov/Dec, held-bar screenshot; Maestro 02 passes.
+
+## 2026-12-11: Opening animation (D-049)
+- `src/features/intro/`: IntroOverlay (Reanimated + react-native-svg; the icon geometry in introTimeline.ts, colours from RAMP/PROGRESS_TRACK), introGate (app-ready signal from the root layout, replacing HideSplash). Overlay sits above DatabaseProvider, hides the native splash on first layout, fades when built and ready.
+- Launch screen: assets/splash-blank.png (transparent) in app.json; the generated ios/ SplashScreenLogo images replaced to match.
+- Tests: intro.test.tsx (timeline = icon geometry, ≤1.4 s; waits for both build and ready; hidden from VoiceOver). 163 unit + 114 integration pass; typecheck, lint, format clean.
+- Release simulator (iOS 26.5): cold launch recorded and checked frame by frame; Maestro 01, 02, 13, 19 pass. About 2 s of plain launch screen precedes the intro on the simulator (code start-up); not yet measured on the iPhone.

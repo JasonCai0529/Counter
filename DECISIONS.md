@@ -550,3 +550,20 @@ The past still fills quietly: no MICRO, no CEREMONY. The current period's page s
 **Rationale:** A day you open should look like the Counter you know. A banner and a one-time confirmation make it hard to change the past by mistake, without slowing down a run of corrections.
 
 **Status:** Accepted.
+
+---
+
+## D-049 — Opening animation: the dial springs into place
+
+**Decision:** On a cold start the app icon's dial builds itself over a plain background. The nine marks spring out from the centre into their slots, clockwise from 12 o'clock, each with a small overshoot (55 ms apart, 460 ms each), until the dial is the app icon. The icon holds briefly, then fades into the app: about 1.4 s from the first mark. The intro was picked from six previewed directions (the "Counter intro animation" canvas, option C).
+
+The intro fades only once the last mark has landed and the app underneath is ready, meaning the database is open or its error screen is showing. A slow start therefore shows the icon rather than a blank screen, and a fast start is never cut short. Touches are held until it fades, and VoiceOver skips it. With Reduce Motion on, the finished icon shows for 0.4 s, then fades.
+
+The launch screen is now the plain background, because the build starts from nothing. The intro view hides the native launch screen on its first layout, colour for colour. Returning from the background does not replay it.
+
+**Rationale:** The springs share the Add button's physical feel and spell out the brand mark without words. The animation stays short, and it never delays the app beyond its own length.
+
+**Trade-off:** For the time iOS needs to start the app's code, which was about 2 s on the simulator's Release build, the screen is now plain where it used to show the static icon.
+
+**Status:** Accepted.
+
