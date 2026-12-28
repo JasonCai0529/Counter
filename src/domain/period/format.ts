@@ -138,6 +138,11 @@ export function dayPhrase(date: CalendarDate, today: CalendarDate): string {
   return date === today || date === addDays(today, -1) ? h.toLowerCase() : `on ${h}`;
 }
 
+/** A task's run, first and last day included: "Dec 27 – Jan 2" (D-051). */
+export function runRange(start: CalendarDate, last: CalendarDate): string {
+  return windowRange({ period: 'daily', index: 0, start, end: addDays(last, 1) });
+}
+
 /** "Sep 23" for one day, "Sep 23 – 29" within a month, "Sep 30 – Oct 6" across. */
 export function windowRange(window: PeriodWindow): string {
   if (window.end == null) return `Since ${mediumDate(window.start)}`;

@@ -1,5 +1,5 @@
 /** Production schema version. PRAGMA user_version advances only after success. */
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 
 /**
  * docs/06 schema as of v4 — frozen: the v3→v4 migration builds exactly this.
@@ -165,6 +165,19 @@ ALTER TABLE day_tasks ADD COLUMN routine_id TEXT REFERENCES task_routines(id) ON
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_day_tasks_routine_day
   ON day_tasks(routine_id, local_date) WHERE routine_id IS NOT NULL;
+`;
+
+/**
+ * v11 → v12: planning ahead and tasks that take several days (D-051). A task
+ * with `end_date` runs from `local_date` through `end_date` (inclusive), one
+ * row and one number for the whole run; NULL keeps a one-day task. A routine
+ * with `end_date` stops repeating after that day. Additive; existing rows are
+ * one-day tasks and open-ended routines, as before.
+ */
+export const SCHEMA_V12_STEP = `
+ALTER TABLE day_tasks ADD COLUMN end_date TEXT CHECK (end_date IS NULL OR end_date > local_date);
+ALTER TABLE task_routines ADD COLUMN end_date TEXT;
+CREATE INDEX IF NOT EXISTS idx_day_tasks_span ON day_tasks(end_date) WHERE end_date IS NOT NULL;
 `;
 
 export const V4_TABLES = ['counters', 'entries', 'counter_rewards', 'counter_reminders'] as const;

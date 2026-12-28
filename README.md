@@ -56,7 +56,7 @@ It is **progress-first, not streak-first**. You define what counts, targets are 
 **Plan the day**
 
 - **Dashboard.** Today's summary, task plan and Counter tiles at a glance. Touch and hold a tile to drag your Counters into order.
-- **Today's tasks.** A short list of numbers to reach. A task can follow a Counter or count on its own. Mark a task "Repeat every day" and it's on each new day's list, starting fresh. Repeat yesterday's list in full or pick a few tasks, and swipe left to delete.
+- **Today's tasks.** A short list of numbers to reach. A task can follow a Counter or count on its own. Plan tomorrow or any later day, give a task several days with one total (like a book in a week), or mark it "Repeat every day", optionally until a set day. Repeat yesterday's list in full or pick a few tasks, and swipe left to delete.
 
 **An honest record**
 

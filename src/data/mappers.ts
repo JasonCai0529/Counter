@@ -157,12 +157,13 @@ export type TaskRow = {
   checkoff: number;
   sort_order: number;
   routine_id: string | null;
+  end_date: string | null;
   created_at: number;
   updated_at: number;
 };
 
 export const TASK_COLUMNS =
-  'id, local_date, title, target, unit, counter_id, checkoff, sort_order, routine_id, created_at, updated_at';
+  'id, local_date, title, target, unit, counter_id, checkoff, sort_order, routine_id, end_date, created_at, updated_at';
 
 export function toTask(r: TaskRow): DayTask {
   return {
@@ -175,6 +176,7 @@ export function toTask(r: TaskRow): DayTask {
     checkoff: r.checkoff === 1,
     sortOrder: r.sort_order,
     routineId: r.routine_id ?? null,
+    endDate: r.end_date ?? null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };

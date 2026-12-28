@@ -5,7 +5,7 @@ import { getDashboard } from '../data/queries/dashboardQueries';
 import { getEntriesPage, getPeriodHistory, getWindowTotal } from '../data/queries/historyQueries';
 import { listPastCounters } from '../data/queries/pastQueries';
 import { getStatistics } from '../data/queries/statisticsQueries';
-import { getTaskDay, getTaskHistory } from '../data/queries/taskQueries';
+import { getTaskDay, getTaskHistory, getUpcomingDays } from '../data/queries/taskQueries';
 import { planRoutines, routinesDue } from '../data/repositories/taskRepository';
 import type { EntryCursor } from '../data/queries/readModels';
 import type { Counter } from '../domain/counter/types';
@@ -103,10 +103,21 @@ export function useTaskDay(date?: string) {
     queryFn: async () => {
       // Today's list starts with the tasks that repeat every day (D-046),
       // placed once, on first read. Earlier days are a record: never touched.
-      if (day >= today && (await routinesDue(db.read, day))) await planRoutines(db, day);
-      return getTaskDay(db.read, day);
+      // Later days preview them instead, until the day arrives (D-051).
+      if (day === today && (await routinesDue(db.read, day))) await planRoutines(db, day);
+      return getTaskDay(db.read, day, today);
     },
     placeholderData: date ? undefined : keepPreviousData,
+  });
+}
+
+/** Tomorrow and the later days with something planned (D-051). */
+export function useUpcomingTasks() {
+  const db = useDb();
+  const today = useToday();
+  return useQuery({
+    queryKey: queryKeys.upcomingTasks(today),
+    queryFn: () => getUpcomingDays(db.read, today),
   });
 }
 

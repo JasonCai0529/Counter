@@ -101,3 +101,12 @@ export type TaskHistoryDay = {
   titles: string[];
   summary: DayPlanSummary;
 };
+
+/** A day ahead with what is planned on it so far (D-051). */
+export type UpcomingDay = {
+  date: CalendarDate;
+  /** Its own tasks and several-day tasks that cover it, in list order. */
+  titles: string[];
+  /** Tasks that repeat every day and will be placed on it. */
+  repeating: number;
+};

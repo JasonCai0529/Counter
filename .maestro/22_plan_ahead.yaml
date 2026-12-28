@@ -1,0 +1,63 @@
+# Planning ahead and tasks that take several days (D-051): plan tomorrow from
+# Upcoming, then add a task that runs for a week.
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- runFlow:
+    file: subflows/create_tap.yaml
+    env:
+      TITLE: 'Push-ups'
+      TARGET: '20'
+      UNIT: 'reps'
+- tapOn: 'Back'
+- tapOn:
+    id: 'today-tasks-card'
+- assertVisible: 'Upcoming'
+- tapOn: 'Tomorrow, .*Nothing planned yet.*'
+- assertVisible:
+    id: 'task-plan-add'
+- assertVisible: 'Tomorrow, .*Nothing planned yet'
+- takeScreenshot: e2e/22-tomorrow-empty
+- tapOn:
+    id: 'task-plan-add'
+- inputText: 'Dentist'
+- tapOn: '.*Just complete it.*'
+- tapOn:
+    id: 'task-save'
+- extendedWaitUntil:
+    visible: 'Tomorrow, .*1 planned'
+    timeout: 3000
+- takeScreenshot: e2e/22-tomorrow-planned
+- tapOn: 'Back'
+- assertVisible: 'Tomorrow, .*1 planned.*Dentist.*'
+# A task that takes a week: one number across the run.
+- tapOn:
+    id: 'task-first'
+- inputText: 'Read the novel'
+- tapOn:
+    id: 'task-target'
+- inputText: '300'
+- tapOn:
+    id: 'task-unit'
+- inputText: 'pages'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: 'task-several-days'
+- tapOn:
+    id: 'task-several-days'
+- scrollUntilVisible:
+    element: 'Finish by'
+- assertVisible: '.*7 days, .*'
+- assertVisible: 'How much in total?'
+- takeScreenshot: e2e/22-editor-several
+- tapOn:
+    id: 'task-save'
+- extendedWaitUntil:
+    visible: '.*Read the novel, 0 of 300 pages.*day 1 of 7.*'
+    timeout: 3000
+- takeScreenshot: e2e/22-today-run
+# It's on tomorrow's list too.
+- assertVisible: 'Tomorrow, .*2 planned. Dentist, Read the novel'

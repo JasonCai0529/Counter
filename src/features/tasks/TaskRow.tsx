@@ -36,8 +36,12 @@ export function TaskRow({
   const base = counter
     ? `${taskProgressLabel(item)} · ${where}${counter.status !== 'active' ? ' (not active)' : ''}`
     : taskProgressLabel(item);
-  // Repeats every day (D-046).
-  const sub = task.routineId != null ? `${base} · every day` : base;
+  // Repeats every day (D-046); a run of several days says where it is (D-051).
+  const sub = item.span
+    ? `${base} · day ${item.span.day} of ${item.span.days}`
+    : task.routineId != null
+      ? `${base} · every day`
+      : base;
   const a11yActions = onDelete
     ? { accessibilityActions: [{ name: 'delete', label: 'Delete' }] }
     : {};

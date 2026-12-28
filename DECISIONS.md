@@ -581,3 +581,21 @@ The launch screen is now the plain background, because the build starts from not
 **Motion:** the Dashboard's gauges sweep up from empty once per launch, starting as the intro fades; not on every return. Tiles and the tasks line sink slightly under a finger and spring back. Reduce Motion draws the gauges full and the springs settle at once.
 
 **Status:** Accepted.
+
+## D-051 — Planning ahead, tasks that take several days, repeats that stop
+
+**Decision:** A task has a start day and, optionally, a finish day. Three kinds cover what the user asked for:
+
+- **A day ahead:** a one-day task can go on tomorrow or any day up to a year out. It can be changed, moved or removed until its day, and is logged only on that day.
+- **Several days:** a task with a finish day runs from its first day through its last, as one row with one number for the whole run ("Read the novel, 300 pages, Dec 27 – Jan 2"). It is on every day's list in that run, showing "day 3 of 7" and its progress so far. A standalone run sums its own entries; a linked run sums its Counter's entries across the run (best attempt for in-one-go). It doesn't repeat and isn't copied by "repeat a list". Once under way its first day is fixed and its finish can move, but not before today.
+- **Every day:** a repeating task can start on a later day and, optionally, stop on a last day.
+
+**Data (schema v12, additive):** `day_tasks.end_date` (NULL for one day; must be after `local_date`) and `task_routines.end_date` (NULL for no end). Existing rows are one-day tasks and open-ended repeats. A day's list is every task with `local_date <= day <= COALESCE(end_date, local_date)`, measured as of the end of that day; earlier days of a run stay on the record.
+
+**Repeats ahead:** repeating tasks are still placed only when their day arrives (D-046), never stored ahead. A later day shows them as previews, which can't be logged, edited or removed by themselves.
+
+**UI:** the task editor has a When section: Day (a date picker), "Takes several days" with "Finish by", and under Repeat every day, "Stop on a day" with "Last day". Today's tasks lists **Upcoming** above Earlier days: tomorrow always, then each later day where a task starts, as blank calendar pages. A day ahead opens a page where tasks can be added, changed and removed. Removing a run asks once and takes it off every day of the run.
+
+**Limits:** start up to 365 days ahead; a run lasts at most 366 days; a run counts toward the 20-task limit of every day it covers.
+
+**Status:** Accepted.

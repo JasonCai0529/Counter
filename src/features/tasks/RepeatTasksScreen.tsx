@@ -41,7 +41,8 @@ export function RepeatTasksScreen({ from }: { from: string }) {
   const [error, setError] = useState<string | null>(null);
 
   const candidates = useMemo(
-    () => (source.data?.tasks ?? []).filter((t) => t.task.routineId == null),
+    () =>
+      (source.data?.tasks ?? []).filter((t) => t.task.routineId == null && t.task.endDate == null),
     [source.data?.tasks],
   );
   const already = useMemo(() => {

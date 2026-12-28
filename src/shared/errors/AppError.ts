@@ -15,6 +15,7 @@ export type AppErrorCode =
   | 'mode_locked'
   | 'task_not_found'
   | 'task_past'
+  | 'task_future'
   | 'task_linked'
   | 'task_has_progress'
   | 'task_limit'
@@ -40,6 +41,7 @@ const DEFAULT_MESSAGES: Record<AppErrorCode, string> = {
   mode_locked: 'The counting mode can’t change once progress has been recorded.',
   task_not_found: 'This task no longer exists.',
   task_past: 'Lists from earlier days are kept as they were.',
+  task_future: 'This task starts on a later day. Log it then.',
   task_linked: 'This task follows a Counter. Add progress on the Counter.',
   task_has_progress:
     'This task already has progress of its own. Add a new task to follow a Counter.',

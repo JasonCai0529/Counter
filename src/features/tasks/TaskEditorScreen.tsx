@@ -5,14 +5,22 @@ import { Text } from '../../shared/components/Text';
 
 import type { Counter } from '../../domain/counter/types';
 import { parseTarget, TITLE_MAX, UNIT_MAX } from '../../domain/counter/validation';
-import { PERIOD_LABEL, REPEAT_LABEL } from '../../domain/period/format';
-import { validateTaskTitle } from '../../domain/tasks/rules';
+import { addDays, type CalendarDate } from '../../domain/period/calendarDate';
+import { dayHeading, PERIOD_LABEL, REPEAT_LABEL, runRange } from '../../domain/period/format';
+import {
+  PLAN_AHEAD_DAYS,
+  spanDays,
+  TASK_SPAN_MAX_DAYS,
+  validateSchedule,
+  validateTaskTitle,
+} from '../../domain/tasks/rules';
 import type { TaskProgress } from '../../domain/tasks/types';
 import { haptics } from '../../platform/haptics/haptics';
 import { useDashboard } from '../../services/queries';
 import { useTaskServices } from '../../services/useTaskServices';
 import {
   ChoiceList,
+  DayField,
   Group,
   Icon,
   NumericField,
@@ -45,9 +53,18 @@ const KIND_OPTIONS: { value: Kind; label: string }[] = [
 
 /**
  * New and edit share one form. A task always has a number; it either
- * counts here or follows a Counter's progress for the day.
+ * counts here or follows a Counter's progress for the day. It is planned for
+ * a day (today or later), or runs over several days with one number for the
+ * whole run, or repeats every day (D-051).
  */
-export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }) {
+export function TaskEditorScreen({
+  existing,
+  date,
+}: {
+  existing: TaskProgress | null;
+  /** New task: the day it goes on (default today). */
+  date?: CalendarDate;
+}) {
   const services = useTaskServices();
   const today = useToday();
   const dashboard = useDashboard();
@@ -64,6 +81,15 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
   const [targetText, setTargetText] = useState(task ? String(task.target) : '');
   const [unit, setUnit] = useState(task && !task.counterId ? task.unit : '');
   const [repeatDaily, setRepeatDaily] = useState(task?.routineId != null);
+  const [repeatEnds, setRepeatEnds] = useState(existing?.repeatUntil != null);
+  const [start, setStart] = useState<CalendarDate>(task?.localDate ?? date ?? today);
+  const [several, setSeveral] = useState(task?.endDate != null);
+  const [end, setEnd] = useState<CalendarDate>(task?.endDate ?? addDays(start, 6));
+  const [repeatUntil, setRepeatUntil] = useState<CalendarDate>(
+    existing?.repeatUntil ?? addDays(start, 13),
+  );
+  /** Under way: its first day has come, so only its finish can move. */
+  const started = !!task && task.localDate <= today;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const autoTitle = useRef<string | null>(null);
@@ -75,9 +101,18 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
   const target: typeof parsed = check
     ? { ok: true, value: 1 }
     : parsed.ok && parsed.value == null
-      ? { ok: false, error: 'Set how much to do today.' }
+      ? { ok: false, error: several ? 'Set how much in total.' : 'Set how much to do.' }
       : parsed;
-  const valid = titleCheck.ok && target.ok && (source === 'own' || linked != null);
+  const when = validateSchedule(
+    { start, end: several ? end : null },
+    today,
+    started && start < today,
+  );
+  const untilOk = !repeatDaily || !repeatEnds || repeatUntil >= start;
+  const valid =
+    titleCheck.ok && target.ok && when.ok && untilOk && (source === 'own' || linked != null);
+  const runDays = several ? spanDays(start, end) : 1;
+  const dayWord = several ? 'over these days' : start === today ? 'today' : 'that day';
 
   const pickCounter = (id: string) => {
     const c = counters.find((x) => x.id === id);
@@ -105,9 +140,14 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
       counterId: linked?.id ?? null,
       checkoff: check,
     };
+    const options = {
+      repeatDaily: !several && repeatDaily,
+      repeatUntil: !several && repeatDaily && repeatEnds ? repeatUntil : null,
+      endDate: several ? end : null,
+    };
     try {
-      if (task) await services.update(task.id, draft, repeatDaily);
-      else await services.create(today, draft, repeatDaily);
+      if (task) await services.update(task.id, draft, { ...options, startDate: start });
+      else await services.create(start, draft, options);
       haptics.selection();
       router.back();
     } catch (e) {
@@ -213,7 +253,7 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
           <View style={styles.amountRow}>
             <View style={styles.amount}>
               <NumericField
-                label={oneGo ? 'How many in one go?' : 'How much today?'}
+                label={oneGo ? 'How many in one go?' : several ? 'How much in total?' : 'How much?'}
                 value={targetText}
                 onChangeText={setTargetText}
                 placeholder="20"
@@ -240,10 +280,10 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
         {linked ? (
           <Text style={styles.hint}>
             {check
-              ? `Done when you complete ${linked.title} today.`
+              ? `Done when you complete ${linked.title} ${dayWord}.`
               : oneGo
-                ? `Done when one attempt on ${linked.title} today reaches this.`
-                : `Fills with what you add to ${linked.title} today. Open it from the list to log.`}
+                ? `Done when one attempt on ${linked.title} ${dayWord} reaches this.`
+                : `Fills with what you add to ${linked.title} ${dayWord}. Open it from the list to log.`}
           </Text>
         ) : null}
 
@@ -295,22 +335,117 @@ export function TaskEditorScreen({ existing }: { existing: TaskProgress | null }
           </Section>
         ) : null}
 
-        <Group>
-          <SwitchRow
-            label="Repeat every day"
-            detail={
-              repeatDaily
-                ? 'On your list each day, starting fresh. Changes apply from today on.'
-                : 'Put it on your list each day, starting fresh.'
-            }
-            value={repeatDaily}
-            onValueChange={(v) => {
-              setRepeatDaily(v);
-              haptics.selection();
-            }}
-            testID="task-repeat-daily"
-          />
-        </Group>
+        <Section title="When">
+          <Group style={styles.when}>
+            {started ? (
+              <View style={styles.startedRow} accessible>
+                <Text style={styles.dayLabel}>Started</Text>
+                <Text style={styles.dayValue}>{dayHeading(start, today)}</Text>
+              </View>
+            ) : (
+              <View style={styles.dayRow}>
+                <DayField
+                  label={several ? 'Starts' : 'Day'}
+                  value={start}
+                  min={today}
+                  max={addDays(today, PLAN_AHEAD_DAYS)}
+                  onChange={(d) => {
+                    setStart(d);
+                    // Keep the run's length when its first day moves.
+                    if (several) setEnd(addDays(d, runDays - 1));
+                  }}
+                  testID="task-start"
+                />
+              </View>
+            )}
+            {repeatDaily && !several ? null : (
+              <SwitchRow
+                label="Takes several days"
+                detail={
+                  several
+                    ? `${runDays} days, ${runRange(start, end)}. One total across them.`
+                    : 'One number to reach across a run of days, like a book in a week.'
+                }
+                value={several}
+                disabled={started && start < today}
+                onValueChange={(v) => {
+                  setSeveral(v);
+                  if (v) {
+                    setRepeatDaily(false);
+                    if (end <= start) setEnd(addDays(start, 6));
+                  }
+                  haptics.selection();
+                }}
+                testID="task-several-days"
+              />
+            )}
+            {several ? (
+              <View style={styles.dayRow}>
+                <DayField
+                  label="Finish by"
+                  value={end}
+                  min={addDays(start < today ? today : start, start < today ? 0 : 1)}
+                  max={addDays(start, TASK_SPAN_MAX_DAYS - 1)}
+                  onChange={setEnd}
+                  testID="task-end"
+                />
+              </View>
+            ) : null}
+          </Group>
+        </Section>
+        {!when.ok ? (
+          <Text style={styles.error} accessibilityLiveRegion="polite">
+            {when.error}
+          </Text>
+        ) : null}
+
+        {several ? null : (
+          <Group style={styles.when}>
+            <SwitchRow
+              label="Repeat every day"
+              detail={
+                repeatDaily
+                  ? 'On your list each day, starting fresh. Changes apply from today on.'
+                  : 'Put it on your list each day, starting fresh.'
+              }
+              value={repeatDaily}
+              onValueChange={(v) => {
+                setRepeatDaily(v);
+                haptics.selection();
+              }}
+              testID="task-repeat-daily"
+            />
+            {repeatDaily ? (
+              <SwitchRow
+                label="Stop on a day"
+                detail={
+                  repeatEnds
+                    ? `Last on ${dayHeading(repeatUntil, today)}.`
+                    : 'Keeps going until you stop it.'
+                }
+                value={repeatEnds}
+                onValueChange={(v) => {
+                  setRepeatEnds(v);
+                  if (v && repeatUntil < start) setRepeatUntil(addDays(start, 13));
+                  haptics.selection();
+                }}
+                testID="task-repeat-ends"
+              />
+            ) : null}
+            {repeatDaily && repeatEnds ? (
+              <View style={styles.dayRow}>
+                <DayField
+                  label="Last day"
+                  value={repeatUntil}
+                  min={start}
+                  max={addDays(start, PLAN_AHEAD_DAYS)}
+                  onChange={setRepeatUntil}
+                  testID="task-repeat-until"
+                />
+              </View>
+            ) : null}
+          </Group>
+        )}
 
         {error ? (
           <Text style={styles.error} accessibilityLiveRegion="assertive">
@@ -362,4 +497,15 @@ const styles = StyleSheet.create({
   hint: { ...type.secondary, marginTop: -space.md },
   error: { ...type.caption, color: color.destructive, fontSize: 14 },
   remove: { marginTop: space.lg },
+  when: { backgroundColor: color.white },
+  dayRow: { paddingHorizontal: space.md, minHeight: 52, justifyContent: 'center' },
+  startedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: space.md,
+    minHeight: 52,
+  },
+  dayLabel: { ...type.caption, color: color.textPrimary, fontSize: 15 },
+  dayValue: { ...type.bodyStrong, fontSize: 15, color: color.textSecondary },
 });

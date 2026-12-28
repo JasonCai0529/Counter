@@ -10,6 +10,7 @@ import {
   recordTaskProgress,
   reorderTasks,
   type TaskDraftInput,
+  type TaskScheduleOptions,
   updateTask,
 } from '../data/repositories/taskRepository';
 import type { CalendarDate } from '../domain/period/calendarDate';
@@ -28,10 +29,14 @@ export function makeTaskServices(db: AppDatabase, qc: QueryClient) {
     return v;
   };
   return {
-    create: (date: CalendarDate, draft: TaskDraftInput, repeatDaily = false) =>
-      settle(createTask(db, date, draft, Date.now(), { repeatDaily })),
-    update: (id: string, draft: TaskDraftInput, repeatDaily?: boolean) =>
-      settle(updateTask(db, id, draft, Date.now(), { repeatDaily })),
+    /** On `date`'s list; `options` set a run of several days or a daily repeat (D-051). */
+    create: (date: CalendarDate, draft: TaskDraftInput, options: TaskScheduleOptions = {}) =>
+      settle(createTask(db, date, draft, Date.now(), options)),
+    update: (
+      id: string,
+      draft: TaskDraftInput,
+      options: TaskScheduleOptions & { startDate?: CalendarDate } = {},
+    ) => settle(updateTask(db, id, draft, Date.now(), options)),
     /** `stopRepeating`: a task that repeats every day also leaves later days (D-046). */
     remove: (id: string, stopRepeating = false) =>
       settle(deleteTask(db, id, Date.now(), { stopRepeating })),

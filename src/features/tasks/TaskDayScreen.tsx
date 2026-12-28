@@ -2,9 +2,17 @@ import { router, Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
+import { addDays } from '../../domain/period/calendarDate';
 import { calendarLeaf, dayHeading } from '../../domain/period/format';
 import { useTaskDay } from '../../services/queries';
-import { CalendarLeaf, ErrorState, Group, LoadingState, Screen } from '../../shared/components';
+import {
+  CalendarLeaf,
+  ErrorState,
+  Group,
+  LoadingState,
+  Row,
+  Screen,
+} from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { formatPercent } from '../../shared/formatting/numbers';
 import { useToday } from '../../shared/hooks/useToday';
@@ -12,9 +20,89 @@ import { color, radius, space, type } from '../../shared/theme';
 import { TaskRow } from './TaskRow';
 import { daySummaryLine, PlanBar } from './TaskVisuals';
 
-/** An earlier day's list, as it ended. Read-only: a record, not a to-do. */
+/**
+ * Another day's list. An earlier day is shown as it ended: read-only, a
+ * record, not a to-do. A day ahead is a plan you can still shape (D-051).
+ */
 export function TaskDayScreen({ date }: { date: string }) {
   const today = useToday();
+  if (date > today) return <PlanAheadScreen date={date} today={today} />;
+  return <EarlierDayScreen date={date} today={today} />;
+}
+
+/**
+ * A day ahead: add, change or remove what goes on it. Repeating tasks show
+ * where they will land; logging opens when the day arrives.
+ */
+function PlanAheadScreen({ date, today }: { date: string; today: string }) {
+  const query = useTaskDay(date);
+  const data = query.data;
+  const leaf = calendarLeaf(date, today);
+  const tomorrow = date === addDays(today, 1);
+  const heading = tomorrow ? 'Tomorrow' : dayHeading(date, today);
+  const stored = data?.tasks.filter((t) => !t.preview).length ?? 0;
+  const add = () => router.push({ pathname: '/tasks/edit', params: { date } });
+  return (
+    <>
+      <Stack.Screen options={{ title: heading }} />
+      <Screen contentStyle={styles.content}>
+        {query.isPending ? (
+          <LoadingState />
+        ) : query.isError || !data ? (
+          <ErrorState body={userMessageOf(query.error)} onRetry={() => query.refetch()} />
+        ) : (
+          <>
+            <View
+              style={styles.top}
+              accessible
+              accessibilityRole="summary"
+              accessibilityLabel={`${tomorrow ? 'Tomorrow, ' : ''}${leaf.spoken}. ${
+                data.tasks.length > 0 ? `${data.tasks.length} planned` : 'Nothing planned yet'
+              }`}
+            >
+              <CalendarLeaf band={leaf.month} body={leaf.day} ahead size="lg" />
+              <View style={styles.topText}>
+                <Text style={styles.weekday}>{leaf.title}</Text>
+                <Text style={styles.title}>
+                  {data.tasks.length > 0 ? `${data.tasks.length} planned` : 'Nothing yet'}
+                </Text>
+              </View>
+            </View>
+            {data.tasks.length > 0 ? (
+              <Group style={styles.list}>
+                {data.tasks.map((t) => (
+                  <TaskRow
+                    key={t.task.id}
+                    item={t}
+                    onPress={
+                      t.preview
+                        ? undefined
+                        : () =>
+                            router.push({
+                              pathname: '/tasks/edit',
+                              params: { taskId: t.task.id, date },
+                            })
+                    }
+                  />
+                ))}
+              </Group>
+            ) : null}
+            <Group style={styles.list}>
+              <Row label="Add a task" tone="accent" onPress={add} testID="task-plan-add" />
+            </Group>
+            <Text style={styles.caption}>
+              {stored < data.tasks.length
+                ? 'Tasks that repeat every day land here on the day. You log everything on the day.'
+                : 'You log these on the day.'}
+            </Text>
+          </>
+        )}
+      </Screen>
+    </>
+  );
+}
+
+function EarlierDayScreen({ date, today }: { date: string; today: string }) {
   const query = useTaskDay(date);
   const data = query.data;
   const leaf = calendarLeaf(date, today);
@@ -79,4 +167,5 @@ const styles = StyleSheet.create({
   weekday: { ...type.secondary },
   title: { ...type.question, fontVariant: ['tabular-nums'] },
   caption: { ...type.secondary, fontVariant: ['tabular-nums'] },
+  list: { backgroundColor: color.white },
 });

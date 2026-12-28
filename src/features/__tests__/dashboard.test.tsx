@@ -219,6 +219,7 @@ describe('today’s tasks on the dashboard', () => {
       checkoff: false,
       sortOrder: 0,
       routineId: null,
+      endDate: null,
       createdAt: 0,
       updatedAt: 0,
     },
@@ -227,6 +228,9 @@ describe('today’s tasks on the dashboard', () => {
     fraction: Math.min(1, progress / target),
     counter: null,
     entries: [],
+    span: null,
+    preview: false,
+    repeatUntil: null,
   });
 
   it('invites a plan when nothing is planned', async () => {

@@ -160,3 +160,10 @@
 - Counter screen: card face in the ground colour, ring ticks to match; "of 20 reps" under the number; "18 more to 20" via AnimatedProgressNumber with a worklet format; one white bar for History / Statistics / Reward.
 - Today's tasks: header title removed; date + large summary + TaskTicks (spring, ripple on all done); white Group and swipe rows.
 - Tests: dashboard.test.tsx updated (summary label, hero amount, tasks line). 170 unit pass; typecheck, lint, format clean. Release simulator (iOS 26.5): screenshots of all three screens and a cold-launch recording checked; Maestro 01, 08, 09, 11, 12, 13, 16, 17, 19 pass.
+
+## 2026-12-27: Planning ahead and tasks that take several days (D-051)
+- Schema v12: `day_tasks.end_date`, `task_routines.end_date` (additive). Rules in domain/tasks/rules.ts: `validateSchedule`, `spanPosition`, `isOnDay`, `lastDayOf`, `spanDays`.
+- Repository: create on any day from today to a year out; runs of several days; repeats with a start and optional last day; logging only on a day the task is on (`task_future` before it).
+- Queries: a day's list includes runs that cover it, measured as of that day; later days preview repeating tasks; `getUpcomingDays`; history includes each day of a run.
+- UI: editor When section (Day, Takes several days + Finish by, Stop on a day + Last day); Upcoming on Today's tasks (UpcomingDayRow, CalendarLeaf `ahead`); a day ahead is editable (TaskDayScreen PlanAheadScreen); rows show "day 3 of 7".
+- Tests: domain tasks.test.ts (scheduling), data planning.int.test.ts (14, incl. v11 → v12 migration). 174 unit, 128 integration pass. Release simulator (iOS 26.5): screenshots checked; Maestro 22 (new), 13, 08, 17, 21 pass.

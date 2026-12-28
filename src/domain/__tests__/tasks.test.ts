@@ -1,9 +1,13 @@
 import {
   completedTheDay,
+  isOnDay,
   isTaskDone,
   remaining,
+  spanDays,
+  spanPosition,
   summarizeDay,
   taskFraction,
+  validateSchedule,
   validateTaskDraft,
 } from '../tasks/rules';
 
@@ -58,5 +62,40 @@ describe('task rules', () => {
     expect(completedTheDay(before, after)).toBe(true);
     expect(completedTheDay(after, after)).toBe(false);
     expect(summarizeDay([])).toEqual({ total: 0, done: 0, fraction: 0, allDone: false });
+  });
+});
+
+describe('scheduling (D-051)', () => {
+  const today = '2026-12-27';
+  it('accepts today, tomorrow and runs within a year', () => {
+    expect(validateSchedule({ start: today, end: null }, today)).toMatchObject({ ok: true });
+    expect(validateSchedule({ start: '2026-12-28', end: '2027-01-03' }, today)).toEqual({
+      ok: true,
+      value: { start: '2026-12-28', end: '2027-01-03' },
+    });
+  });
+
+  it('refuses earlier starts, finishes on or before the start, and over-long runs', () => {
+    expect(validateSchedule({ start: '2026-12-26', end: null }, today).ok).toBe(false);
+    expect(validateSchedule({ start: today, end: today }, today).ok).toBe(false);
+    expect(validateSchedule({ start: today, end: '2027-12-28' }, today).ok).toBe(false);
+    expect(validateSchedule({ start: '2027-12-28', end: null }, today).ok).toBe(false);
+  });
+
+  it('a run under way keeps its start, and can’t finish before today', () => {
+    expect(validateSchedule({ start: '2026-12-20', end: '2026-12-30' }, today, true).ok).toBe(true);
+    expect(validateSchedule({ start: '2026-12-20', end: '2026-12-26' }, today, true).ok).toBe(
+      false,
+    );
+    expect(validateSchedule({ start: '2026-12-20', end: null }, today, true).ok).toBe(false);
+  });
+
+  it('places a day within a run', () => {
+    const run = { localDate: '2026-12-27', endDate: '2027-01-02' };
+    expect(spanPosition(run, '2026-12-29')).toEqual({ day: 3, days: 7, endDate: '2027-01-02' });
+    expect(spanPosition({ localDate: today, endDate: null }, today)).toBeNull();
+    expect(isOnDay(run, '2027-01-02')).toBe(true);
+    expect(isOnDay(run, '2027-01-03')).toBe(false);
+    expect(spanDays('2026-12-27', '2027-01-02')).toBe(7);
   });
 });

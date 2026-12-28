@@ -59,7 +59,8 @@ export type CalendarLeafSize = keyof typeof SIZES;
  * for a whole month) and the day below. The page fills from the bottom by
  * `fraction` in the progress colours, and `done` adds a check on the corner.
  * A page from the past has the next page peeking out behind it; the current
- * one (`torn={false}`) is still on the pad. Every page of a size is the same
+ * one (`torn={false}`) is still on the pad, and a day `ahead` is a blank page
+ * further down it (D-051). Every page of a size is the same
  * width, so dates line up down a list. Decorative: callers speak the date.
  */
 export function CalendarLeaf({
@@ -69,6 +70,7 @@ export function CalendarLeaf({
   done = false,
   torn = true,
   muted,
+  ahead = false,
   size = 'sm',
 }: {
   band: string;
@@ -78,13 +80,16 @@ export function CalendarLeaf({
   torn?: boolean;
   /** Greys the page: by default, a past page with nothing on it. */
   muted?: boolean;
+  /** A day still to come: a plain page, nothing filled, nothing torn. */
+  ahead?: boolean;
   size?: CalendarLeafSize;
 }) {
   const s = SIZES[size];
-  const p = Math.max(0, Math.min(1, fraction));
+  const p = ahead ? 0 : Math.max(0, Math.min(1, fraction));
   const tone = rampAt(p);
   const h = s.band + s.body;
-  const grey = muted ?? (p === 0 && torn);
+  const grey = ahead || (muted ?? (p === 0 && torn));
+  if (ahead) torn = false;
   return (
     <View
       style={{ width: s.w + s.under, height: h + s.under }}
@@ -103,7 +108,7 @@ export function CalendarLeaf({
         style={[
           styles.leaf,
           { width: s.w, height: h, borderRadius: s.radius },
-          !torn && { borderColor: color.accent, borderWidth: 1.5 },
+          !torn && !ahead && { borderColor: color.accent, borderWidth: 1.5 },
         ]}
       >
         <View
@@ -112,7 +117,15 @@ export function CalendarLeaf({
             {
               height: s.band,
               backgroundColor:
-                p > 0 ? tone : !torn ? color.accent : grey ? color.surface : TARGETLESS_FILL,
+                p > 0
+                  ? tone
+                  : ahead
+                    ? color.surface
+                    : !torn
+                      ? color.accent
+                      : grey
+                        ? color.surface
+                        : TARGETLESS_FILL,
             },
           ]}
         >
@@ -143,7 +156,7 @@ export function CalendarLeaf({
             style={[
               styles.bodyText,
               { fontSize: s.bodyFont },
-              grey && { color: color.textSecondary },
+              grey && !ahead && { color: color.textSecondary },
             ]}
             numberOfLines={1}
             adjustsFontSizeToFit

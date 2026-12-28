@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { dayHeading } from '../../domain/period/format';
+import { dayHeading, shortDate } from '../../domain/period/format';
 import type { TaskProgress } from '../../domain/tasks/types';
 import { formatDuration } from '../../shared/formatting/duration';
 import { formatValue } from '../../shared/formatting/numbers';
@@ -34,6 +34,7 @@ export function taskA11yLabel(t: TaskProgress): string {
     taskProgressLabel(t),
     t.done && taskProgressLabel(t) !== 'Done' ? 'done' : null,
     t.counter ? `follows ${t.counter.title}` : null,
+    t.span ? `day ${t.span.day} of ${t.span.days}, until ${shortDate(t.span.endDate)}` : null,
     t.task.routineId != null ? 'repeats every day' : null,
   ]
     .filter(Boolean)

@@ -7,7 +7,7 @@ import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSw
 import { isTaskDone, summarizeDay, taskFraction } from '../../domain/tasks/rules';
 import type { TaskProgress } from '../../domain/tasks/types';
 import { haptics } from '../../platform/haptics/haptics';
-import { useTaskDay, useTaskHistory } from '../../services/queries';
+import { useTaskDay, useTaskHistory, useUpcomingTasks } from '../../services/queries';
 import { useTaskServices } from '../../services/useTaskServices';
 import {
   EmptyState,
@@ -26,6 +26,7 @@ import { userMessageOf } from '../../shared/errors/AppError';
 import { formatDelta, formatPercent, plural } from '../../shared/formatting/numbers';
 import { formatLongDate } from '../../shared/formatting/time';
 import { useNow } from '../../shared/hooks/useNow';
+import { useToday } from '../../shared/hooks/useToday';
 import { color, space, type } from '../../shared/theme';
 import { Toast, type ToastHandle, UndoBar, type UndoBarHandle } from '../counter/UndoBar';
 import { askRemoveTask } from './removeTask';
@@ -34,6 +35,7 @@ import { SwipeToDelete } from './SwipeToDelete';
 import { TaskLogSheet } from './TaskLogSheet';
 import { TaskRow } from './TaskRow';
 import { TaskTicks } from './TaskTicks';
+import { UpcomingDayRow } from './UpcomingDayRow';
 import { addFromListLabel, daySummaryLine, repeatListLabel } from './TaskVisuals';
 
 /** Applies not-yet-confirmed adds so the list answers a tap at once. */
@@ -54,6 +56,8 @@ function withPending(tasks: TaskProgress[], pending: Record<string, number>): Ta
 export function TaskListScreen() {
   const query = useTaskDay();
   const history = useTaskHistory();
+  const upcoming = useUpcomingTasks();
+  const today = useToday();
   const services = useTaskServices();
   const now = useNow();
   const [pending, setPending] = useState<Record<string, number>>({});
@@ -314,6 +318,20 @@ export function TaskListScreen() {
       <Screen contentStyle={styles.content}>
         {tasks.length === 0 ? <Text style={styles.date}>{formatLongDate(now)}</Text> : null}
         {body}
+        {!reordering && upcoming.data && upcoming.data.length > 0 ? (
+          <Section title="Upcoming" style={styles.past}>
+            <Group style={styles.list}>
+              {upcoming.data.map((d) => (
+                <UpcomingDayRow
+                  key={d.date}
+                  day={d}
+                  today={today}
+                  onPress={() => router.push(`/tasks/day/${d.date}`)}
+                />
+              ))}
+            </Group>
+          </Section>
+        ) : null}
         {!reordering && past.length > 0 ? (
           <Section title="Earlier days" style={styles.past}>
             <Group>

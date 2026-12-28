@@ -1,7 +1,13 @@
 import { type CalendarDate, localDateOf } from '../../domain/period/calendarDate';
 import { newId } from '../../domain/progress/ids';
 import { validateValue } from '../../domain/progress/rules';
-import { TASKS_PER_DAY_MAX, validateTaskDraft } from '../../domain/tasks/rules';
+import {
+  isOnDay,
+  lastDayOf,
+  TASKS_PER_DAY_MAX,
+  validateSchedule,
+  validateTaskDraft,
+} from '../../domain/tasks/rules';
 import type { DayTask } from '../../domain/tasks/types';
 import { AppError } from '../../shared/errors/AppError';
 import type { SqlExecutor } from '../database/types';
@@ -23,9 +29,27 @@ async function loadTask(tx: SqlExecutor, id: string): Promise<DayTask> {
   return toTask(row);
 }
 
-/** Earlier days are a record of what happened: only today (or later) changes. */
-function assertEditable(date: CalendarDate, now: number) {
-  if (date < localDateOf(now)) throw new AppError('task_past');
+/**
+ * Earlier days are a record of what happened: only a task still on today's
+ * list, or a later one, changes. A several-day task stays editable until its
+ * last day has passed (D-051).
+ */
+function assertEditable(lastDay: CalendarDate, now: number) {
+  if (lastDay < localDateOf(now)) throw new AppError('task_past');
+}
+
+/** Tasks on `date`'s list: one-day tasks of that date and runs that cover it. */
+const ON_DAY = 'local_date <= ? AND COALESCE(end_date, local_date) >= ?';
+
+function schedule(
+  start: CalendarDate,
+  end: CalendarDate | null,
+  now: number,
+  started = false,
+): { start: CalendarDate; end: CalendarDate | null } {
+  const v = validateSchedule({ start, end }, localDateOf(now), started);
+  if (!v.ok) throw new AppError('validation', { userMessage: v.error });
+  return v.value;
 }
 
 function validate(draft: TaskDraftInput) {
@@ -45,17 +69,17 @@ async function assertLinkable(tx: SqlExecutor, counterId: string | null) {
 }
 
 async function countOn(tx: SqlExecutor, date: CalendarDate): Promise<number> {
-  const r = await tx.get<{ n: number }>(
-    'SELECT COUNT(*) AS n FROM day_tasks WHERE local_date = ?',
-    [date],
-  );
+  const r = await tx.get<{ n: number }>(`SELECT COUNT(*) AS n FROM day_tasks WHERE ${ON_DAY}`, [
+    date,
+    date,
+  ]);
   return r?.n ?? 0;
 }
 
 async function nextSortOrder(tx: SqlExecutor, date: CalendarDate): Promise<number> {
   const r = await tx.get<{ m: number | null }>(
-    'SELECT MAX(sort_order) AS m FROM day_tasks WHERE local_date = ?',
-    [date],
+    `SELECT MAX(sort_order) AS m FROM day_tasks WHERE ${ON_DAY}`,
+    [date, date],
   );
   return (r?.m ?? -1) + 1;
 }
@@ -72,6 +96,7 @@ async function insertRoutine(
   d: ValidDraft,
   date: CalendarDate,
   now: number,
+  until: CalendarDate | null = null,
 ): Promise<string> {
   const n = await tx.get<{ n: number; m: number | null }>(
     'SELECT COUNT(*) AS n, MAX(sort_order) AS m FROM task_routines',
@@ -79,8 +104,8 @@ async function insertRoutine(
   if ((n?.n ?? 0) >= TASKS_PER_DAY_MAX) throw new AppError('task_limit');
   const id = newId();
   await tx.run(
-    `INSERT INTO task_routines (id, title, target, unit, counter_id, checkoff, sort_order, last_planned_date, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO task_routines (id, title, target, unit, counter_id, checkoff, sort_order, last_planned_date, end_date, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       d.title,
@@ -90,6 +115,7 @@ async function insertRoutine(
       d.checkoff ? 1 : 0,
       (n?.m ?? -1) + 1,
       date,
+      until,
       now,
       now,
     ],
@@ -97,34 +123,69 @@ async function insertRoutine(
   return id;
 }
 
-/** New tasks go to the end of the day's list, in the order they were planned. */
+export type TaskScheduleOptions = {
+  /** Put it on the list every day from its start (D-046). One-day tasks only. */
+  repeatDaily?: boolean;
+  /** Repeating: the last day it is placed (D-051). Null or absent: no end. */
+  repeatUntil?: CalendarDate | null;
+  /** Several days (D-051): the run's last day. Null or absent: one day. */
+  endDate?: CalendarDate | null;
+};
+
+function validRepeatUntil(start: CalendarDate, until: CalendarDate | null | undefined) {
+  if (until == null) return null;
+  if (until < start) {
+    throw new AppError('validation', { userMessage: 'Stop repeating on or after its first day.' });
+  }
+  return until;
+}
+
+/**
+ * New tasks go to the end of the list of the day they start, in the order
+ * they were planned. A day can be planned ahead; earlier days can't (D-051).
+ */
 export function createTask(
   db: AppDatabase,
   date: CalendarDate,
   input: TaskDraftInput,
   now = Date.now(),
-  options: { repeatDaily?: boolean } = {},
+  options: TaskScheduleOptions = {},
 ): Promise<DayTask> {
   return writeTransaction(db, async (tx) => {
     assertEditable(date, now);
+    const when = schedule(date, options.endDate ?? null, now);
+    if (when.end != null && options.repeatDaily) {
+      throw new AppError('validation', {
+        userMessage: 'A task that takes several days doesn’t repeat.',
+      });
+    }
     const d = validate(input);
     await assertLinkable(tx, d.counterId);
-    if ((await countOn(tx, date)) >= TASKS_PER_DAY_MAX) throw new AppError('task_limit');
-    const routineId = options.repeatDaily ? await insertRoutine(tx, d, date, now) : null;
+    if ((await countOn(tx, when.start)) >= TASKS_PER_DAY_MAX) throw new AppError('task_limit');
+    const routineId = options.repeatDaily
+      ? await insertRoutine(
+          tx,
+          d,
+          when.start,
+          now,
+          validRepeatUntil(when.start, options.repeatUntil),
+        )
+      : null;
     const id = newId();
     await tx.run(
-      `INSERT INTO day_tasks (id, local_date, title, target, unit, counter_id, checkoff, sort_order, routine_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO day_tasks (id, local_date, title, target, unit, counter_id, checkoff, sort_order, routine_id, end_date, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
-        date,
+        when.start,
         d.title,
         d.target,
         d.unit,
         d.counterId,
         d.checkoff ? 1 : 0,
-        await nextSortOrder(tx, date),
+        await nextSortOrder(tx, when.start),
         routineId,
+        when.end,
         now,
         now,
       ],
@@ -142,11 +203,26 @@ export function updateTask(
   id: string,
   input: TaskDraftInput,
   now = Date.now(),
-  options: { repeatDaily?: boolean } = {},
+  options: TaskScheduleOptions & { startDate?: CalendarDate } = {},
 ): Promise<DayTask> {
   return writeTransaction(db, async (tx) => {
     const current = await loadTask(tx, id);
-    assertEditable(current.localDate, now);
+    assertEditable(lastDayOf(current), now);
+    const today = localDateOf(now);
+    // A task that has started keeps its first day; only its finish can move.
+    const started = current.localDate <= today;
+    const when = schedule(
+      started ? current.localDate : (options.startDate ?? current.localDate),
+      options.endDate === undefined ? current.endDate : options.endDate,
+      now,
+      started && current.localDate < today,
+    );
+    const repeat = options.repeatDaily ?? current.routineId != null;
+    if (when.end != null && repeat) {
+      throw new AppError('validation', {
+        userMessage: 'A task that takes several days doesn’t repeat.',
+      });
+    }
     const d = validate(input);
     if (d.counterId !== current.counterId) {
       await assertLinkable(tx, d.counterId);
@@ -158,19 +234,44 @@ export function updateTask(
         if ((n?.n ?? 0) > 0) throw new AppError('task_has_progress');
       }
     }
+    if (when.start !== current.localDate) {
+      if ((await countOn(tx, when.start)) >= TASKS_PER_DAY_MAX) throw new AppError('task_limit');
+    }
     await tx.run(
-      'UPDATE day_tasks SET title = ?, target = ?, unit = ?, counter_id = ?, checkoff = ?, updated_at = ? WHERE id = ?',
-      [d.title, d.target, d.unit, d.counterId, d.checkoff ? 1 : 0, now, id],
+      `UPDATE day_tasks SET title = ?, target = ?, unit = ?, counter_id = ?, checkoff = ?,
+         local_date = ?, end_date = ?, updated_at = ? WHERE id = ?`,
+      [d.title, d.target, d.unit, d.counterId, d.checkoff ? 1 : 0, when.start, when.end, now, id],
     );
     // Every day (D-046): a change applies from today on; earlier days keep theirs.
-    const repeat = options.repeatDaily ?? current.routineId != null;
+    const until =
+      options.repeatUntil === undefined
+        ? current.routineId != null
+          ? ((
+              await tx.get<{ end_date: string | null }>(
+                'SELECT end_date FROM task_routines WHERE id = ?',
+                [current.routineId],
+              )
+            )?.end_date ?? null)
+          : null
+        : validRepeatUntil(when.start, options.repeatUntil);
     if (repeat && current.routineId == null) {
-      const routineId = await insertRoutine(tx, d, current.localDate, now);
+      const routineId = await insertRoutine(tx, d, when.start, now, until);
       await tx.run('UPDATE day_tasks SET routine_id = ? WHERE id = ?', [routineId, id]);
     } else if (repeat && current.routineId != null) {
       await tx.run(
-        'UPDATE task_routines SET title = ?, target = ?, unit = ?, counter_id = ?, checkoff = ?, updated_at = ? WHERE id = ?',
-        [d.title, d.target, d.unit, d.counterId, d.checkoff ? 1 : 0, now, current.routineId],
+        `UPDATE task_routines SET title = ?, target = ?, unit = ?, counter_id = ?, checkoff = ?,
+           end_date = ?, last_planned_date = MAX(last_planned_date, ?), updated_at = ? WHERE id = ?`,
+        [
+          d.title,
+          d.target,
+          d.unit,
+          d.counterId,
+          d.checkoff ? 1 : 0,
+          until,
+          when.start,
+          now,
+          current.routineId,
+        ],
       );
     } else if (!repeat && current.routineId != null) {
       // Stops future days. Today's copy stays, with its progress, as a one-off.
@@ -193,7 +294,7 @@ export function deleteTask(
 ) {
   return writeTransaction(db, async (tx) => {
     const current = await loadTask(tx, id);
-    assertEditable(current.localDate, now);
+    assertEditable(lastDayOf(current), now);
     await tx.run('DELETE FROM day_tasks WHERE id = ?', [id]);
     if (options.stopRepeating && current.routineId != null) {
       await tx.run('DELETE FROM task_routines WHERE id = ?', [current.routineId]);
@@ -213,8 +314,8 @@ export function reorderTasks(
     let i = 0;
     for (const id of orderedIds) {
       await tx.run(
-        'UPDATE day_tasks SET sort_order = ?, updated_at = ? WHERE id = ? AND local_date = ?',
-        [i, now, id, date],
+        `UPDATE day_tasks SET sort_order = ?, updated_at = ? WHERE id = ? AND ${ON_DAY}`,
+        [i, now, id, date, date],
       );
       // Tomorrow's list starts in the order you last arranged (D-046).
       await tx.run(
@@ -249,7 +350,10 @@ export function recordTaskProgress(
   return writeTransaction(db, async (tx) => {
     const task = await loadTask(tx, input.taskId);
     if (task.counterId != null) throw new AppError('task_linked');
-    if (task.localDate !== localDateOf(now)) throw new AppError('task_past');
+    // Only the day it's on: not before it starts, not after its run ends (D-051).
+    if (!isOnDay(task, localDateOf(now))) {
+      throw new AppError(task.localDate > localDateOf(now) ? 'task_future' : 'task_past');
+    }
     const value = validateValue(task.checkoff ? 1 : input.value);
     if (!value.ok) throw new AppError('validation', { userMessage: value.error });
     const sum = await tx.get<{ t: number | null }>(
@@ -311,7 +415,8 @@ export function copyTaskList(
         .map((c) => `t.${c}`)
         .join(', ')}, c.status AS c_status
        FROM day_tasks t LEFT JOIN counters c ON c.id = t.counter_id
-       WHERE t.local_date = ? AND t.routine_id IS NULL ORDER BY t.sort_order, t.created_at`,
+       WHERE t.local_date = ? AND t.routine_id IS NULL AND t.end_date IS NULL
+       ORDER BY t.sort_order, t.created_at`,
       [fromDate],
     );
     const wanted = taskIds ? new Set(taskIds) : null;
@@ -335,8 +440,8 @@ export function copyTaskList(
 /** Cheap read: does any routine still need placing on `date`? */
 export async function routinesDue(db: SqlExecutor, date: CalendarDate): Promise<boolean> {
   const r = await db.get<{ x: number }>(
-    'SELECT 1 AS x FROM task_routines WHERE last_planned_date < ? LIMIT 1',
-    [date],
+    'SELECT 1 AS x FROM task_routines WHERE last_planned_date < ? AND (end_date IS NULL OR end_date >= ?) LIMIT 1',
+    [date, date],
   );
   return r != null;
 }
@@ -366,8 +471,9 @@ export function planRoutines(
     }>(
       `SELECT r.id, r.title, r.target, r.unit, r.counter_id, r.checkoff, c.status AS c_status
        FROM task_routines r LEFT JOIN counters c ON c.id = r.counter_id
-       WHERE r.last_planned_date < ? ORDER BY r.sort_order, r.created_at`,
-      [date],
+       WHERE r.last_planned_date < ? AND (r.end_date IS NULL OR r.end_date >= ?)
+       ORDER BY r.sort_order, r.created_at`,
+      [date, date],
     );
     if (due.length === 0) return { placed: 0 };
     let room = TASKS_PER_DAY_MAX - (await countOn(tx, date));

@@ -4,10 +4,69 @@ import {
   normalizeUnit,
   validateTarget,
 } from '../counter/validation';
-import type { DayPlanSummary, DayTaskDraft, TaskProgress } from './types';
+import { addDays, type CalendarDate, daysBetween } from '../period/calendarDate';
+import type { DayPlanSummary, DayTask, DayTaskDraft, TaskProgress } from './types';
 
 /** A day's list stays a short, readable plan. */
 export const TASKS_PER_DAY_MAX = 20;
+
+/** How far ahead a task can be planned, and the longest a run can be (D-051). */
+export const PLAN_AHEAD_DAYS = 365;
+export const TASK_SPAN_MAX_DAYS = 366;
+
+/** The last day a task is on a list: its start for a one-day task. */
+export function lastDayOf(task: Pick<DayTask, 'localDate' | 'endDate'>): CalendarDate {
+  return task.endDate ?? task.localDate;
+}
+
+/** Whether a task is on `date`'s list. */
+export function isOnDay(task: Pick<DayTask, 'localDate' | 'endDate'>, date: CalendarDate): boolean {
+  return task.localDate <= date && lastDayOf(task) >= date;
+}
+
+/** Days in a run, start and finish included. */
+export function spanDays(start: CalendarDate, end: CalendarDate): number {
+  return daysBetween(start, end) + 1;
+}
+
+/** "Day 3 of 7" for a several-day task shown on `date`; null for a one-day task. */
+export function spanPosition(
+  task: Pick<DayTask, 'localDate' | 'endDate'>,
+  date: CalendarDate,
+): TaskProgress['span'] {
+  if (task.endDate == null) return null;
+  return {
+    day: daysBetween(task.localDate, date) + 1,
+    days: spanDays(task.localDate, task.endDate),
+    endDate: task.endDate,
+  };
+}
+
+/**
+ * When a task runs (D-051): it starts today or later, within the planning
+ * horizon. A several-day task finishes after it starts, within the longest
+ * run. Pass `started` for a task already under way: its start can't move,
+ * and its finish can't be moved before today.
+ */
+export function validateSchedule(
+  input: { start: CalendarDate; end: CalendarDate | null },
+  today: CalendarDate,
+  started = false,
+): ValidationResult<{ start: CalendarDate; end: CalendarDate | null }> {
+  const { start, end } = input;
+  if (!started) {
+    if (start < today) return fail('Pick today or a later day.');
+    if (start > addDays(today, PLAN_AHEAD_DAYS)) return fail('Plan up to a year ahead.');
+  }
+  if (end == null) {
+    if (started && start < today) return fail('This task is under way. Pick a finish day.');
+    return { ok: true, value: { start, end: null } };
+  }
+  if (end <= start) return fail('Finish after the day it starts.');
+  if (end < today) return fail('Pick today or a later finish day.');
+  if (spanDays(start, end) > TASK_SPAN_MAX_DAYS) return fail('Keep it to a year at most.');
+  return { ok: true, value: { start, end } };
+}
 
 const fail = <T>(error: string): ValidationResult<T> => ({ ok: false, error });
 
