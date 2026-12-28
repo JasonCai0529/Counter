@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { isTaskDone, summarizeDay, taskFraction } from '../../domain/tasks/rules';
 import type { TaskProgress } from '../../domain/tasks/types';
@@ -14,7 +13,6 @@ import {
   EmptyState,
   ErrorState,
   Group,
-  Icon,
   IconButton,
   LoadingState,
   PrimaryButton,
@@ -28,14 +26,15 @@ import { userMessageOf } from '../../shared/errors/AppError';
 import { formatDelta, formatPercent, plural } from '../../shared/formatting/numbers';
 import { formatLongDate } from '../../shared/formatting/time';
 import { useNow } from '../../shared/hooks/useNow';
-import { color, radius, space, type } from '../../shared/theme';
+import { color, space, type } from '../../shared/theme';
 import { Toast, type ToastHandle, UndoBar, type UndoBarHandle } from '../counter/UndoBar';
 import { askRemoveTask } from './removeTask';
 import { PastDayRow } from './PastDayRow';
 import { SwipeToDelete } from './SwipeToDelete';
 import { TaskLogSheet } from './TaskLogSheet';
 import { TaskRow } from './TaskRow';
-import { addFromListLabel, daySummaryLine, PlanBar, repeatListLabel } from './TaskVisuals';
+import { TaskTicks } from './TaskTicks';
+import { addFromListLabel, daySummaryLine, repeatListLabel } from './TaskVisuals';
 
 /** Applies not-yet-confirmed adds so the list answers a tap at once. */
 function withPending(tasks: TaskProgress[], pending: Record<string, number>): TaskProgress[] {
@@ -236,32 +235,22 @@ export function TaskListScreen() {
           style={styles.summary}
           accessible
           accessibilityRole="summary"
-          accessibilityLabel={`${daySummaryLine(summary)}. ${
+          accessibilityLabel={`Today’s tasks, ${formatLongDate(now)}. ${daySummaryLine(summary)}. ${
             summary.allDone
               ? 'Everything on today’s list is done.'
               : `${formatPercent(summary.fraction)} of today’s plan.`
           }`}
         >
-          <Text style={styles.summaryTitle} testID="tasks-summary">
-            {daySummaryLine(summary)}
-          </Text>
-          <PlanBar tasks={tasks} height={10} />
-          {summary.allDone ? (
-            <Animated.View
-              entering={celebrate ? ZoomIn.springify().damping(14) : undefined}
-              style={styles.doneBanner}
-            >
-              <Icon name="check" size={18} tint={color.onAccent} strokeWidth={3} />
-              <Text style={styles.doneText}>Everything on today’s list is done.</Text>
-            </Animated.View>
-          ) : (
-            <Text style={styles.summaryCaption}>
-              {formatPercent(summary.fraction)} of today’s plan
+          <View style={styles.headline}>
+            <Text style={styles.date}>{formatLongDate(now)}</Text>
+            <Text style={styles.summaryTitle} testID="tasks-summary">
+              {daySummaryLine(summary)}
             </Text>
-          )}
+          </View>
+          <TaskTicks tasks={tasks} celebrate={celebrate} />
         </View>
 
-        <Group>
+        <Group style={styles.list}>
           {shown.map((t, i) =>
             reordering ? (
               <TaskRow
@@ -296,7 +285,7 @@ export function TaskListScreen() {
           )}
         </Group>
         {!reordering ? (
-          <Group>
+          <Group style={styles.list}>
             <Row
               label="Add a task"
               tone="accent"
@@ -323,7 +312,7 @@ export function TaskListScreen() {
     <View style={styles.fill}>
       <Stack.Screen options={{ headerRight }} />
       <Screen contentStyle={styles.content}>
-        <Text style={styles.date}>{formatLongDate(now)}</Text>
+        {tasks.length === 0 ? <Text style={styles.date}>{formatLongDate(now)}</Text> : null}
         {body}
         {!reordering && past.length > 0 ? (
           <Section title="Earlier days" style={styles.past}>
@@ -368,26 +357,11 @@ const styles = StyleSheet.create({
   // The plus glyph sits ~14 pt inside its 44 pt tap box; "Edit" only 4 pt inside its own.
   // Matching that on the left keeps the pair centred in the header's glass pill.
   headerActionsPair: { paddingLeft: 10 },
-  date: { ...type.secondary, marginTop: -space.xs },
-  summary: {
-    gap: space.sm,
-    padding: space.lg,
-    borderRadius: radius.card,
-    backgroundColor: color.card,
-  },
-  summaryTitle: { ...type.question, fontVariant: ['tabular-nums'] },
-  summaryCaption: { ...type.secondary, fontVariant: ['tabular-nums'] },
-  doneBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xs,
-    alignSelf: 'flex-start',
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs,
-    borderRadius: radius.pill,
-    backgroundColor: color.accent,
-  },
-  doneText: { color: color.onAccent, fontSize: 15, fontWeight: '700' },
+  date: { ...type.secondary },
+  summary: { gap: space.md, marginTop: -space.xs },
+  headline: { gap: 2 },
+  summaryTitle: { ...type.largeTitle, fontVariant: ['tabular-nums'] },
+  list: { backgroundColor: color.white },
   emptyActions: { alignSelf: 'stretch', gap: space.sm, marginTop: space.md },
   past: { marginTop: space.md },
 });

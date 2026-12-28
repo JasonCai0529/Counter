@@ -27,7 +27,34 @@ export function useAppReady(): boolean {
   return useSyncExternalStore(subscribe, isAppReady, isAppReady);
 }
 
+/**
+ * Whether the intro has begun to fade (or never ran), so what sits under it
+ * can start its own entrance in view rather than behind the overlay.
+ */
+let revealed = false;
+const revealListeners = new Set<() => void>();
+
+export function markIntroRevealed(): void {
+  if (revealed) return;
+  revealed = true;
+  revealListeners.forEach((l) => l());
+}
+
+function isRevealed(): boolean {
+  return revealed;
+}
+
+function subscribeReveal(listener: () => void) {
+  revealListeners.add(listener);
+  return () => revealListeners.delete(listener);
+}
+
+export function useIntroRevealed(): boolean {
+  return useSyncExternalStore(subscribeReveal, isRevealed, isRevealed);
+}
+
 /** Tests only. */
 export function resetAppReadyForTests(): void {
   ready = false;
+  revealed = false;
 }

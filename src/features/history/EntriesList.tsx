@@ -3,15 +3,21 @@ import { ActivityIndicator, Pressable, SectionList, StyleSheet, View } from 'rea
 import { Text } from '../../shared/components/Text';
 
 import type { Counter } from '../../domain/counter/types';
-import { dayHeading, dayPhrase } from '../../domain/period/format';
+import { calendarLeaf, dayHeading, dayPhrase } from '../../domain/period/format';
 import { dateInWindow, type PeriodWindow } from '../../domain/period/periods';
 import type { ProgressEntry } from '../../domain/progress/types';
 import { haptics } from '../../platform/haptics/haptics';
 import { useEntries } from '../../services/queries';
 import { useCounterServices } from '../../services/useCounterServices';
-import { confirm, EmptyState, ErrorState, LoadingState } from '../../shared/components';
+import {
+  CalendarLeaf,
+  confirm,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
-import { entryText } from '../../shared/formatting/measure';
+import { entryParts, entryText } from '../../shared/formatting/measure';
 import { formatClock } from '../../shared/formatting/time';
 import { useToday } from '../../shared/hooks/useToday';
 import { color, radius, SCREEN_PADDING, space, type } from '../../shared/theme';
@@ -152,11 +158,20 @@ export function EntriesList({
             <View style={styles.footer} />
           )
         }
-        renderSectionHeader={({ section }) => (
-          <Text style={styles.sectionHeader} accessibilityRole="header">
-            {section.title}
-          </Text>
-        )}
+        renderSectionHeader={({ section }) => {
+          const leaf = calendarLeaf(section.date, today);
+          return (
+            <View
+              style={styles.sectionHeader}
+              accessible
+              accessibilityRole="header"
+              accessibilityLabel={leaf.spoken}
+            >
+              <CalendarLeaf band={leaf.month} body={leaf.day} size="xs" muted={false} />
+              <Text style={styles.sectionTitle}>{leaf.title}</Text>
+            </View>
+          );
+        }}
         renderItem={({ item, index, section }) => {
           const first = index === 0;
           const last = index === section.data.length - 1;
@@ -175,11 +190,11 @@ export function EntriesList({
               ]}
             >
               <View style={styles.rowMain}>
-                <Text style={styles.value}>
-                  {counter.mode === 'tap' && counter.measure !== 'check'
-                    ? '+1'
-                    : entryText(counter, item.value)}
-                </Text>
+                {counter.mode === 'tap' && counter.measure !== 'check' ? (
+                  <Text style={styles.value}>+1</Text>
+                ) : (
+                  <AmountText parts={entryParts(counter, item.value)} />
+                )}
                 {item.note ? (
                   <Text style={styles.note} numberOfLines={3}>
                     {item.note}
@@ -197,18 +212,29 @@ export function EntriesList({
   );
 }
 
+/** "+5" in full weight, the unit set apart in a lighter one. */
+function AmountText({ parts }: { parts: { amount: string; unit: string } }) {
+  return (
+    <Text style={styles.value}>
+      {parts.amount}
+      {parts.unit ? <Text style={styles.unit}>{`\u2009 ${parts.unit}`}</Text> : null}
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { paddingBottom: space.x4 },
   pad: { paddingHorizontal: SCREEN_PADDING },
   sectionHeader: {
-    ...type.caption,
-    color: color.textPrimary,
-    fontSize: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
     paddingHorizontal: SCREEN_PADDING + 4,
     paddingTop: space.lg,
     paddingBottom: space.xs,
   },
+  sectionTitle: { ...type.caption, color: color.textPrimary, fontSize: 15 },
   row: {
     marginHorizontal: SCREEN_PADDING,
     backgroundColor: color.card,
@@ -232,6 +258,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     color: color.textPrimary,
   },
+  unit: { fontSize: 15, fontWeight: '500', color: color.textSecondary },
   note: { ...type.secondary, fontSize: 15 },
   time: { ...type.caption, fontWeight: '500', fontVariant: ['tabular-nums'] },
   more: { paddingVertical: space.lg },

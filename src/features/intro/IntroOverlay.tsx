@@ -15,7 +15,7 @@ import Animated, {
 import Svg, { Line } from 'react-native-svg';
 
 import { color } from '../../shared/theme';
-import { useAppReady } from './introGate';
+import { markIntroRevealed, useAppReady } from './introGate';
 import {
   buildEndMs,
   DIAL_SIZE,
@@ -111,6 +111,7 @@ export function IntroOverlay() {
 
   useEffect(() => {
     if (!built || !appReady) return;
+    markIntroRevealed();
     veil.value = withTiming(
       0,
       { duration: INTRO.fadeMs, easing: Easing.in(Easing.quad) },

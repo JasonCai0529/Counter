@@ -1,7 +1,19 @@
+import { useEffect } from 'react';
 import { View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedProps,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Line, Path } from 'react-native-svg';
 
+import { useIntroRevealed } from '../intro/introGate';
+import { useReduceMotion } from '../../shared/hooks/useReduceMotion';
 import { PROGRESS_TRACK, rampAt } from '../../shared/theme';
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /**
  * The Counter's instrument in miniature: the same 300° arc and 60° opening,
@@ -12,14 +24,31 @@ export function MiniGauge({
   size = 92,
   fraction,
   solid,
+  sweepIn = false,
+  tickColor = '#FFFFFF',
   children,
 }: {
   size?: number;
   fraction: number | null;
   /** No section ticks: the in-one-go band is empty or full. */
   solid?: boolean;
+  /**
+   * The Dashboard's one entrance: the fill sweeps up from empty as the intro
+   * fades (once per launch; the caller decides). Reduce Motion: drawn full.
+   */
+  sweepIn?: boolean;
+  /** The surface behind the gauge, so ticks read as cuts in the band. */
+  tickColor?: string;
   children?: React.ReactNode;
 }) {
+  const reduceMotion = useReduceMotion();
+  const revealed = useIntroRevealed();
+  const play = sweepIn && !reduceMotion;
+  const shown = useSharedValue(play ? 0 : 1);
+  useEffect(() => {
+    if (!play || !revealed) return;
+    shown.set(withDelay(60, withTiming(1, { duration: 620, easing: Easing.out(Easing.cubic) })));
+  }, [play, revealed, shown]);
   const stroke = Math.round(size * 0.1);
   const r = (size - stroke) / 2;
   const c = size / 2;
@@ -35,6 +64,7 @@ export function MiniGauge({
   const d = `M ${a.x} ${a.y} A ${r} ${r} 0 1 1 ${b.x} ${b.y}`;
   const len = 2 * Math.PI * r * (sweep / 360);
   const p = fraction == null ? 0 : Math.max(0, Math.min(1, fraction));
+  const fillProps = useAnimatedProps(() => ({ strokeDashoffset: len * p * (1 - shown.get()) }));
   const ticks = Array.from({ length: solid ? 0 : 11 }, (_, i) => {
     const deg = start - capDeg + ((sweep + 2 * capDeg) * (i + 1)) / 12;
     const rad = (deg * Math.PI) / 180;
@@ -58,17 +88,18 @@ export function MiniGauge({
           fill="none"
         />
         {p > 0.001 ? (
-          <Path
+          <AnimatedPath
             d={d}
             stroke={rampAt(p)}
             strokeWidth={stroke}
             strokeLinecap="round"
             fill="none"
             strokeDasharray={[len * p, len]}
+            animatedProps={fillProps}
           />
         ) : null}
         {ticks.map((t, i) => (
-          <Line key={i} {...t} stroke="#F3F7F2" strokeWidth={1.4} strokeLinecap="round" />
+          <Line key={i} {...t} stroke={tickColor} strokeWidth={1.4} strokeLinecap="round" />
         ))}
       </Svg>
       {children}

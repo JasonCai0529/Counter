@@ -2,9 +2,9 @@ import { router, Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
-import { dayHeading } from '../../domain/period/format';
+import { calendarLeaf, dayHeading } from '../../domain/period/format';
 import { useTaskDay } from '../../services/queries';
-import { ErrorState, Group, LoadingState, Screen } from '../../shared/components';
+import { CalendarLeaf, ErrorState, Group, LoadingState, Screen } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { formatPercent } from '../../shared/formatting/numbers';
 import { useToday } from '../../shared/hooks/useToday';
@@ -17,6 +17,7 @@ export function TaskDayScreen({ date }: { date: string }) {
   const today = useToday();
   const query = useTaskDay(date);
   const data = query.data;
+  const leaf = calendarLeaf(date, today);
   return (
     <>
       <Stack.Screen options={{ title: dayHeading(date, today) }} />
@@ -33,7 +34,19 @@ export function TaskDayScreen({ date }: { date: string }) {
               accessibilityRole="summary"
               accessibilityLabel={`${daySummaryLine(data.summary)}. ${formatPercent(data.summary.fraction)} of the plan.`}
             >
-              <Text style={styles.title}>{daySummaryLine(data.summary)}</Text>
+              <View style={styles.top}>
+                <CalendarLeaf
+                  band={leaf.month}
+                  body={leaf.day}
+                  fraction={data.summary.fraction}
+                  done={data.summary.allDone}
+                  size="lg"
+                />
+                <View style={styles.topText}>
+                  <Text style={styles.weekday}>{leaf.title}</Text>
+                  <Text style={styles.title}>{daySummaryLine(data.summary)}</Text>
+                </View>
+              </View>
               <PlanBar tasks={data.tasks} height={10} />
               <Text style={styles.caption}>{formatPercent(data.summary.fraction)} of the plan</Text>
             </View>
@@ -61,6 +74,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     backgroundColor: color.card,
   },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  topText: { flex: 1, gap: 2 },
+  weekday: { ...type.secondary },
   title: { ...type.question, fontVariant: ['tabular-nums'] },
   caption: { ...type.secondary, fontVariant: ['tabular-nums'] },
 });

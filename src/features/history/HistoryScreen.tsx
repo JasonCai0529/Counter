@@ -3,14 +3,15 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-
 import { Text } from '../../shared/components/Text';
 
 import type { CounterReadModel } from '../../data/queries/readModels';
-import { PERIOD_LABEL, windowRange } from '../../domain/period/format';
+import { PERIOD_LABEL, periodLeaf, windowRange } from '../../domain/period/format';
 import type { PeriodSummary } from '../../domain/statistics/periodSummaries';
 import { usePeriodHistory } from '../../services/queries';
 import { usePastEntryWithUndo } from '../counter/amount/usePastEntry';
 import { AddEarlierButton } from './AddEarlierButton';
-import { ErrorState, LoadingState } from '../../shared/components';
+import { CalendarLeaf, ErrorState, LoadingState } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { displayUnit, numberFormat } from '../../shared/formatting/measure';
+import { useToday } from '../../shared/hooks/useToday';
 import {
   color,
   radius,
@@ -56,6 +57,7 @@ function PeriodHistory({ detail }: { detail: CounterReadModel }) {
   const best = Math.max(1, ...rows.map((r) => r.total));
   const denom = counter.target ?? best;
   const past = usePastEntryWithUndo(counter, space.xs);
+  const today = useToday();
 
   if (q.isPending) return <LoadingState label="Loading history" />;
   if (q.isError)
@@ -99,6 +101,7 @@ function PeriodHistory({ detail }: { detail: CounterReadModel }) {
             denom={denom}
             oneGo={counter.goal === 'single'}
             check={counter.measure === 'check'}
+            today={today}
             onPress={() => router.push(`/counter/${counter.id}/period/${item.key}`)}
           />
         )}
@@ -116,6 +119,7 @@ function PeriodRow({
   denom,
   oneGo,
   check,
+  today,
   onPress,
 }: {
   row: PeriodSummary;
@@ -126,6 +130,7 @@ function PeriodRow({
   oneGo: boolean;
   /** Done or not (D-041). */
   check: boolean;
+  today: string;
   onPress: () => void;
 }) {
   // In one go: the bar is full only when one attempt reached the target.
@@ -140,35 +145,50 @@ function PeriodRow({
         target != null ? `${fmt(row.total)} / ${fmt(target)}` : fmt(row.total)
       }`;
   const range = windowRange(row.window);
+  const leaf = periodLeaf(row.window, today);
   const status = check ? null : row.hit ? 'Target reached' : row.isCurrent ? 'In progress' : null;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${range}${row.isCurrent ? ', current period' : ''}: ${amount}${unit ? ` ${unit}` : ''}${row.hit && !check ? ', target reached' : ''}`}
+      accessibilityLabel={`${leaf?.spoken ?? range}${row.isCurrent ? ', current period' : ''}: ${amount}${unit ? ` ${unit}` : ''}${row.hit && !check ? ', target reached' : ''}`}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: color.field }]}
     >
-      <View style={styles.rowTop}>
-        <Text style={styles.when}>{range}</Text>
-        <Text style={[styles.amount, row.total === 0 && styles.zero]}>
-          {amount}
-          {unit ? <Text style={styles.unit}> {unit}</Text> : null}
-        </Text>
+      {leaf ? (
+        <CalendarLeaf
+          band={leaf.band}
+          body={leaf.body}
+          fraction={target != null ? fill : 0}
+          done={!!row.hit}
+          torn={!row.isCurrent}
+          muted={row.total === 0 && !row.isCurrent}
+        />
+      ) : null}
+      <View style={styles.rowBody}>
+        <View style={styles.rowTop}>
+          <Text style={styles.when} numberOfLines={1}>
+            {leaf?.title ?? range}
+          </Text>
+          <Text style={[styles.amount, row.total === 0 && styles.zero]}>
+            {amount}
+            {unit ? <Text style={styles.unit}> {unit}</Text> : null}
+          </Text>
+        </View>
+        <View style={styles.track}>
+          {fill > 0 ? (
+            <View
+              style={[
+                styles.fill,
+                {
+                  width: `${Math.max(fill * 100, 3)}%`,
+                  backgroundColor: target != null ? rampAt(fill) : TARGETLESS_FILL,
+                },
+              ]}
+            />
+          ) : null}
+        </View>
+        {status ? <Text style={[styles.status, row.hit && styles.statusHit]}>{status}</Text> : null}
       </View>
-      <View style={styles.track}>
-        {fill > 0 ? (
-          <View
-            style={[
-              styles.fill,
-              {
-                width: `${Math.max(fill * 100, 3)}%`,
-                backgroundColor: target != null ? rampAt(fill) : TARGETLESS_FILL,
-              },
-            ]}
-          />
-        ) : null}
-      </View>
-      {status ? <Text style={[styles.status, row.hit && styles.statusHit]}>{status}</Text> : null}
     </Pressable>
   );
 }
@@ -186,11 +206,14 @@ const styles = StyleSheet.create({
     paddingBottom: space.sm,
   },
   row: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: color.card,
     borderRadius: radius.control + 4,
     padding: space.md,
-    gap: space.xs,
+    gap: space.sm,
   },
+  rowBody: { flex: 1, gap: space.xs },
   rowTop: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   when: { flex: 1, fontSize: 16, fontWeight: '600', color: color.textPrimary },
   amount: {

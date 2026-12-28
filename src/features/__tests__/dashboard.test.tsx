@@ -138,11 +138,12 @@ describe('dashboard', () => {
     expect(screen.getByLabelText('Gym, 3 of 3 sessions, today, target reached')).toBeTruthy();
     expect(screen.getByLabelText('Reading, 7, today')).toBeTruthy();
     const card = screen.getByTestId('today-summary');
-    expect(card.props.accessibilityLabel).toBe(
-      '1 of 2 Counters moved today. 3 entries so far. Target reached.',
+    // Today's calendar page speaks the date, then the day's summary.
+    expect(card.props.accessibilityLabel).toMatch(
+      /^Today, \w+, \w+ \d+\. 1 of 2 Counters moved today\. 3 entries so far\. Target reached\.$/,
     );
-    expect(screen.getByText('Counters moved today')).toBeTruthy();
-    expect(screen.getByText('1/1')).toBeTruthy();
+    // The first Counter leads, full width: "3 of 3", then the unit set apart.
+    expect(screen.getByText('3 of 3')).toBeTruthy();
     expect(screen.getByText('Edit order')).toBeTruthy();
   });
 });
@@ -258,7 +259,7 @@ describe('today’s tasks on the dashboard', () => {
         'Today’s tasks, 1 of 2 done. Push-ups 20 of 20 reps, done. Pot balls 12 of 50 balls',
       ),
     ).toBeTruthy();
-    expect(screen.getByText('12 of 50 balls')).toBeTruthy();
+    expect(screen.getByText('1 of 2 done. Next: Pot balls')).toBeTruthy();
   });
 });
 

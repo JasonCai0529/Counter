@@ -567,3 +567,17 @@ The launch screen is now the plain background, because the build starts from not
 
 **Status:** Accepted.
 
+
+---
+
+## D-050 — UI update: the dial look (Direction A) with today's calendar page
+
+**Decision:** The Dashboard, Counter screen and Today's tasks take Direction A ("Dial") from the "Counter UI update" canvas. The Dashboard also takes the calendar page from Direction C, a little smaller, at the top. The user chose this combination from four previewed directions.
+
+- **Dashboard:** today's calendar page leads the header beside the weekday and "Counter". It fills as Counters move today and gets its check once all have; VoiceOver reads the date and the day's summary sentence from it. The summary card is gone. The first Counter is a full-width tile with a larger gauge and its words beside it ("2 of 20 reps", "18 more today"); the rest sit two to a row. Tiles are white on the ground. Today's tasks is one line with a mark per task and "2 of 3 done. Next: …". Recent activity puts the time first, then a dot in the Counter's progress colour, the title and the amount.
+- **Counter:** the ring sits on the screen with no pale card behind it (the card's face keeps the ground colour so the ceremony flip still has a front). Under the number: "of 20 reps". In the ring's opening: "18 more to 20", written by a worklet from the same count as the number, so it keeps pace with taps without a render. History, Statistics and Reward share one white bar with icons. The ring, number, Add button, particles, sounds and ceremony are unchanged.
+- **Today's tasks:** no header title. The date and a large "2 of 3 done" lead, with a tall mark per task beneath. Marks spring when a task changes and ripple once, left to right, when the last one is done (this replaces the "Everything on today's list is done" pill). The list and "Add a task" sit on white.
+
+**Motion:** the Dashboard's gauges sweep up from empty once per launch, starting as the intro fades; not on every return. Tiles and the tasks line sink slightly under a finger and spring back. Reduce Motion draws the gauges full and the springs settle at once.
+
+**Status:** Accepted.

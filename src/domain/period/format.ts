@@ -83,10 +83,16 @@ export function dayHeading(date: CalendarDate, today: CalendarDate): string {
 
 const WEEKDAYS_LONG = 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
 
+/** "Sunday". */
+export function weekdayLong(date: CalendarDate): string {
+  const { y, m, d } = parseYMD(date);
+  return WEEKDAYS_LONG[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] ?? '';
+}
+
 /**
  * An earlier day drawn as a calendar page: the month for the page's band
  * (with the year when it isn't this year), the day number, and the line
- * beside it ("Yesterday", or the weekday in full).
+ * beside it ("Today", "Yesterday", or the weekday in full).
  */
 export function calendarLeaf(
   date: CalendarDate,
@@ -96,9 +102,34 @@ export function calendarLeaf(
   const sameYear = y === parseYMD(today).y;
   const weekday = WEEKDAYS_LONG[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] ?? '';
   const month = sameYear ? monthShort(m) : `${monthShort(m)} ’${String(y % 100).padStart(2, '0')}`;
-  const title = date === addDays(today, -1) ? 'Yesterday' : weekday;
+  const title = date === today ? 'Today' : date === addDays(today, -1) ? 'Yesterday' : weekday;
   const spoken = `${title === weekday ? '' : `${title}, `}${weekday}, ${monthLong(m)} ${d}${sameYear ? '' : `, ${y}`}`;
   return { month: month.toUpperCase(), day: String(d), title, spoken };
+}
+
+/**
+ * A period drawn as a calendar page: a day is its own page; a week or a
+ * (creation-anchored) month is the page it started on, titled with its
+ * range. Lifetime has no page.
+ */
+export function periodLeaf(
+  window: PeriodWindow,
+  today: CalendarDate,
+): { band: string; body: string; title: string; spoken: string } | null {
+  if (window.end == null) return null;
+  const leaf = calendarLeaf(window.start, today);
+  if (window.period === 'daily') {
+    return { band: leaf.month, body: leaf.day, title: leaf.title, spoken: leaf.spoken };
+  }
+  const range = windowRange(window);
+  const current = today >= window.start && today < window.end;
+  const title = current ? `This ${window.period === 'weekly' ? 'week' : 'month'}` : range;
+  return {
+    band: leaf.month,
+    body: leaf.day,
+    title,
+    spoken: current ? `${title}, ${range}` : range,
+  };
 }
 
 /** A day inside a sentence: "today", "yesterday" or "on Tue, Sep 23". */

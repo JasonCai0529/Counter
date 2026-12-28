@@ -53,7 +53,7 @@ export const SwipeToDelete = forwardRef<
 
 const styles = StyleSheet.create({
   // The row covers the action until it slides away.
-  row: { backgroundColor: color.card },
+  row: { backgroundColor: color.white },
   action: {
     width: ACTION_WIDTH,
     backgroundColor: color.destructive,

@@ -31,7 +31,7 @@ import { AppError, userMessageOf } from '../../shared/errors/AppError';
 import { color, FONT, RAMP_STOPS, SCRIM_MAX, space, TEXT_RAMP } from '../../shared/theme';
 import { AmountEntrySheet, type AmountSubmission } from './amount/AmountEntrySheet';
 import { CounterRecentPeriods } from './CounterRecentPeriods';
-import { AnimatedProgressNumber } from './interaction/AnimatedProgressNumber';
+import { AnimatedProgressNumber, formatWorklet } from './interaction/AnimatedProgressNumber';
 import { AudioReward } from './interaction/AudioReward';
 import { CeremonyMessage } from './interaction/CeremonyMessage';
 import { CeremonyReel } from './interaction/CeremonyReel';
@@ -468,6 +468,16 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
   const range = windowRange(window);
   const targetLabel = targeted ? (timed ? amountText(counter, counter.target!) : formatValue(counter.target!)) : '';
   const running = timed && runningSince != null;
+  /**
+   * "6 more to 20" in the ring's opening, written by a worklet from the same
+   * count as the number, so it keeps pace with taps without a render.
+   */
+  const targetNumber = counter.target ?? 0;
+  const remainingFormat = (n: number) => {
+    'worklet';
+    const left = targetNumber - n;
+    return left > 0 ? `${formatWorklet(left)} more to ${targetLabel}` : 'Target reached';
+  };
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) }]}>
@@ -497,7 +507,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
               pulse={v.ringPulse}
               targetless={!targeted}
               solid={oneGo || check}
-              tickColor={color.card}
+              tickColor={color.background}
               footer={
                 check ? (
                   <Text style={styles.targetlessCaption}>{counter.period === 'lifetime' ? 'One time' : PERIOD_THIS[counter.period]}</Text>
@@ -506,6 +516,8 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
                     <Text style={styles.targetValue}>{targetLabel}</Text>
                     <Text style={styles.oneGoCaption}>{timed ? 'in one sitting' : 'in one go'}</Text>
                   </View>
+                ) : targeted && !timed ? (
+                  <AnimatedProgressNumber value={v.displayed} initial={detail.currentTotal} format={remainingFormat} style={[styles.remaining, numberStyle]} />
                 ) : targeted ? (
                   <Text style={styles.targetValue}>{targetLabel}</Text>
                 ) : (
@@ -534,7 +546,11 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
               ) : (
               <View style={styles.readout}>
                 <AnimatedProgressNumber value={v.displayed} initial={detail.currentTotal} style={[styles.bigNumber, numberStyle]} />
-                {counter.unit ? (
+                {targeted && !oneGo ? (
+                  <Text style={styles.unit} numberOfLines={1}>
+                    {`of ${targetLabel}${counter.unit ? ` ${counter.unit}` : ''}`}
+                  </Text>
+                ) : counter.unit ? (
                   <Text style={styles.unit} numberOfLines={1}>
                     {counter.unit}
                   </Text>
@@ -636,26 +652,30 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
         {left ? <Text style={styles.periodDim}>{left}</Text> : null}
       </Pressable>
 
-      <View style={styles.links}>
-        <Pressable style={({ pressed }) => [styles.link, targeted && styles.linkTight, pressed && styles.linkPressed]} onPress={() => router.push(`/counter/${counter.id}/history`)} accessibilityRole="button" accessibilityLabel="History">
-          <Text style={styles.linkText} maxFontSizeMultiplier={1.1}>History</Text>
+      <View style={styles.bar}>
+        <Pressable style={({ pressed }) => [styles.barItem, pressed && styles.barPressed]} onPress={() => router.push(`/counter/${counter.id}/history`)} accessibilityRole="button" accessibilityLabel="History">
+          <Icon name="history" size={19} tint={color.accent} strokeWidth={2} />
+          <Text style={styles.barText} maxFontSizeMultiplier={1.1}>History</Text>
         </Pressable>
-        <Pressable style={({ pressed }) => [styles.link, targeted && styles.linkTight, pressed && styles.linkPressed]} onPress={() => router.push(`/counter/${counter.id}/statistics`)} accessibilityRole="button" accessibilityLabel="Statistics">
-          <Text style={styles.linkText} maxFontSizeMultiplier={1.1}>Statistics</Text>
+        <Pressable style={({ pressed }) => [styles.barItem, pressed && styles.barPressed]} onPress={() => router.push(`/counter/${counter.id}/statistics`)} accessibilityRole="button" accessibilityLabel="Statistics">
+          <Icon name="chart" size={19} tint={color.accent} strokeWidth={2} />
+          <Text style={styles.barText} maxFontSizeMultiplier={1.1}>Statistics</Text>
         </Pressable>
         {targeted ? (
           // Rewards only play on a target crossing, so the entry point lives with targeted Counters.
           <Pressable
-            style={({ pressed }) => [styles.link, styles.linkTight, styles.rewardLink, pressed && styles.linkPressed]}
+            style={({ pressed }) => [styles.barItem, pressed && styles.barPressed]}
             onPress={() => router.push(`/counter/${counter.id}/reward`)}
             accessibilityRole="button"
             accessibilityLabel={detail.reward ? 'Reward clip' : 'Add a reward clip'}
             accessibilityHint="A video or sound that plays when you reach your target"
             testID="reward-link"
           >
-            <Icon name="gift" size={17} strokeWidth={2.2} />
-            <Text style={styles.linkText} maxFontSizeMultiplier={1.1}>{detail.reward ? 'Reward' : 'Add reward'}</Text>
-            {detail.reward ? <View style={styles.rewardDot} /> : null}
+            <View>
+              <Icon name="gift" size={19} tint={color.accent} strokeWidth={2} />
+              {detail.reward ? <View style={styles.rewardDot} /> : null}
+            </View>
+            <Text style={styles.barText} maxFontSizeMultiplier={1.1}>{detail.reward ? 'Reward' : 'Add reward'}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -697,7 +717,8 @@ const styles = StyleSheet.create({
   stage: { marginTop: 'auto', alignItems: 'center', justifyContent: 'center', overflow: 'visible', zIndex: 2 },
   flipper: { width: CARD_SIZE, height: CARD_SIZE, alignItems: 'center', justifyContent: 'center' },
   backPanel: { position: 'absolute', top: 0, left: 0, width: CARD_SIZE, height: CARD_SIZE, borderRadius: 40, backgroundColor: '#0B1410', backfaceVisibility: 'hidden' },
-  card: { backfaceVisibility: 'hidden', alignItems: 'center', padding: CARD_PAD, borderRadius: 40, backgroundColor: color.card },
+  // The ring sits on the screen itself; the face keeps a fill only so the ceremony's flip has a front.
+  card: { backfaceVisibility: 'hidden', alignItems: 'center', padding: CARD_PAD, borderRadius: 40, backgroundColor: color.background },
   cardVeil: { ...StyleSheet.absoluteFill, borderRadius: 40, backgroundColor: color.scrim },
   readout: { alignItems: 'center' },
   bigNumber: { fontFamily: FONT.display, color: TEXT_RAMP[0], fontSize: 78, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'center', width: RING_HOLE, padding: 0 },
@@ -718,12 +739,11 @@ const styles = StyleSheet.create({
   periodBar: { marginTop: 10, alignItems: 'center', gap: 2, paddingVertical: 4, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
   periodText: { color: color.textPrimary, fontSize: 13.5, fontWeight: '600' },
   periodDim: { color: color.textSecondary, fontSize: 12 },
-  links: { flexDirection: 'row', gap: space.sm, marginTop: space.xs },
-  link: { minHeight: 40, paddingHorizontal: space.lg, borderRadius: 999, backgroundColor: color.field, alignItems: 'center', justifyContent: 'center' },
-  linkTight: { paddingHorizontal: space.md },
-  linkPressed: { backgroundColor: color.surface },
-  rewardLink: { flexDirection: 'row', gap: 6 },
-  rewardDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: TEXT_RAMP[TEXT_RAMP.length - 1] },
-  linkText: { color: color.accent, fontSize: 15, fontWeight: '700' },
+  bar: { flexDirection: 'row', alignSelf: 'stretch', marginHorizontal: space.lg, marginTop: space.xs, padding: 4, borderRadius: 18, backgroundColor: color.white },
+  barItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 48, paddingVertical: 5, borderRadius: 14 },
+  barPressed: { backgroundColor: color.pressed },
+  barText: { color: color.accent, fontSize: 13, fontWeight: '700' },
+  rewardDot: { position: 'absolute', top: -1, right: -4, width: 7, height: 7, borderRadius: 4, backgroundColor: TEXT_RAMP[TEXT_RAMP.length - 1] },
+  remaining: { fontSize: 13, fontWeight: '700', textAlign: 'center', width: 180, padding: 0 },
   dismissCatcher: { ...StyleSheet.absoluteFill, zIndex: 4 },
 });

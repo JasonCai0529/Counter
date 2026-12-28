@@ -53,6 +53,18 @@ export function entryText(c: Measured, value: number): string {
   return formatEntryValue(value, c.unit, c.goal ?? 'total');
 }
 
+/**
+ * entryText split for display: the amount ("+33") and its unit ("balls"),
+ * so a list can set the unit apart. Joined with a space they equal entryText.
+ */
+export function entryParts(c: Measured, value: number): { amount: string; unit: string } {
+  const text = entryText(c, value);
+  const unit = !timed(c) && !check(c) && c.mode !== 'tap' ? c.unit : '';
+  return unit && text.endsWith(` ${unit}`)
+    ? { amount: text.slice(0, -(unit.length + 1)), unit }
+    : { amount: text, unit: '' };
+}
+
 /** For VoiceOver: "1 hour 25 minutes", "85 min". */
 export function spokenAmount(c: Measured, n: number): string {
   return timed(c) ? speakDuration(n) : amountText(c, n);

@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { DashboardCounter } from '../../data/queries/readModels';
@@ -7,26 +7,33 @@ import { PERIOD_THIS } from '../../domain/period/format';
 import { progressFraction } from '../../domain/progress/rules';
 import { liveMinutes } from '../../domain/timer/session';
 import { formatStopwatch } from '../../shared/formatting/duration';
-import { Icon } from '../../shared/components';
+import { Icon, ScalePressable } from '../../shared/components';
 import { amountOfTarget, doneText, numberFormat } from '../../shared/formatting/measure';
 import { formatValue } from '../../shared/formatting/numbers';
 import { useTicker } from '../../shared/hooks/useTicker';
-import { color, radius, space, textRampAt, type } from '../../shared/theme';
+import { color, FONT, radius, space, textRampAt, type } from '../../shared/theme';
 import { MiniBars, MiniGauge } from './MiniGauge';
 
 /**
- * A Counter card as a small instrument (design plan): title, current value in
- * the gauge, target in the mouth, unit and period context beneath.
+ * A Counter on the Dashboard: its gauge with today's number inside, then the
+ * title, "14 of 20 reps" and where it stands ("6 more today"). The first
+ * Counter is the hero, full width with the words beside a larger gauge.
  */
 export function CounterTile({
   item,
   onPress,
   onLongPress,
+  hero = false,
+  sweep = false,
 }: {
   item: DashboardCounter;
   onPress: () => void;
   /** Touch and hold: straight into Edit order. */
   onLongPress?: () => void;
+  /** The first Counter: full width, a larger gauge, the words beside it. */
+  hero?: boolean;
+  /** Play the Dashboard's entrance on this tile's gauge. */
+  sweep?: boolean;
 }) {
   const { counter } = item;
   const oneGo = counter.goal === 'single';
@@ -48,6 +55,7 @@ export function CounterTile({
       ? 'One time'
       : PERIOD_THIS[counter.period];
   const valueColor = fraction == null ? color.textPrimary : textRampAt(Math.min(1, fraction));
+  const unit = timed ? '' : counter.unit;
   const label = [
     counter.title,
     check
@@ -64,8 +72,87 @@ export function CounterTile({
     .filter(Boolean)
     .join(', ');
 
+  /** "14 of 20" (then the unit, lighter), "Done", or the bare total. */
+  const amount = check
+    ? doneText(currentTotal)
+    : counter.target != null
+      ? `${oneGo ? (timed ? 'longest ' : 'best ') : ''}${fmt(currentTotal)} of ${fmt(counter.target)}`
+      : fmt(currentTotal);
+  /** Where it stands in its period: "6 more today", "Reached this week", "All time". */
+  const remaining =
+    counter.target != null && !check && !oneGo && !targetReached
+      ? `${fmt(counter.target - currentTotal)} more`
+      : null;
+  const periodWord = counter.period === 'lifetime' ? '' : PERIOD_THIS[counter.period].toLowerCase();
+  const standing = remaining
+    ? `${remaining}${periodWord ? ` ${periodWord}` : ''}`
+    : targetReached
+      ? `${check ? 'Done' : 'Reached'}${periodWord ? ` ${periodWord}` : ''}`
+      : period;
+
+  const gaugeSize = hero ? 104 : 64;
+  const gauge = check ? (
+    <MiniGauge size={gaugeSize} fraction={fraction} solid sweepIn={sweep}>
+      {targetReached ? (
+        <Icon name="check" size={hero ? 38 : 26} tint={textRampAt(1)} strokeWidth={2.8} />
+      ) : (
+        <Text style={styles.todo} numberOfLines={1}>
+          To do
+        </Text>
+      )}
+    </MiniGauge>
+  ) : counter.target != null ? (
+    <MiniGauge size={gaugeSize} fraction={fraction} solid={oneGo} sweepIn={sweep}>
+      <Text
+        style={[hero ? styles.heroValue : styles.value, { color: valueColor }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
+      >
+        {fmt(currentTotal)}
+      </Text>
+    </MiniGauge>
+  ) : (
+    // No target: no gauge to fill (never a made-up percentage). The total and
+    // its recent periods stand in, in the same footprint.
+    <View style={[styles.targetless, { width: hero ? 104 : undefined, minHeight: gaugeSize }]}>
+      <Text
+        style={[hero ? styles.heroValue : styles.bigValue, { color: color.textPrimary }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
+      >
+        {fmt(currentTotal)}
+      </Text>
+      <MiniBars values={item.recent.map((r) => r.total)} width={hero ? 92 : 72} height={18} />
+    </View>
+  );
+
+  const chip =
+    since != null ? (
+      <View style={styles.running} testID={`tile-timer-${counter.id}`}>
+        <View style={styles.runningDot} />
+        <Text style={styles.runningText}>{formatStopwatch((now - since) / 1000)}</Text>
+      </View>
+    ) : null;
+
+  const words = (
+    <View style={hero ? styles.heroWords : styles.words}>
+      <Text style={hero ? styles.heroTitle : styles.title} numberOfLines={2}>
+        {counter.title}
+      </Text>
+      <Text style={styles.amountLine} numberOfLines={1}>
+        <Text style={styles.amount}>{amount}</Text>
+        {unit && !check ? <Text style={styles.unit}>{`\u2009 ${unit}`}</Text> : null}
+      </Text>
+      <Text style={[styles.standing, targetReached && styles.standingDone]} numberOfLines={1}>
+        {standing}
+      </Text>
+    </View>
+  );
+
   return (
-    <Pressable
+    <ScalePressable
       testID={`counter-tile-${counter.id}`}
       onPress={onPress}
       onLongPress={onLongPress}
@@ -73,115 +160,74 @@ export function CounterTile({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint="Opens this Counter"
-      style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+      style={hero ? styles.hero : styles.tile}
     >
-      <Text style={styles.title} numberOfLines={2}>
-        {counter.title}
-      </Text>
-      <View style={styles.gaugeRow}>
-        {check ? (
-          <MiniGauge fraction={fraction} solid>
-            {targetReached ? (
-              <Icon name="check" size={34} tint={textRampAt(1)} strokeWidth={2.8} />
-            ) : (
-              <Text style={styles.todo} numberOfLines={1}>
-                To do
-              </Text>
-            )}
-          </MiniGauge>
-        ) : counter.target != null ? (
-          <MiniGauge fraction={fraction} solid={oneGo}>
-            <Text
-              style={[styles.value, { color: valueColor }]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {fmt(currentTotal)}
-            </Text>
-            <Text style={styles.target} numberOfLines={1}>
-              of {fmt(counter.target)}
-            </Text>
-          </MiniGauge>
-        ) : (
-          <View style={styles.targetless}>
-            <Text style={[styles.bigValue]} numberOfLines={1} adjustsFontSizeToFit>
-              {fmt(currentTotal)}
-            </Text>
-            <MiniBars values={item.recent.map((r) => r.total)} />
+      {hero ? (
+        <>
+          {gauge}
+          {words}
+          {chip ? <View style={styles.heroChip}>{chip}</View> : null}
+        </>
+      ) : (
+        <>
+          <View style={styles.tileTop}>
+            {gauge}
+            {chip}
           </View>
-        )}
-      </View>
-      <View style={styles.footer}>
-        <View style={styles.metaCol}>
-          {counter.unit && !timed ? (
-            <Text style={styles.unitText} numberOfLines={1}>
-              {counter.unit}
-            </Text>
-          ) : null}
-          <Text style={styles.meta} numberOfLines={1}>
-            {period}
-          </Text>
-        </View>
-        {since != null ? (
-          <View style={styles.running} testID={`tile-timer-${counter.id}`}>
-            <View style={styles.runningDot} />
-            <Text style={styles.runningText}>{formatStopwatch((now - since) / 1000)}</Text>
-          </View>
-        ) : targetReached ? (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{check ? 'Done' : 'Reached'}</Text>
-          </View>
-        ) : null}
-      </View>
-    </Pressable>
+          {words}
+        </>
+      )}
+    </ScalePressable>
   );
 }
 
 const styles = StyleSheet.create({
-  tile: {
-    flex: 1,
-    minHeight: 196,
-    backgroundColor: color.card,
-    borderRadius: radius.card,
-    padding: space.md,
-    gap: space.xs,
+  hero: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.lg,
+    backgroundColor: color.white,
+    borderRadius: 26,
+    paddingVertical: space.lg,
+    paddingHorizontal: space.lg,
   },
-  pressed: { backgroundColor: '#E6EDE6' },
-  title: { ...type.counterTitle, minHeight: 22 },
-  gaugeRow: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  todo: { ...type.caption, color: color.textSecondary, fontSize: 14, fontWeight: '700' },
-  value: {
-    fontSize: 26,
+  heroWords: { flex: 1, minWidth: 0, gap: 3 },
+  heroTitle: { ...type.sectionTitle },
+  heroValue: {
+    fontFamily: FONT.display,
+    fontSize: 36,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
-    maxWidth: 64,
+    maxWidth: 76,
     textAlign: 'center',
   },
-  target: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: color.textSecondary,
+  heroChip: { position: 'absolute', top: space.md, right: space.md },
+  tile: {
+    flex: 1,
+    backgroundColor: color.white,
+    borderRadius: radius.card,
+    padding: space.md,
+    gap: space.sm,
+  },
+  tileTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  words: { gap: 2 },
+  title: { ...type.counterTitle },
+  value: {
+    fontFamily: FONT.display,
+    fontSize: 20,
+    fontWeight: '800',
     fontVariant: ['tabular-nums'],
-    marginTop: -2,
+    maxWidth: 44,
+    textAlign: 'center',
   },
-  targetless: { alignItems: 'center', gap: space.xs },
-  bigValue: { ...type.tileNumber, fontSize: 38, color: color.textPrimary, maxWidth: 130 },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    gap: space.xs,
-  },
-  metaCol: { flexShrink: 1 },
-  unitText: { fontSize: 13, fontWeight: '700', color: color.textPrimary },
-  meta: { ...type.caption, fontWeight: '500', flexShrink: 1 },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: '#E3ECF8',
-  },
-  badgeText: { fontSize: 11, fontWeight: '800', color: '#3E5FAF' },
+  todo: { fontSize: 11, fontWeight: '700', color: color.textSecondary },
+  targetless: { justifyContent: 'center', gap: 6 },
+  bigValue: { ...type.tileNumber, fontSize: 30, maxWidth: 120 },
+  amountLine: { fontVariant: ['tabular-nums'] },
+  amount: { fontSize: 15, fontWeight: '700', color: color.textPrimary },
+  unit: { fontSize: 14, fontWeight: '500', color: color.textSecondary },
+  standing: { ...type.caption },
+  standingDone: { color: color.accent, fontWeight: '700' },
   running: {
     flexDirection: 'row',
     alignItems: 'center',

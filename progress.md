@@ -142,3 +142,21 @@
 - Today's tasks › Earlier days: each row leads with a calendar page (`src/features/tasks/PastDayRow.tsx`): month on the band, day number below, a torn-off page edge behind. The page fills from the bottom by the day's done fraction in the progress ramp; a finished day gets a check on the corner. Fixed-width pages line the dates up; the line beside reads "Yesterday" or the weekday in full, with the count on the same line (tabular figures) and task names below (two lines max).
 - `calendarLeaf` in domain/period/format.ts (year on the band for an earlier year), tested in period.test.ts.
 - typecheck, lint, format clean; 165 unit pass. Release simulator (iOS 26.5): seeded a week of mixed days and checked by screenshot; Maestro 13 passes.
+
+## 2026-12-27: Calendar pages across the app; units set apart
+- `CalendarLeaf` (src/shared/components) is the calendar page from Earlier days, in three sizes: xs, sm, lg. It is used in:
+  - Earlier days rows (sm)
+  - History period rows (sm). The page is a day, or the day a week/month started; it fills with the period's progress and gets a check when the target is hit. The current period is drawn still on the pad (accent border, no torn page). Titles: Today / Yesterday / weekday, "This week", or the range.
+  - Entry-list day headings (xs)
+  - The past-period banner (xs)
+  - The earlier task day summary (lg)
+- `periodLeaf` added in domain/period/format.ts; `calendarLeaf` now says "Today".
+- Recent activity and entry rows show the amount bold with the unit lighter and set apart ("+33  balls"), via `entryParts` (shared/formatting/measure.ts).
+- Tests: period.test.ts (periodLeaf) and shared/formatting/__tests__/measure.test.ts (entryParts). 170 unit pass. typecheck and lint clean. Release simulator (iOS 26.5) screenshots checked: History, past-day page, task day, dashboard.
+
+## 2026-12-27: UI update, Direction A with today's calendar page (D-050)
+- Dashboard: CalendarLeaf `xl` for today in the header (fills with Counters moved; testID today-summary only when there is a summary). TodaySummaryCard removed. CounterTile has `hero` (full width, 104 gauge) and compact layouts on white; "6 more today" / "Reached this week". TodayTasksCard is a one-line row with TaskMarks. Recent activity: time, progress dot, title, amount.
+- MiniGauge `sweepIn`: fill sweeps once per launch when the intro starts to fade (`markIntroRevealed` / `useIntroRevealed` in introGate). ScalePressable (shared) for the press sink.
+- Counter screen: card face in the ground colour, ring ticks to match; "of 20 reps" under the number; "18 more to 20" via AnimatedProgressNumber with a worklet format; one white bar for History / Statistics / Reward.
+- Today's tasks: header title removed; date + large summary + TaskTicks (spring, ripple on all done); white Group and swipe rows.
+- Tests: dashboard.test.tsx updated (summary label, hero amount, tasks line). 170 unit pass; typecheck, lint, format clean. Release simulator (iOS 26.5): screenshots of all three screens and a cold-launch recording checked; Maestro 01, 08, 09, 11, 12, 13, 16, 17, 19 pass.

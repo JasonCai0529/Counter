@@ -4,11 +4,11 @@ import { StyleSheet, View } from 'react-native';
 import { useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import type { CounterReadModel } from '../../data/queries/readModels';
-import { dayHeading, PERIOD_THIS, windowRange } from '../../domain/period/format';
+import { dayHeading, PERIOD_THIS, periodLeaf, windowRange } from '../../domain/period/format';
 import { lastDateOf, windowFromKey } from '../../domain/period/periods';
 import { haptics } from '../../platform/haptics/haptics';
 import { useWindowTotal } from '../../services/queries';
-import { confirm, EmptyState, Icon, Screen } from '../../shared/components';
+import { CalendarLeaf, confirm, EmptyState, Screen } from '../../shared/components';
 import { Text } from '../../shared/components/Text';
 import { formatDuration } from '../../shared/formatting/duration';
 import { displayUnit, doneText, numberFormat, spokenAmount } from '../../shared/formatting/measure';
@@ -75,6 +75,7 @@ export function PeriodDetailScreen({
   const daily = counter.period === 'daily';
   const lastDay = lastDateOf(window);
   const when = daily ? dayHeading(window.start, today) : windowRange(window);
+  const leaf = periodLeaf(window, today);
   const thatPeriod = daily ? when : counter.period === 'weekly' ? 'that week' : 'that month';
   const reached = targeted && t >= counter.target!;
   const addable =
@@ -143,7 +144,7 @@ export function PeriodDetailScreen({
     <View style={styles.header}>
       {isCurrent ? null : (
         <View style={styles.banner} accessibilityRole="text">
-          <Icon name="calendarCheck" size={18} tint={color.textPrimary} strokeWidth={2.2} />
+          {leaf ? <CalendarLeaf band={leaf.band} body={leaf.body} size="xs" muted={false} /> : null}
           <Text style={styles.bannerText}>
             {daily ? 'A past day.' : `A past ${counter.period === 'weekly' ? 'week' : 'month'}.`}{' '}
             {addable

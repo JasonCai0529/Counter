@@ -5,7 +5,7 @@ import {
   isCalendarDate,
   localDateOf,
 } from '../period/calendarDate';
-import { calendarLeaf, timeLeft, windowRange } from '../period/format';
+import { calendarLeaf, periodLeaf, timeLeft, windowRange } from '../period/format';
 import {
   periodBounds,
   periodContaining,
@@ -170,5 +170,25 @@ describe('calendar leaf', () => {
     expect(leaf.month).toBe('DEC \u201925');
     expect(leaf.title).toBe('Wednesday');
     expect(leaf.spoken).toBe('Wednesday, December 31, 2025');
+  });
+});
+
+describe('period leaf', () => {
+  it('draws a day as its own page, today included', () => {
+    const w = periodContaining('daily', '2026-10-01', '2026-12-27');
+    expect(periodLeaf(w, '2026-12-27')).toMatchObject({ band: 'DEC', body: '27', title: 'Today' });
+  });
+
+  it('draws a week as the page it started on, titled with its range', () => {
+    const w = periodContaining('weekly', '2026-12-01', '2026-12-27');
+    const leaf = periodLeaf(w, '2026-12-27');
+    expect(leaf?.band).toBe('DEC');
+    expect(leaf?.title).toBe('This week');
+    const past = periodContaining('weekly', '2026-12-01', '2026-12-10');
+    expect(periodLeaf(past, '2026-12-27')).toMatchObject({ body: '8', title: 'Dec 8 – 14' });
+  });
+
+  it('gives lifetime no page', () => {
+    expect(periodLeaf(periodBounds('lifetime', '2026-10-11', 0), '2026-12-27')).toBeNull();
   });
 });

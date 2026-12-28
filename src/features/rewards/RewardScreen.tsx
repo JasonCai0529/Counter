@@ -35,7 +35,7 @@ function HowItWorks({ target }: { target: string | null }) {
     {
       key: 'reach',
       visual: (
-        <MiniGauge size={46} fraction={1}>
+        <MiniGauge size={46} fraction={1} tickColor={color.card}>
           <Icon name="check" size={16} />
         </MiniGauge>
       ),

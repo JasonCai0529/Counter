@@ -2,16 +2,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { TaskDayReadModel } from '../../data/queries/readModels';
-import { Icon } from '../../shared/components';
-import { color, radius, space, type } from '../../shared/theme';
-import { daySummaryLine, PlanBar, taskProgressLabel, TaskRing } from '../tasks/TaskVisuals';
-
-const SHOWN = 4;
+import { Icon, ScalePressable } from '../../shared/components';
+import { color, PROGRESS_TRACK, radius, rampAt, space, type } from '../../shared/theme';
+import { daySummaryLine, taskProgressLabel } from '../tasks/TaskVisuals';
 
 /**
- * Today's plan on the Dashboard: how the day is going at a glance, the first
- * few tasks, one tap to the full list. With nothing planned it is a quiet
- * invitation, never a nag.
+ * Today's plan on the Dashboard, in one line: a mark per task, how many are
+ * done and what's next, one tap to the full list. With nothing planned it is
+ * a quiet invitation, never a nag.
  */
 export function TodayTasksCard({ day, onPress }: { day: TaskDayReadModel; onPress: () => void }) {
   const { tasks, summary } = day;
@@ -43,9 +41,9 @@ export function TodayTasksCard({ day, onPress }: { day: TaskDayReadModel; onPres
     );
   }
 
-  const extra = tasks.length - SHOWN;
+  const next = tasks.find((t) => !t.done);
   return (
-    <Pressable
+    <ScalePressable
       testID="today-tasks-card"
       onPress={onPress}
       accessibilityRole="button"
@@ -53,55 +51,80 @@ export function TodayTasksCard({ day, onPress }: { day: TaskDayReadModel; onPres
         .map((t) => `${t.task.title} ${taskProgressLabel(t)}${t.done ? ', done' : ''}`)
         .join('. ')}`}
       accessibilityHint="Opens today’s tasks"
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={styles.row}
     >
-      <View style={styles.head}>
+      <TaskMarks tasks={tasks} />
+      <View style={styles.rowText}>
         <Text style={styles.title}>Today’s tasks</Text>
-        <View style={styles.headRight}>
-          <Text style={[styles.count, summary.allDone && styles.countDone]}>
-            {daySummaryLine(summary)}
-          </Text>
-          <Icon name="chevronRight" size={16} tint={color.textMuted} />
-        </View>
+        <Text style={[styles.meta, summary.allDone && styles.metaDone]} numberOfLines={1}>
+          {summary.allDone || !next
+            ? daySummaryLine(summary)
+            : `${daySummaryLine(summary)}. Next: ${next.task.title}`}
+        </Text>
       </View>
-      <PlanBar tasks={tasks} />
-      <View style={styles.list}>
-        {tasks.slice(0, SHOWN).map((t) => (
-          <View key={t.task.id} style={styles.item}>
-            <TaskRing fraction={t.fraction} done={t.done} size={22} />
-            <Text style={[styles.itemTitle, t.done && styles.itemDone]} numberOfLines={1}>
-              {t.task.title}
-            </Text>
-            <Text style={styles.itemValue} numberOfLines={1}>
-              {taskProgressLabel(t)}
-            </Text>
-          </View>
-        ))}
-        {extra > 0 ? <Text style={styles.more}>{`+${extra} more`}</Text> : null}
-      </View>
-    </Pressable>
+      <Icon name="chevronRight" size={18} tint={color.textMuted} />
+    </ScalePressable>
+  );
+}
+
+const MARK_H = 26;
+const MAX_MARKS = 12;
+
+/**
+ * One mark per task, like the marks on the app's dial: a done task stands
+ * full height in its place on the progress colours, a started one partly,
+ * an untouched one is a short grey stub.
+ */
+export function TaskMarks({
+  tasks,
+  height = MARK_H,
+}: {
+  tasks: readonly Pick<TaskDayReadModel['tasks'][number], 'done' | 'fraction'>[];
+  height?: number;
+}) {
+  const shown = tasks.slice(0, MAX_MARKS);
+  const n = shown.length;
+  return (
+    <View
+      style={[styles.marks, { height }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {shown.map((t, i) => {
+        const tone = rampAt(n === 1 ? 1 : (i + 1) / n);
+        const p = Math.max(0, Math.min(1, t.fraction));
+        return (
+          <View
+            key={i}
+            style={[
+              styles.mark,
+              {
+                height: t.done ? height : Math.round(height * (0.38 + 0.42 * p)),
+                backgroundColor: t.done || p > 0 ? tone : PROGRESS_TRACK,
+                opacity: t.done || p === 0 ? 1 : 0.5,
+              },
+            ]}
+          />
+        );
+      })}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: color.card,
-    borderRadius: radius.card,
-    padding: space.md,
-    gap: space.sm,
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: 56,
+    paddingVertical: space.xxs,
   },
-  pressed: { backgroundColor: '#E6EDE6' },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headRight: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  rowText: { flex: 1, minWidth: 0, gap: 1 },
+  marks: { flexDirection: 'row', alignItems: 'flex-end', gap: 5 },
+  mark: { width: 6, borderRadius: 3 },
   title: { ...type.counterTitle },
-  count: { ...type.caption, fontVariant: ['tabular-nums'] },
-  countDone: { color: color.accent, fontWeight: '800' },
-  list: { gap: space.xs, marginTop: 2 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  itemTitle: { fontSize: 15, fontWeight: '600', color: color.textPrimary, flex: 1 },
-  itemDone: { color: color.textSecondary },
-  itemValue: { ...type.caption, fontWeight: '500', fontVariant: ['tabular-nums'], flexShrink: 0 },
-  more: { ...type.caption, fontWeight: '500', marginLeft: 22 + space.xs },
+  meta: { ...type.caption },
+  metaDone: { color: color.accent, fontWeight: '800' },
   invite: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -109,8 +132,9 @@ const styles = StyleSheet.create({
     minHeight: 64,
     paddingHorizontal: space.md,
     borderRadius: radius.card,
-    backgroundColor: color.card,
+    backgroundColor: color.white,
   },
+  pressed: { opacity: 0.7 },
   plus: {
     width: 34,
     height: 34,
@@ -120,5 +144,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   inviteText: { flex: 1, gap: 2 },
-  meta: { ...type.caption, fontWeight: '500' },
 });
