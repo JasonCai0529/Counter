@@ -469,6 +469,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
   const left = timeLeft(window, now);
   const range = windowRange(window);
   const targetLabel = targeted ? (timed ? amountText(counter, counter.target!) : formatValue(counter.target!)) : '';
+  const ceremonyPageLeaf = useMemo(() => ceremonyLeaf(window, check ? 'Once' : targetLabel), [window, check, targetLabel]);
   const running = timed && runningSince != null;
   /**
    * "6 more to 20" in the ring's opening, written by a worklet from the same
@@ -566,9 +567,8 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
           <Animated.View style={[styles.backPanel, backPanelStyle]} pointerEvents="none" />
         </Animated.View>
 
-        {ceremony.active ? (
-          <CeremonyPage leaf={ceremonyLeaf(window, check ? 'Once' : targetLabel)} pageIn={ceremony.values.pageIn} tearOff={ceremony.values.tearOff} />
-        ) : null}
+        {/* Pre-mounted and hidden until the crossing, like the particles. */}
+        {targeted ? <CeremonyPage leaf={ceremonyPageLeaf} pageIn={ceremony.values.pageIn} tearOff={ceremony.values.tearOff} /> : null}
 
         {ceremony.reward?.kind === 'video' ? (
           <CeremonyReel uri={ceremony.reward.uri} box={CARD_SIZE} open={ceremony.values.leap} dy={ceremony.values.leapDy} playing={ceremony.reelPlaying} onEnd={ceremony.dismiss} />

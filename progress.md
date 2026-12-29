@@ -180,3 +180,8 @@
 - Repo: removed unused assets favicon.png and splash-icon.png (replaced by splash-blank, D-049); duplicate bare `expo-font` plugin entry in app.json; fixed the run-together last line of .gitignore; deleted the merged local branch remove-memos-plain-icon.
 - Code: removed unused exports (isAppError, liveDatabaseFile, isToday, yesterdayOf, compareDates, maxDate, COUNTER_MODES/STATUSES/GOALS, isSingleEffort, hasTarget, completedTheDay). Shared `BottomSheet` (shared/components) replaces the modal/backdrop/grip copied into the amount, past-entry, history-entry and task sheets; backdrop is `color.sheetBackdrop`. `CalendarDayRow` (features/tasks) is the one row layout for Earlier days and Upcoming.
 - Checks: typecheck, lint, format clean; 178 unit, 128 integration pass; Release simulator build; Maestro 02, 09, 13, 14, 15, 21, 22 pass.
+
+## 2026-12-29: Ceremony page made smooth (D-052)
+- CeremonyPage: lifts toward the viewer (it hid behind the Done page while tilting away); peel and drop as smooth curves; band rounds its own corners (no clipping); memoised and pre-mounted on targeted Counters.
+- Controller: page spring and tear timing started on the UI thread with `withDelay` at the ceremony's start; JS steps keep only the haptic and the Reduce Motion end state. Page spring damping 15 → 20.
+- Checks: 178 unit pass; Release simulator recording checked at 30 fps; Maestro 01, 07, 09, 11, 17 pass.

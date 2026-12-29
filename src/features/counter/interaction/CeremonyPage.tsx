@@ -1,6 +1,6 @@
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
-  interpolate,
   type SharedValue,
   useAnimatedProps,
   useAnimatedStyle,
@@ -15,7 +15,28 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 const W = 204;
 const H = 220;
 const BAND = 50;
+const CORNER = 24;
 const CHECK_LEN = 64;
+
+/** Where the tear stops peeling and the page falls, as a share of the tear. */
+const PEEL_END = 0.35;
+const FALL_START = 0.2;
+/** The page fades only in the last part of its fall. */
+const FADE_START = 0.7;
+
+/** Eases 0→1 between `a` and `b`, starting and stopping at rest. */
+function smooth(a: number, b: number, t: number): number {
+  'worklet';
+  const x = Math.min(1, Math.max(0, (t - a) / (b - a)));
+  return x * x * (3 - 2 * x);
+}
+
+/** 0→1 from `start` on, slow at first and quickening, like a drop. */
+function drop(start: number, t: number): number {
+  'worklet';
+  const x = Math.max(0, (t - start) / (1 - start));
+  return x * x;
+}
 
 /** "28" fills the page; "22–28", "Dec 5" or a long goal step down so they fit on one line. */
 function bigSize(text: string) {
@@ -28,12 +49,18 @@ export type CeremonyLeafContent = { band: string; big: string; sub: string; done
 
 /**
  * The CEREMONY's calendar page (D-052). It rises over the ring at the
- * crossing, then the top page tears from its top edge and falls away,
+ * crossing, then the top page peels from its top edge and drops away,
  * leaving a Done page whose check draws itself. The page belongs to the
  * target's period (a day, a week, a month, or the goal for lifetime), from
  * `ceremonyLeaf`. Decorative: the celebration is announced elsewhere.
+ *
+ * Mounted ahead of time and hidden at `pageIn` 0, so nothing is created at
+ * the crossing. Every motion is a smooth curve of the tear's progress (a peel
+ * that eases in and out, then a drop that gathers speed), so the page never
+ * changes speed abruptly. No layer here clips its children: rounding by
+ * clipping on a page turning in 3D is redrawn every frame on device.
  */
-export function CeremonyPage({
+export const CeremonyPage = memo(function CeremonyPage({
   leaf,
   pageIn,
   tearOff,
@@ -44,25 +71,29 @@ export function CeremonyPage({
 }) {
   const padStyle = useAnimatedStyle(() => ({
     opacity: Math.min(1, Math.max(0, pageIn.value)),
-    transform: [{ scale: 0.82 + 0.18 * pageIn.value }],
+    transform: [{ scale: 0.86 + 0.14 * pageIn.value }],
   }));
   const frontStyle = useAnimatedStyle(() => {
     const t = tearOff.value;
+    const peel = smooth(0, PEEL_END, t);
+    const fall = drop(FALL_START, t);
     return {
-      opacity: interpolate(t, [0, 0.7, 1], [1, 1, 0]),
+      opacity: 1 - smooth(FADE_START, 1, t),
       transform: [
         { perspective: 700 },
-        { translateX: interpolate(t, [0, 0.35, 1], [0, -6, -120]) },
-        { translateY: interpolate(t, [0, 0.35, 1], [0, 30, 560]) },
-        { rotate: `${interpolate(t, [0, 0.18, 0.35, 1], [0, -3, -10, -48])}deg` },
-        { rotateX: `${interpolate(t, [0, 0.18, 0.35, 1], [0, -18, -30, -70])}deg` },
+        { translateX: -6 * peel - 114 * fall },
+        { translateY: 30 * peel + 530 * fall },
+        { rotate: `${-10 * peel - 38 * fall}deg` },
+        // Positive: the bottom lifts toward the viewer, as a page torn off a
+        // pad does. Tilting it away sends it behind the Done page, which
+        // hid it for the first part of the tear.
+        { rotateX: `${24 * peel + 36 * fall}deg` },
       ],
     };
   });
-  const checkProps = useAnimatedProps(() => {
-    const p = Math.min(1, Math.max(0, (tearOff.value - 0.3) / 0.4));
-    return { strokeDashoffset: CHECK_LEN * (1 - p) };
-  });
+  const checkProps = useAnimatedProps(() => ({
+    strokeDashoffset: CHECK_LEN * (1 - smooth(0.3, 0.75, tearOff.value)),
+  }));
 
   return (
     <View style={styles.wrap} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -108,7 +139,7 @@ export function CeremonyPage({
       </Animated.View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   wrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
@@ -119,7 +150,7 @@ const styles = StyleSheet.create({
     top: 8,
     width: W,
     height: H,
-    borderRadius: 24,
+    borderRadius: CORNER,
     backgroundColor: '#E2E8E5',
   },
   leaf: {
@@ -128,12 +159,19 @@ const styles = StyleSheet.create({
     top: 0,
     width: W,
     height: H,
-    borderRadius: 24,
+    borderRadius: CORNER,
     backgroundColor: color.white,
-    overflow: 'hidden',
   },
   front: { transformOrigin: 'top' },
-  band: { height: BAND, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  // The band rounds its own top corners, so the page needn't clip to its shape.
+  band: {
+    height: BAND,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderTopLeftRadius: CORNER,
+    borderTopRightRadius: CORNER,
+  },
   bandText: { color: color.white, fontSize: 19, fontWeight: '800', letterSpacing: 1.2 },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14 },
   big: {

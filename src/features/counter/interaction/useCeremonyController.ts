@@ -26,7 +26,8 @@ import {
 const FLIP_SPRING = { damping: 18, stiffness: 78, mass: 1.1 };
 const LEAP_SPRING = { damping: 19, stiffness: 86, mass: 1 };
 const RETURN_AFTER_LEAP = 260;
-const PAGE_SPRING = { damping: 15, stiffness: 170, mass: 0.9 };
+/** Settles with only a hint of overshoot, so the page lands rather than wobbles. */
+const PAGE_SPRING = { damping: 20, stiffness: 170, mass: 0.9 };
 /** While the clip plays the scrim lifts to half, so the Counter (and its full ring) shows around it. */
 
 export type CeremonyReward = {
@@ -177,6 +178,20 @@ export function useCeremonyController(a: Args) {
         timers.current.push(setTimeout(() => (phaseRef.current = 'counting'), DIM_MS));
       }
 
+      // The page and its tear are timed on the UI thread from here, so a busy
+      // JS thread at the crossing (the write settling, the screen
+      // re-rendering) can't start them late or unevenly. Their steps below
+      // only add the haptic, or set the end state under Reduce Motion.
+      if (!reduce) {
+        for (const step of plan.steps) {
+          if (step.kind === 'page') pageIn.value = withDelay(step.at, withSpring(1, PAGE_SPRING));
+          if (step.kind === 'tear') {
+            // Linear: CeremonyPage shapes the peel and the drop itself.
+            tearOff.value = withDelay(step.at, withTiming(1, { duration: TEAR_MS, easing: Easing.linear }));
+          }
+        }
+      }
+
       for (const step of plan.steps) {
         const fire = () => {
           switch (step.kind) {
@@ -192,15 +207,11 @@ export function useCeremonyController(a: Args) {
               }
               break;
             case 'page':
-              pageIn.value = reduce ? 1 : withSpring(1, PAGE_SPRING);
+              if (reduce) pageIn.value = 1;
               break;
             case 'tear':
-              if (reduce) {
-                tearOff.value = 1;
-              } else {
-                haptics.selection();
-                tearOff.value = withTiming(1, { duration: TEAR_MS, easing: Easing.bezier(0.5, 0, 0.75, 0.45) });
-              }
+              if (reduce) tearOff.value = 1;
+              else haptics.selection();
               break;
             case 'message':
               phaseRef.current = 'message';
