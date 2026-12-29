@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../shared/components/Text';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { parseAmount } from '../../domain/progress/rules';
 import { remaining } from '../../domain/tasks/rules';
 import type { TaskProgress } from '../../domain/tasks/types';
-import { IconButton, PrimaryButton, TextButton } from '../../shared/components';
+import { BottomSheet, IconButton, PrimaryButton, TextButton } from '../../shared/components';
 import { formatDelta, formatValue } from '../../shared/formatting/numbers';
 import { formatClock } from '../../shared/formatting/time';
 import { color, PROGRESS_TRACK, radius, rampAt, space, type } from '../../shared/theme';
@@ -31,7 +30,6 @@ export function TaskLogSheet({
   onDeleteEntry: (entryId: string) => void;
   onEdit: () => void;
 }) {
-  const insets = useSafeAreaInsets();
   const [amount, setAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
   if (!item) return null;
@@ -52,132 +50,118 @@ export function TaskLogSheet({
   };
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={onClose}
-          accessibilityLabel="Close"
-          accessibilityRole="button"
-        />
-        <View
-          style={[styles.sheet, { paddingBottom: insets.bottom + space.md }]}
-          accessibilityViewIsModal
-        >
-          <View style={styles.grip} />
-          <View style={styles.head}>
-            <View style={styles.headText}>
-              <Text style={type.pageTitle} accessibilityRole="header" numberOfLines={2}>
-                {item.task.title}
-              </Text>
-              <Text style={styles.progress} accessibilityLiveRegion="polite">
-                {check
-                  ? taskProgressLabel(item)
-                  : item.done
-                    ? `Done · ${taskProgressLabel(item)}`
-                    : taskProgressLabel(item)}
-              </Text>
-            </View>
-            <TextButton label="Done" onPress={onClose} />
-          </View>
-          <View style={styles.bar}>
-            <View
-              style={[
-                styles.fill,
-                { width: `${item.fraction * 100}%`, backgroundColor: rampAt(item.fraction) },
-              ]}
-            />
-          </View>
-
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.body}
-            bounces={false}
-          >
-            {check ? (
-              item.done ? null : (
-                <PrimaryButton label="Complete" onPress={() => add(1)} testID="task-complete" />
-              )
-            ) : (
-              <>
-                <View style={styles.amountRow}>
-                  <TextInput
-                    testID="task-amount-input"
-                    value={amount}
-                    onChangeText={(t) => {
-                      setAmount(t);
-                      setError(null);
-                    }}
-                    keyboardType="decimal-pad"
-                    placeholder="0"
-                    placeholderTextColor={color.textMuted}
-                    selectionColor={color.accent}
-                    accessibilityLabel={`Amount${unit ? ` in ${unit}` : ''}`}
-                    style={styles.amount}
-                    maxLength={12}
-                    returnKeyType="done"
-                    onSubmitEditing={submit}
-                  />
-                  {unit ? <Text style={styles.unit}>{unit}</Text> : null}
-                </View>
-                {error ? (
-                  <Text style={styles.error} accessibilityLiveRegion="assertive">
-                    {error}
-                  </Text>
-                ) : null}
-                <PrimaryButton
-                  label="Add"
-                  onPress={submit}
-                  disabled={amount.trim() === ''}
-                  testID="task-amount-submit"
-                />
-                <View style={styles.chips}>
-                  {QUICK.map((q) => (
-                    <Chip key={q} label={`+${q}`} onPress={() => add(q)} a11y={`Add ${q}`} />
-                  ))}
-                  {left > 0 ? (
-                    <Chip
-                      label={`Finish · ${formatValue(left)}`}
-                      onPress={() => add(left)}
-                      a11y={`Finish: add the remaining ${formatValue(left)}`}
-                      strong
-                      testID="task-finish"
-                    />
-                  ) : null}
-                </View>
-              </>
-            )}
-
-            {item.entries.length > 0 ? (
-              <View style={styles.entries}>
-                <Text style={styles.entriesTitle} accessibilityRole="header">
-                  Today
-                </Text>
-                {item.entries.map((e) => (
-                  <View key={e.id} style={styles.entry}>
-                    <Text style={styles.entryValue}>
-                      {check ? 'Completed' : formatDelta(e.value, unit)}
-                    </Text>
-                    <Text style={styles.entryTime}>{formatClock(e.loggedAt)}</Text>
-                    <IconButton
-                      icon="close"
-                      tint={color.textSecondary}
-                      onPress={() => onDeleteEntry(e.id)}
-                      accessibilityLabel={
-                        check
-                          ? `Mark as not done (completed at ${formatClock(e.loggedAt)})`
-                          : `Delete ${formatDelta(e.value, unit)} at ${formatClock(e.loggedAt)}`
-                      }
-                    />
-                  </View>
-                ))}
-              </View>
-            ) : null}
-            <TextButton label="Edit task" onPress={onEdit} tone="subtle" testID="task-edit" />
-          </ScrollView>
+    <BottomSheet onDismiss={onClose} dismissLabel="Close" gap={space.sm}>
+      <View style={styles.head}>
+        <View style={styles.headText}>
+          <Text style={type.pageTitle} accessibilityRole="header" numberOfLines={2}>
+            {item.task.title}
+          </Text>
+          <Text style={styles.progress} accessibilityLiveRegion="polite">
+            {check
+              ? taskProgressLabel(item)
+              : item.done
+                ? `Done · ${taskProgressLabel(item)}`
+                : taskProgressLabel(item)}
+          </Text>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        <TextButton label="Done" onPress={onClose} />
+      </View>
+      <View style={styles.bar}>
+        <View
+          style={[
+            styles.fill,
+            { width: `${item.fraction * 100}%`, backgroundColor: rampAt(item.fraction) },
+          ]}
+        />
+      </View>
+
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.body}
+        bounces={false}
+      >
+        {check ? (
+          item.done ? null : (
+            <PrimaryButton label="Complete" onPress={() => add(1)} testID="task-complete" />
+          )
+        ) : (
+          <>
+            <View style={styles.amountRow}>
+              <TextInput
+                testID="task-amount-input"
+                value={amount}
+                onChangeText={(t) => {
+                  setAmount(t);
+                  setError(null);
+                }}
+                keyboardType="decimal-pad"
+                placeholder="0"
+                placeholderTextColor={color.textMuted}
+                selectionColor={color.accent}
+                accessibilityLabel={`Amount${unit ? ` in ${unit}` : ''}`}
+                style={styles.amount}
+                maxLength={12}
+                returnKeyType="done"
+                onSubmitEditing={submit}
+              />
+              {unit ? <Text style={styles.unit}>{unit}</Text> : null}
+            </View>
+            {error ? (
+              <Text style={styles.error} accessibilityLiveRegion="assertive">
+                {error}
+              </Text>
+            ) : null}
+            <PrimaryButton
+              label="Add"
+              onPress={submit}
+              disabled={amount.trim() === ''}
+              testID="task-amount-submit"
+            />
+            <View style={styles.chips}>
+              {QUICK.map((q) => (
+                <Chip key={q} label={`+${q}`} onPress={() => add(q)} a11y={`Add ${q}`} />
+              ))}
+              {left > 0 ? (
+                <Chip
+                  label={`Finish · ${formatValue(left)}`}
+                  onPress={() => add(left)}
+                  a11y={`Finish: add the remaining ${formatValue(left)}`}
+                  strong
+                  testID="task-finish"
+                />
+              ) : null}
+            </View>
+          </>
+        )}
+
+        {item.entries.length > 0 ? (
+          <View style={styles.entries}>
+            <Text style={styles.entriesTitle} accessibilityRole="header">
+              Today
+            </Text>
+            {item.entries.map((e) => (
+              <View key={e.id} style={styles.entry}>
+                <Text style={styles.entryValue}>
+                  {check ? 'Completed' : formatDelta(e.value, unit)}
+                </Text>
+                <Text style={styles.entryTime}>{formatClock(e.loggedAt)}</Text>
+                <IconButton
+                  icon="close"
+                  tint={color.textSecondary}
+                  onPress={() => onDeleteEntry(e.id)}
+                  accessibilityLabel={
+                    check
+                      ? `Mark as not done (completed at ${formatClock(e.loggedAt)})`
+                      : `Delete ${formatDelta(e.value, unit)} at ${formatClock(e.loggedAt)}`
+                  }
+                />
+              </View>
+            ))}
+          </View>
+        ) : null}
+        <TextButton label="Edit task" onPress={onEdit} tone="subtle" testID="task-edit" />
+      </ScrollView>
+    </BottomSheet>
   );
 }
 
@@ -212,24 +196,6 @@ function Chip({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(8,32,21,0.45)' },
-  sheet: {
-    backgroundColor: color.background,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: space.lg,
-    paddingTop: space.xs,
-    gap: space.sm,
-    maxHeight: '92%',
-  },
-  grip: {
-    alignSelf: 'center',
-    width: 38,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: color.surface,
-    marginBottom: space.xxs,
-  },
   head: {
     flexDirection: 'row',
     alignItems: 'flex-start',

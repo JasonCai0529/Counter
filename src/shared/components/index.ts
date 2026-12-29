@@ -1,3 +1,4 @@
+export * from './BottomSheet';
 export * from './Buttons';
 export * from './Choice';
 export * from './confirm';

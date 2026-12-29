@@ -75,10 +75,6 @@ export class AppError extends Error {
   }
 }
 
-export function isAppError(e: unknown, code?: AppErrorCode): e is AppError {
-  return e instanceof AppError && (code == null || e.code === code);
-}
-
 export function toAppError(e: unknown, fallback: AppErrorCode = 'unknown'): AppError {
   if (e instanceof AppError) return e;
   return new AppError(fallback, { cause: e, detail: e instanceof Error ? e.message : String(e) });

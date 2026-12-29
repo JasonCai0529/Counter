@@ -1,5 +1,4 @@
 import {
-  completedTheDay,
   isOnDay,
   isTaskDone,
   remaining,
@@ -49,18 +48,18 @@ describe('task rules', () => {
     expect(remaining(12, 50)).toBe(38);
   });
 
-  it('a day is the mean of its tasks, and completes exactly once', () => {
+  it('a day is the mean of its tasks', () => {
     const before = summarizeDay([
       { done: true, fraction: 1 },
       { done: false, fraction: 0.5 },
     ]);
     expect(before).toEqual({ total: 2, done: 1, fraction: 0.75, allDone: false });
-    const after = summarizeDay([
-      { done: true, fraction: 1 },
-      { done: true, fraction: 1 },
-    ]);
-    expect(completedTheDay(before, after)).toBe(true);
-    expect(completedTheDay(after, after)).toBe(false);
+    expect(
+      summarizeDay([
+        { done: true, fraction: 1 },
+        { done: true, fraction: 1 },
+      ]).allDone,
+    ).toBe(true);
     expect(summarizeDay([])).toEqual({ total: 0, done: 0, fraction: 0, allDone: false });
   });
 });

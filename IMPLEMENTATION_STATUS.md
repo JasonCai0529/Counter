@@ -28,11 +28,11 @@ Journeys 05/06/07 need fixtures: a video in Photos (`xcrun simctl addmedia <udid
 ```text
 app/                    Expo Router routes (thin: params → feature screen)
 src/domain/             Pure product semantics: periods, crossing, validation, statistics, reminder planner, backup zip/manifest
-src/data/               SQLite: schema v7, migrations (prototype v0–v3 → v4 → v7), write queue, repositories, read queries
-src/platform/           iOS services: audio, haptics, reward files, notifications, backup/restore, preferences, logging, lifecycle
+src/data/               SQLite: schema v12, migrations (prototype v0–v3 → v4 → v12), write queue, repositories, read queries
+src/platform/           iOS services: audio, haptics, reward files, notifications, backup/restore, preferences, logging, lifecycle, Live Activity timer
 src/services/           DB/Query providers, query hooks, mutation services (invalidation + reconciliation)
 src/features/           Screens: dashboard, counter (+ protected interaction/), create-counter, history, statistics,
-                        counter-settings, rewards, reminders, past-counters, onboarding, app-settings
+                        counter-settings, rewards, reminders, past-counters, onboarding, app-settings, tasks, intro
 src/shared/             Theme tokens, UI kit, formatting, errors, hooks
 .maestro/               E2E journeys
 ```

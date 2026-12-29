@@ -90,14 +90,6 @@ export function addMonthsClamped(anchor: CalendarDate, n: number): CalendarDate 
   return formatYMD({ y: year, m: month, d: Math.min(d, daysInMonth(year, month)) });
 }
 
-export function compareDates(a: CalendarDate, b: CalendarDate): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
 export function minDate(a: CalendarDate, b: CalendarDate): CalendarDate {
   return a < b ? a : b;
-}
-
-export function maxDate(a: CalendarDate, b: CalendarDate): CalendarDate {
-  return a > b ? a : b;
 }

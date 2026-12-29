@@ -23,10 +23,7 @@ export type CounterMeasure = 'count' | 'time' | 'check';
 /** The unit a time Counter's amounts are stored in. */
 export const TIME_UNIT = 'min';
 
-export const COUNTER_MODES: readonly CounterMode[] = ['tap', 'amount'];
 export const COUNTER_PERIODS: readonly CounterPeriod[] = ['daily', 'weekly', 'monthly', 'lifetime'];
-export const COUNTER_STATUSES: readonly CounterStatus[] = ['active', 'completed', 'archived'];
-export const COUNTER_GOALS: readonly CounterGoal[] = ['total', 'single'];
 
 export type Counter = {
   id: string;
@@ -94,10 +91,6 @@ export function isCheck(counter: { measure?: CounterMeasure }): boolean {
 /** The target a check Counter's period is complete at. */
 export const CHECK_TARGET = 1;
 
-export function isSingleEffort(counter: Pick<Counter, 'goal'>): boolean {
-  return counter.goal === 'single';
-}
-
 /**
  * Folds one more value into a period's measure: a running sum, or — for
  * one-go Counters — the best single attempt so far.
@@ -108,8 +101,4 @@ export function combineMeasure(goal: CounterGoal, acc: number, value: number): n
 
 export function isCounterStatus(v: unknown): v is CounterStatus {
   return v === 'active' || v === 'completed' || v === 'archived';
-}
-
-export function hasTarget(counter: Pick<Counter, 'target'>): counter is { target: number } {
-  return counter.target != null && counter.target > 0;
 }

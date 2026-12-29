@@ -82,8 +82,3 @@ export function getAppDatabase(): Promise<ExpoAppDatabase> {
   }
   return instance;
 }
-
-/** Path helpers for backup/restore. */
-export function liveDatabaseFile(): File {
-  return sqliteFile(DB_NAME);
-}

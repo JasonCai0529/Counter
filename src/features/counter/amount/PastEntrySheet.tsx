@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../shared/components/Text';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PAST_TAPS_MAX } from '../../../data/repositories/progressRepository';
 import { combineMeasure, type Counter } from '../../../domain/counter/types';
@@ -11,10 +10,10 @@ import { lastDateOf, periodContaining, type PeriodWindow } from '../../../domain
 import type { DayRange } from '../../../domain/progress/past';
 import { NOTE_MAX, normalizeNote, parseAmount } from '../../../domain/progress/rules';
 import { useWindowTotal } from '../../../services/queries';
-import { DayField, DurationField, type DurationParts, Icon, PrimaryButton, TextButton, TextField } from '../../../shared/components';
+import { BottomSheet, DayField, DurationField, type DurationParts, Icon, PrimaryButton, TextButton, TextField } from '../../../shared/components';
 import { formatDuration, minutesFromParts } from '../../../shared/formatting/duration';
 import { formatValue } from '../../../shared/formatting/numbers';
-import { color, radius, space, type } from '../../../shared/theme';
+import { color, space, type } from '../../../shared/theme';
 
 export type PastSubmission = { localDate: CalendarDate; value: number; note: string | null };
 
@@ -55,7 +54,6 @@ export function PastEntrySheet({
   onCancel: () => void;
   onSubmit: (s: PastSubmission) => void;
 }) {
-  const insets = useSafeAreaInsets();
   const tap = counter.mode === 'tap';
   const oneGo = counter.goal === 'single';
   const daily = counter.period === 'daily';
@@ -136,122 +134,116 @@ export function PastEntrySheet({
   const label = check ? 'Mark as done' : `Add to ${daily ? dayName : shortDay(day)}`;
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onCancel}>
-      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityLabel="Cancel" accessibilityRole="button" />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + space.md }]} accessibilityViewIsModal>
-          <View style={styles.grip} />
-          <View style={styles.headRow}>
-            <View style={styles.headText}>
-              <Text style={type.pageTitle} accessibilityRole="header" numberOfLines={1}>
-                {periodName}
-              </Text>
-              <Text style={styles.sofar} testID="past-sofar">
-                {total == null
-                  ? ' '
-                  : check
-                    ? total > 0
-                      ? 'Done'
-                      : 'Not done yet'
-                    : total > 0
-                      ? `So far: ${measureLine(total)}`
-                      : `Nothing logged for ${daily ? dayName : periodName} yet`}
-              </Text>
-            </View>
-            <TextButton label="Cancel" onPress={onCancel} tone="subtle" />
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} bounces={false}>
-            <View style={styles.daysBlock}>
-              <DayField label={daily ? 'Day' : 'Which day?'} value={day} min={range.first} max={range.last} onChange={pickDay} testID="past-day" />
-              {days.length > 1 ? (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
-                  {days.map((d) => {
-                    const on = d === day;
-                    return (
-                      <Pressable
-                        key={d}
-                        onPress={() => pickDay(d)}
-                        style={[styles.dayChip, on && styles.dayChipOn]}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: on }}
-                        accessibilityLabel={dayHeading(d, today)}
-                      >
-                        <Text style={[styles.dayTop, on && styles.dayTextOn]}>{weekdayShort(d)}</Text>
-                        <Text style={[styles.dayNum, on && styles.dayTextOn]}>{parseYMD(d).d}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              ) : null}
-            </View>
-
-            {check ? null : timed ? (
-              <View style={styles.amountBlock}>
-                <DurationField
-                  value={time}
-                  onChange={(t) => {
-                    setTime(t);
-                    setLocalError(null);
-                  }}
-                  autoFocus
-                  testID="past-time-input"
-                />
-              </View>
-            ) : (
-            <View style={styles.amountBlock}>
-              {tap ? <Text style={styles.fieldLabel}>How many taps?</Text> : null}
-              <View style={styles.amountRow}>
-                {tap ? <StepButton icon="minus" label="One fewer" onPress={() => step(-1)} disabled={(value ?? 0) <= 1} /> : null}
-                <TextInput
-                  testID="past-amount-input"
-                  value={amount}
-                  onChangeText={(t) => {
-                    setAmount(t);
-                    setLocalError(null);
-                  }}
-                  keyboardType={tap ? 'number-pad' : 'decimal-pad'}
-                  autoFocus={!tap}
-                  selectTextOnFocus
-                  placeholder="0"
-                  placeholderTextColor={color.textMuted}
-                  selectionColor={color.accent}
-                  accessibilityLabel={tap ? 'Number of taps' : `${oneGo ? 'Attempt' : 'Amount'}${counter.unit ? ` in ${counter.unit}` : ''}`}
-                  style={[styles.amount, tap && styles.amountTap]}
-                  maxLength={12}
-                />
-                {tap ? <StepButton icon="plus" label="One more" onPress={() => step(1)} disabled={(value ?? 0) >= PAST_TAPS_MAX} /> : null}
-              </View>
-              {counter.unit ? <Text style={styles.unit}>{counter.unit}</Text> : null}
-            </View>
-            )}
-
-            {shown ? (
-              <Text style={styles.error} accessibilityLiveRegion="assertive">
-                {shown}
-              </Text>
-            ) : preview ? (
-              <Text style={styles.preview} accessibilityLiveRegion="polite" testID="past-preview">
-                {preview}
-              </Text>
-            ) : null}
-
-            {!tap && !check ? (
-              <TextField
-                label="Note (optional)"
-                value={note}
-                onChangeText={(t) => setNote(t.slice(0, NOTE_MAX))}
-                placeholder="What was this?"
-                maxLength={NOTE_MAX}
-                maxLengthCounter={NOTE_MAX}
-                returnKeyType="done"
-                testID="past-note-input"
-              />
-            ) : null}
-          </ScrollView>
-          <PrimaryButton label={label} onPress={submit} disabled={!valid} busy={busy} testID="past-submit" />
+    <BottomSheet onDismiss={onCancel}>
+      <View style={styles.headRow}>
+        <View style={styles.headText}>
+          <Text style={type.pageTitle} accessibilityRole="header" numberOfLines={1}>
+            {periodName}
+          </Text>
+          <Text style={styles.sofar} testID="past-sofar">
+            {total == null
+              ? ' '
+              : check
+                ? total > 0
+                  ? 'Done'
+                  : 'Not done yet'
+                : total > 0
+                  ? `So far: ${measureLine(total)}`
+                  : `Nothing logged for ${daily ? dayName : periodName} yet`}
+          </Text>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        <TextButton label="Cancel" onPress={onCancel} tone="subtle" />
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} bounces={false}>
+        <View style={styles.daysBlock}>
+          <DayField label={daily ? 'Day' : 'Which day?'} value={day} min={range.first} max={range.last} onChange={pickDay} testID="past-day" />
+          {days.length > 1 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
+              {days.map((d) => {
+                const on = d === day;
+                return (
+                  <Pressable
+                    key={d}
+                    onPress={() => pickDay(d)}
+                    style={[styles.dayChip, on && styles.dayChipOn]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={dayHeading(d, today)}
+                  >
+                    <Text style={[styles.dayTop, on && styles.dayTextOn]}>{weekdayShort(d)}</Text>
+                    <Text style={[styles.dayNum, on && styles.dayTextOn]}>{parseYMD(d).d}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          ) : null}
+        </View>
+
+        {check ? null : timed ? (
+          <View style={styles.amountBlock}>
+            <DurationField
+              value={time}
+              onChange={(t) => {
+                setTime(t);
+                setLocalError(null);
+              }}
+              autoFocus
+              testID="past-time-input"
+            />
+          </View>
+        ) : (
+        <View style={styles.amountBlock}>
+          {tap ? <Text style={styles.fieldLabel}>How many taps?</Text> : null}
+          <View style={styles.amountRow}>
+            {tap ? <StepButton icon="minus" label="One fewer" onPress={() => step(-1)} disabled={(value ?? 0) <= 1} /> : null}
+            <TextInput
+              testID="past-amount-input"
+              value={amount}
+              onChangeText={(t) => {
+                setAmount(t);
+                setLocalError(null);
+              }}
+              keyboardType={tap ? 'number-pad' : 'decimal-pad'}
+              autoFocus={!tap}
+              selectTextOnFocus
+              placeholder="0"
+              placeholderTextColor={color.textMuted}
+              selectionColor={color.accent}
+              accessibilityLabel={tap ? 'Number of taps' : `${oneGo ? 'Attempt' : 'Amount'}${counter.unit ? ` in ${counter.unit}` : ''}`}
+              style={[styles.amount, tap && styles.amountTap]}
+              maxLength={12}
+            />
+            {tap ? <StepButton icon="plus" label="One more" onPress={() => step(1)} disabled={(value ?? 0) >= PAST_TAPS_MAX} /> : null}
+          </View>
+          {counter.unit ? <Text style={styles.unit}>{counter.unit}</Text> : null}
+        </View>
+        )}
+
+        {shown ? (
+          <Text style={styles.error} accessibilityLiveRegion="assertive">
+            {shown}
+          </Text>
+        ) : preview ? (
+          <Text style={styles.preview} accessibilityLiveRegion="polite" testID="past-preview">
+            {preview}
+          </Text>
+        ) : null}
+
+        {!tap && !check ? (
+          <TextField
+            label="Note (optional)"
+            value={note}
+            onChangeText={(t) => setNote(t.slice(0, NOTE_MAX))}
+            placeholder="What was this?"
+            maxLength={NOTE_MAX}
+            maxLengthCounter={NOTE_MAX}
+            returnKeyType="done"
+            testID="past-note-input"
+          />
+        ) : null}
+      </ScrollView>
+      <PrimaryButton label={label} onPress={submit} disabled={!valid} busy={busy} testID="past-submit" />
+    </BottomSheet>
   );
 }
 
@@ -277,17 +269,6 @@ function StepButton({ icon, label, onPress, disabled }: { icon: 'plus' | 'minus'
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(8,32,21,0.45)' },
-  sheet: {
-    backgroundColor: color.background,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: space.lg,
-    paddingTop: space.xs,
-    gap: space.md,
-    maxHeight: '92%',
-  },
-  grip: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: color.surface, marginBottom: space.xxs },
   headRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.sm },
   headText: { flex: 1, gap: 2 },
   sofar: { ...type.secondary, fontSize: 15 },

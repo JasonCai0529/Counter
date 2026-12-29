@@ -1,5 +1,5 @@
 import { VALUE_MAX, parseUserNumber, type ValidationResult } from '../counter/validation';
-import { addDays, type CalendarDate, localDateOf, startOfLocalDate } from '../period/calendarDate';
+import { type CalendarDate, startOfLocalDate } from '../period/calendarDate';
 
 export const NOTE_MAX = 160;
 /** Clock skew tolerated before a timestamp counts as "in the future". */
@@ -73,12 +73,4 @@ export function validateLoggedAt(
 /** Earliest moment the retrospective picker should offer. */
 export function earliestLoggableMs(anchorDate: CalendarDate): number {
   return startOfLocalDate(anchorDate);
-}
-
-export function isToday(date: CalendarDate, nowMs: number): boolean {
-  return date === localDateOf(nowMs);
-}
-
-export function yesterdayOf(date: CalendarDate): CalendarDate {
-  return addDays(date, -1);
 }

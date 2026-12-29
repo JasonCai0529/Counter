@@ -32,6 +32,8 @@ export const color = {
   destructive: palette.destructive,
   scrim: palette.scrim,
   mediaScrim: palette.mediaScrim,
+  /** SCRIM at 45%, behind bottom sheets. */
+  sheetBackdrop: 'rgba(8,32,21,0.45)',
   /** Light copy on the ceremony scrim. */
   onScrim: palette.ground,
   field: '#E9ECED',

@@ -138,11 +138,3 @@ export function summarizeDay(
   const fraction = total === 0 ? 0 : tasks.reduce((s, t) => s + t.fraction, 0) / total;
   return { total, done, fraction, allDone: total > 0 && done === total };
 }
-
-/**
- * True exactly when this change completed the whole list — the moment the
- * list acknowledges, once, not on every later add.
- */
-export function completedTheDay(before: DayPlanSummary, after: DayPlanSummary): boolean {
-  return !before.allDone && after.allDone;
-}
