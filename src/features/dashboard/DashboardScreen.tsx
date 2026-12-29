@@ -347,7 +347,10 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: SCREEN_PADDING },
   grid: { paddingHorizontal: SCREEN_PADDING, gap: space.sm },
   gridRow: { flexDirection: 'row', gap: space.sm },
-  gridSpacer: { flex: 1 },
+  // Holds the empty half of a lone last tile. A tile's flex basis can't be
+  // smaller than its padding, so the spacer carries the same padding or the
+  // lone tile would come out wider than the column above it.
+  gridSpacer: { flex: 1, paddingHorizontal: space.md },
   links: { backgroundColor: color.white },
   activity: {
     flexDirection: 'row',
