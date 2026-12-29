@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
   },
   heroWords: { flex: 1, minWidth: 0, gap: 3 },
-  heroTitle: { ...type.sectionTitle },
+  heroTitle: { ...type.sectionTitle, lineHeight: 25 },
   heroValue: {
     fontFamily: FONT.display,
     fontSize: 36,
@@ -210,8 +210,10 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   tileTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  // Fixed line heights: a name in Chinese or Japanese falls back to a system
+  // font with taller lines, and would sit lower than its neighbour's.
   words: { gap: 2 },
-  title: { ...type.counterTitle },
+  title: { ...type.counterTitle, lineHeight: 22 },
   value: {
     fontFamily: FONT.display,
     fontSize: 20,
@@ -223,10 +225,10 @@ const styles = StyleSheet.create({
   todo: { fontSize: 11, fontWeight: '700', color: color.textSecondary },
   targetless: { justifyContent: 'center', gap: 6 },
   bigValue: { ...type.tileNumber, fontSize: 30, maxWidth: 120 },
-  amountLine: { fontVariant: ['tabular-nums'] },
-  amount: { fontSize: 15, fontWeight: '700', color: color.textPrimary },
-  unit: { fontSize: 14, fontWeight: '500', color: color.textSecondary },
-  standing: { ...type.caption },
+  amountLine: { fontVariant: ['tabular-nums'], lineHeight: 20 },
+  amount: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: color.textPrimary },
+  unit: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: color.textSecondary },
+  standing: { ...type.caption, lineHeight: 18 },
   standingDone: { color: color.accent, fontWeight: '700' },
   running: {
     flexDirection: 'row',

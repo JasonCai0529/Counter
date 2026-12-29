@@ -5,7 +5,7 @@ import {
   isCalendarDate,
   localDateOf,
 } from '../period/calendarDate';
-import { calendarLeaf, periodLeaf, timeLeft, windowRange } from '../period/format';
+import { calendarLeaf, ceremonyLeaf, periodLeaf, timeLeft, windowRange } from '../period/format';
 import {
   periodBounds,
   periodContaining,
@@ -190,5 +190,59 @@ describe('period leaf', () => {
 
   it('gives lifetime no page', () => {
     expect(periodLeaf(periodBounds('lifetime', '2026-10-11', 0), '2026-12-27')).toBeNull();
+  });
+});
+
+describe('ceremony page (D-052)', () => {
+  it('a day is its date', () => {
+    const w = { period: 'daily' as const, index: 0, start: '2026-12-28', end: '2026-12-29' };
+    expect(ceremonyLeaf(w, '20')).toEqual({
+      band: 'DEC',
+      big: '28',
+      sub: 'Monday',
+      done: 'Mon, Dec 28',
+    });
+  });
+
+  it('a week is its days, naming both months when it crosses one', () => {
+    const w = { period: 'weekly' as const, index: 0, start: '2026-12-22', end: '2026-12-29' };
+    expect(ceremonyLeaf(w, '5')).toEqual({
+      band: 'DEC',
+      big: '22–28',
+      sub: 'This week',
+      done: 'Dec 22 – 28',
+    });
+    const across = { period: 'weekly' as const, index: 1, start: '2026-12-29', end: '2027-01-05' };
+    expect(ceremonyLeaf(across, '5')).toMatchObject({ band: 'DEC – JAN', big: '29–4' });
+  });
+
+  it('a month is its month, or its first day when it starts mid-month', () => {
+    const whole = { period: 'monthly' as const, index: 0, start: '2026-12-01', end: '2027-01-01' };
+    expect(ceremonyLeaf(whole, '30')).toMatchObject({
+      band: '2026',
+      big: 'Dec',
+      sub: 'This month',
+    });
+    const anchored = {
+      period: 'monthly' as const,
+      index: 0,
+      start: '2026-12-05',
+      end: '2027-01-05',
+    };
+    expect(ceremonyLeaf(anchored, '30')).toMatchObject({
+      big: 'Dec 5',
+      sub: 'to Jan 4',
+      done: 'Dec 5 – Jan 4',
+    });
+  });
+
+  it('lifetime has no dates: the page is the goal', () => {
+    const w = { period: 'lifetime' as const, index: 0, start: '2026-01-01', end: null };
+    expect(ceremonyLeaf(w, '1,000')).toEqual({
+      band: 'GOAL',
+      big: '1,000',
+      sub: 'All time',
+      done: 'Goal reached',
+    });
   });
 });

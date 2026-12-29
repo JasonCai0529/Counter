@@ -20,11 +20,13 @@ import {
   DIM_MS,
   MESSAGE_FADE,
   planCeremony,
+  TEAR_MS,
 } from './ceremonyTimeline';
 
 const FLIP_SPRING = { damping: 18, stiffness: 78, mass: 1.1 };
 const LEAP_SPRING = { damping: 19, stiffness: 86, mass: 1 };
 const RETURN_AFTER_LEAP = 260;
+const PAGE_SPRING = { damping: 15, stiffness: 170, mass: 0.9 };
 /** While the clip plays the scrim lifts to half, so the Counter (and its full ring) shows around it. */
 
 export type CeremonyReward = {
@@ -74,6 +76,9 @@ export function useCeremonyController(a: Args) {
   const cardFlip = useSharedValue(0);
   const leap = useSharedValue(0);
   const leapDy = useSharedValue(0);
+  /** The period's calendar page over the ring (0 → 1), and its tear (0 → 1) (D-052). */
+  const pageIn = useSharedValue(0);
+  const tearOff = useSharedValue(0);
 
   const argsRef = useRef(a);
   argsRef.current = a;
@@ -122,15 +127,17 @@ export function useCeremonyController(a: Args) {
     veil.value = withTiming(0, { duration: 260 });
     cardScale.value = withSpring(1, { damping: 16, stiffness: 220 });
     messageOpacity.value = withTiming(0, { duration: 200 });
+    pageIn.value = withTiming(0, { duration: 240 });
     timers.current.push(
       setTimeout(() => {
+        tearOff.value = 0;
         s.lottieRef.current?.reset();
         phaseRef.current = 'idle';
         setActive(false);
         s.onFinished?.();
       }, 280),
     );
-  }, [cardFlip, cardScale, clearTimers, dim, leap, messageOpacity, veil]);
+  }, [cardFlip, cardScale, clearTimers, dim, leap, messageOpacity, pageIn, tearOff, veil]);
 
   const run = useCallback(
     (after: number) => {
@@ -146,6 +153,8 @@ export function useCeremonyController(a: Args) {
       s.onStart?.();
       setMessage(s.pickMessage());
       setActive(true);
+      pageIn.value = 0;
+      tearOff.value = 0;
 
       if (reduce) {
         s.displayed.value = after;
@@ -182,6 +191,17 @@ export function useCeremonyController(a: Args) {
                 s.lottieRef.current?.play();
               }
               break;
+            case 'page':
+              pageIn.value = reduce ? 1 : withSpring(1, PAGE_SPRING);
+              break;
+            case 'tear':
+              if (reduce) {
+                tearOff.value = 1;
+              } else {
+                haptics.selection();
+                tearOff.value = withTiming(1, { duration: TEAR_MS, easing: Easing.bezier(0.5, 0, 0.75, 0.45) });
+              }
+              break;
             case 'message':
               phaseRef.current = 'message';
               if (!reduce) messageOpacity.value = withTiming(1, { duration: MESSAGE_FADE });
@@ -190,6 +210,8 @@ export function useCeremonyController(a: Args) {
               phaseRef.current = 'reward';
               if (clip) setReward(clip);
               messageOpacity.value = withTiming(0, { duration: 260 });
+              // The ring comes back before the card flips, so the clip leaves a whole gauge behind.
+              pageIn.value = reduce ? 0 : withTiming(0, { duration: 160 });
               if (reduce) {
                 leap.value = 1;
                 veil.value = 1;
@@ -224,7 +246,7 @@ export function useCeremonyController(a: Args) {
         else timers.current.push(setTimeout(fire, step.at));
       }
     },
-    [cardFlip, cardScale, clearTimers, dim, dismiss, leap, measureLeap, messageOpacity, veil],
+    [cardFlip, cardScale, clearTimers, dim, dismiss, leap, measureLeap, messageOpacity, pageIn, tearOff, veil],
   );
 
   const isRunning = useCallback(() => phaseRef.current !== 'idle', []);
@@ -238,6 +260,6 @@ export function useCeremonyController(a: Args) {
     message,
     reward,
     reelPlaying,
-    values: { dim, veil, cardScale, messageOpacity, cardFlip, leap, leapDy },
+    values: { dim, veil, cardScale, messageOpacity, cardFlip, leap, leapDy, pageIn, tearOff },
   };
 }

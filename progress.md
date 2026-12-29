@@ -167,3 +167,10 @@
 - Queries: a day's list includes runs that cover it, measured as of that day; later days preview repeating tasks; `getUpcomingDays`; history includes each day of a run.
 - UI: editor When section (Day, Takes several days + Finish by, Stop on a day + Last day); Upcoming on Today's tasks (UpcomingDayRow, CalendarLeaf `ahead`); a day ahead is editable (TaskDayScreen PlanAheadScreen); rows show "day 3 of 7".
 - Tests: domain tasks.test.ts (scheduling), data planning.int.test.ts (14, incl. v11 → v12 migration). 174 unit, 128 integration pass. Release simulator (iOS 26.5): screenshots checked; Maestro 22 (new), 13, 08, 17, 21 pass.
+
+## 2026-12-28: CEREMONY tears off the period's page (D-052)
+- `ceremonyLeaf` (domain/period/format.ts): the page per period (daily date, weekly days, monthly month, lifetime goal), tested in period.test.ts.
+- ceremonyTimeline: `page` and `tear` steps; message after the tear. Controller: `pageIn`/`tearOff` shared values, reset on start and dismiss, page cleared before a video flip. `CeremonyPage` (interaction/) draws the pad, tear and check; CounterScreen fades the ring under it.
+- Dashboard tiles: fixed line heights so a name in Chinese lines up with its neighbour; "Counter" heading stays on one line.
+- Tests: interaction.test.ts step order updated. 178 unit pass. Release simulator recordings: daily, weekly, video reward. Maestro 01, 07, 09, 10, 11, 17 pass.
+- Ceremony demo canvas: https://claude.ai/artifact/K7Srsud3WUMQz3zye81wZA

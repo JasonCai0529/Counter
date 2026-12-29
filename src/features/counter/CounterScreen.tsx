@@ -12,7 +12,7 @@ import { windowTotal } from '../../data/repositories/progressRepository';
 import type { StopOutcome } from '../../data/repositories/timerRepository';
 import { startOfLocalDate } from '../../domain/period/calendarDate';
 import { liveMinutes, MIN_SESSION_MS } from '../../domain/timer/session';
-import { PERIOD_THIS, timeLeft, windowRange } from '../../domain/period/format';
+import { ceremonyLeaf, PERIOD_THIS, timeLeft, windowRange } from '../../domain/period/format';
 import { useSounds } from '../../platform/audio/sounds';
 import { haptics } from '../../platform/haptics/haptics';
 import { playableRewardUri } from '../../platform/media/rewardFiles';
@@ -34,6 +34,7 @@ import { CounterRecentPeriods } from './CounterRecentPeriods';
 import { AnimatedProgressNumber, formatWorklet } from './interaction/AnimatedProgressNumber';
 import { AudioReward } from './interaction/AudioReward';
 import { CeremonyMessage } from './interaction/CeremonyMessage';
+import { CeremonyPage } from './interaction/CeremonyPage';
 import { CeremonyReel } from './interaction/CeremonyReel';
 import { CounterAddButton } from './interaction/CounterAddButton';
 import { CheckReadout } from './interaction/CheckReadout';
@@ -439,7 +440,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
   // ----------------------------------------------------------------- STYLES
   // Worklets must capture shared values only. Referencing `ceremony.values.x`
   // would capture the whole controller object (refs included) and freeze it.
-  const { dim, veil, cardFlip, cardScale } = ceremony.values;
+  const { dim, veil, cardFlip, cardScale, pageIn } = ceremony.values;
   const { headedProgress } = v;
   const dimStyle = useAnimatedStyle(() => ({ opacity: dim.value * SCRIM_MAX }));
   const veilStyle = useAnimatedStyle(() => ({ opacity: veil.value * SCRIM_MAX }));
@@ -460,8 +461,9 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
     transform: [{ perspective: 900 }, { rotateY: `${180 + cardFlip.value * 180}deg` }],
   }));
   const frontStyle = useAnimatedStyle(() => ({
-    opacity: cardFlip.value > 0.5 ? 0 : 1,
-    transform: [{ perspective: 900 }, { rotateY: `${cardFlip.value * 180}deg` }, { scale: cardScale.value }],
+    // The ring steps back while the period's page is up (D-052).
+    opacity: (cardFlip.value > 0.5 ? 0 : 1) * (1 - Math.min(1, Math.max(0, pageIn.value))),
+    transform: [{ perspective: 900 }, { rotateY: `${cardFlip.value * 180}deg` }, { scale: cardScale.value * (1 - 0.1 * pageIn.value) }],
   }));
 
   const left = timeLeft(window, now);
@@ -563,6 +565,10 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
           </Animated.View>
           <Animated.View style={[styles.backPanel, backPanelStyle]} pointerEvents="none" />
         </Animated.View>
+
+        {ceremony.active ? (
+          <CeremonyPage leaf={ceremonyLeaf(window, check ? 'Once' : targetLabel)} pageIn={ceremony.values.pageIn} tearOff={ceremony.values.tearOff} />
+        ) : null}
 
         {ceremony.reward?.kind === 'video' ? (
           <CeremonyReel uri={ceremony.reward.uri} box={CARD_SIZE} open={ceremony.values.leap} dy={ceremony.values.leapDy} playing={ceremony.reelPlaying} onEnd={ceremony.dismiss} />

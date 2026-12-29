@@ -599,3 +599,18 @@ The launch screen is now the plain background, because the build starts from not
 **Limits:** start up to 365 days ahead; a run lasts at most 366 days; a run counts toward the 20-task limit of every day it covers.
 
 **Status:** Accepted.
+
+## D-052 — CEREMONY: tear off the period's page
+
+**Decision:** At a genuine target crossing, after the count-up and the burst, the ring gives way to a calendar page for the target's period. The page tears from its top edge and falls away, revealing a Done page whose check draws itself; the message arrives as it falls. The user chose this ("Tear off the day") from six previewed directions on the "Counter ceremony directions" canvas.
+
+**Not every Counter is daily.** The page follows the period (`ceremonyLeaf` in domain/period/format.ts):
+
+- **Daily:** the date ("DEC / 28 / Monday"); Done reads "Mon, Dec 28".
+- **Weekly:** the week's days ("DEC / 22–28", or "DEC – JAN / 29–4" across a month); Done reads "Dec 22 – 28".
+- **Monthly (creation-anchored):** the year on the band and the month ("Dec"), or its first day when it starts mid-month ("Dec 5 / to Jan 4").
+- **Lifetime:** no dates, so the page is the goal ("GOAL / 1,000 / All time"); Done reads "Goal reached". A done-or-not Counter's lifetime goal reads "Once".
+
+**Timing:** the timeline gains `page` (crossing + 140 ms) and `tear` (+ 640 ms; 950 ms long, with a light selection haptic as it rips). The message moves from crossing + 500 ms to the tear + 380 ms (about crossing + 1.16 s). Everything else in the protected sequence is unchanged: exactly one ceremony per crossing; count-up from 0; haptic, chime and burst on the crossing frame; the dwell before dismissing; rewards. Before a video reward the page fades and the ring returns, so the card flips from a whole gauge as before. Under Reduce Motion the Done page simply shows, with no tear.
+
+**Status:** Accepted. Release simulator (iOS 26.5) recordings checked for daily, weekly and a video reward; device check on the iPhone (iOS 27) pending.

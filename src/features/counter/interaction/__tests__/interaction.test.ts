@@ -58,22 +58,25 @@ describe('ceremony timeline', () => {
     expect(crossingTime(20, 10)).toBeGreaterThan(DIM_MS);
   });
 
-  it('orders phases: target moment → message → dismiss', () => {
+  it('orders phases: target moment → page → tear → message → dismiss', () => {
     const plan = planCeremony(10, 10, null, false);
-    expect(plan.steps.map((s) => s.kind)).toEqual(['targetMoment', 'message', 'dismiss']);
+    expect(plan.steps.map((s) => s.kind)).toEqual(['targetMoment', 'page', 'tear', 'message', 'dismiss']);
     const at = plan.steps.map((s) => s.at);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    expect(plan.steps[2]!.at).toBeGreaterThanOrEqual(DIM_MS + COUNT_MS + DWELL);
+    // The page follows the crossing, never precedes it.
+    expect(plan.steps[1]!.at).toBeGreaterThan(plan.crossAt);
+    expect(plan.steps[4]!.at).toBeGreaterThanOrEqual(DIM_MS + COUNT_MS + DWELL);
   });
 
   it('hands over to a video reward: mount → flip → play → leap, with a backstop', () => {
     const plan = planCeremony(10, 10, { kind: 'video', durationMs: 5000 }, false);
-    expect(plan.steps.map((s) => s.kind)).toEqual(['targetMoment', 'message', 'mountVideo', 'flip', 'playVideo', 'leap', 'dismiss']);
+    expect(plan.steps.map((s) => s.kind)).toEqual(['targetMoment', 'page', 'tear', 'message', 'mountVideo', 'flip', 'playVideo', 'leap', 'dismiss']);
   });
 
   it('keeps target meaning under Reduce Motion', () => {
     const plan = planCeremony(10, 10, { kind: 'audio', durationMs: 3000 }, true);
-    expect(plan.steps.map((s) => s.kind)).toEqual(['targetMoment', 'message', 'showAudio']);
+    expect(plan.steps.map((s) => s.kind)).toEqual(['targetMoment', 'page', 'tear', 'message', 'showAudio']);
+    expect(plan.steps.slice(0, 4).every((s) => s.at === 0)).toBe(true);
     expect(plan.steps[0]!.at).toBe(0);
   });
 });

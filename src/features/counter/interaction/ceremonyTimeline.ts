@@ -1,6 +1,10 @@
 /**
  * CEREMONY as an explicit typed sequence (docs/05):
- *   idle → entering → counting → targetMoment → message → reward? → dismissing → idle
+ *   idle → entering → counting → targetMoment → page → tear → message → reward? → dismissing → idle
+ *
+ * The page (D-052): at the crossing the ring gives way to the period's
+ * calendar page, which tears off to show a Done page underneath; the words
+ * arrive as it falls.
  *
  * Timings are the prototype's tuned baseline (protected). This module is pure:
  * it computes *when* each step happens; the controller executes it.
@@ -9,8 +13,13 @@ export type CeremonyPhase = 'idle' | 'entering' | 'counting' | 'targetMoment' | 
 
 export const DIM_MS = 220;
 export const COUNT_MS = 2400;
-/** The message lands just after the burst, not on a fixed clock. */
-export const MESSAGE_AFTER_BREAK = 500;
+/** The calendar page rises over the ring just after the burst (D-052). */
+export const PAGE_AFTER_CROSS = 140;
+/** Long enough to read the page before it goes. */
+export const TEAR_AFTER_PAGE = 640;
+export const TEAR_MS = 950;
+/** The message lands as the torn page falls, not on a fixed clock. */
+export const MESSAGE_AFTER_TEAR = 380;
 /** Long enough for the whole word cascade. */
 export const MESSAGE_FADE = 720;
 /** How long the finished screen holds before it dismisses itself. */
@@ -28,6 +37,8 @@ export const COUNT_FROM = 0;
 
 export type CeremonyStep =
   | { at: number; kind: 'targetMoment' }
+  | { at: number; kind: 'page' }
+  | { at: number; kind: 'tear' }
   | { at: number; kind: 'message' }
   | { at: number; kind: 'mountVideo' }
   | { at: number; kind: 'flip' }
@@ -65,7 +76,13 @@ export function planCeremony(
 ): CeremonyPlan {
   if (reduceMotion) {
     // Skip straight to the end state; meaning (haptic, sound, message) stays.
-    const steps: CeremonyStep[] = [{ at: 0, kind: 'targetMoment' }, { at: 0, kind: 'message' }];
+    // The Done page shows at once, without the tear.
+    const steps: CeremonyStep[] = [
+      { at: 0, kind: 'targetMoment' },
+      { at: 0, kind: 'page' },
+      { at: 0, kind: 'tear' },
+      { at: 0, kind: 'message' },
+    ];
     if (reward?.kind === 'audio') steps.push({ at: MESSAGE_FADE + MEDIA_AFTER_MESSAGE, kind: 'showAudio' });
     else if (reward?.kind === 'video') {
       // No flip or leap under Reduce Motion: the clip simply appears.
@@ -76,10 +93,14 @@ export function planCeremony(
   }
 
   const crossAt = crossingTime(after, target);
-  const messageAt = crossAt + MESSAGE_AFTER_BREAK;
+  const pageAt = crossAt + PAGE_AFTER_CROSS;
+  const tearAt = pageAt + TEAR_AFTER_PAGE;
+  const messageAt = tearAt + MESSAGE_AFTER_TEAR;
   const settled = Math.max(DIM_MS + COUNT_MS, messageAt + MESSAGE_FADE);
   const steps: CeremonyStep[] = [
     { at: crossAt, kind: 'targetMoment' },
+    { at: pageAt, kind: 'page' },
+    { at: tearAt, kind: 'tear' },
     { at: messageAt, kind: 'message' },
   ];
   if (reward?.kind === 'video') {

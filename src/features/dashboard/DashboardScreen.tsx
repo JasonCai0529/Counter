@@ -111,7 +111,13 @@ export function DashboardScreen() {
         <Text style={styles.date} importantForAccessibility="no" accessibilityElementsHidden>
           {weekdayLong(data?.today ?? today)}
         </Text>
-        <Text style={type.largeTitle} accessibilityRole="header">
+        <Text
+          style={type.largeTitle}
+          accessibilityRole="header"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+        >
           Counter
         </Text>
       </View>

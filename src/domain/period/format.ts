@@ -132,6 +132,53 @@ export function periodLeaf(
   };
 }
 
+/**
+ * The calendar page the CEREMONY tears off (D-052), shaped by the period the
+ * target belongs to, so a weekly, monthly or lifetime Counter isn't shown a
+ * single day: a day is its date; a week its days ("22–28", the band naming
+ * the month or both months); a creation-anchored month its month ("Dec", or
+ * "Dec 5" when it starts mid-month); lifetime has no dates, so its page is
+ * the goal itself. `done` captions the page underneath.
+ */
+export function ceremonyLeaf(
+  window: PeriodWindow,
+  goal: string,
+): { band: string; big: string; sub: string; done: string } {
+  if (window.end == null) return { band: 'GOAL', big: goal, sub: 'All time', done: 'Goal reached' };
+  const first = parseYMD(window.start);
+  const lastDay = addDays(window.end, -1);
+  const last = parseYMD(lastDay);
+  // Short, without years: the page only ever shows the current period.
+  const span =
+    first.m === last.m
+      ? `${shortDate(window.start)} – ${last.d}`
+      : `${shortDate(window.start)} – ${shortDate(lastDay)}`;
+  if (window.period === 'daily') {
+    return {
+      band: monthShort(first.m).toUpperCase(),
+      big: String(first.d),
+      sub: WEEKDAYS_LONG[new Date(Date.UTC(first.y, first.m - 1, first.d)).getUTCDay()] ?? '',
+      done: `${weekdayShort(window.start)}, ${shortDate(window.start)}`,
+    };
+  }
+  if (window.period === 'weekly') {
+    const months =
+      first.m === last.m ? monthShort(first.m) : `${monthShort(first.m)} – ${monthShort(last.m)}`;
+    return {
+      band: months.toUpperCase(),
+      big: `${first.d}–${last.d}`,
+      sub: 'This week',
+      done: span,
+    };
+  }
+  return {
+    band: String(first.y),
+    big: first.d === 1 ? monthShort(first.m) : shortDate(window.start),
+    sub: first.d === 1 ? 'This month' : `to ${shortDate(lastDay)}`,
+    done: span,
+  };
+}
+
 /** A day inside a sentence: "today", "yesterday" or "on Tue, Sep 23". */
 export function dayPhrase(date: CalendarDate, today: CalendarDate): string {
   const h = dayHeading(date, today);
