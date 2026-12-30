@@ -307,4 +307,64 @@ describe('edit order', () => {
     await fireEvent.press(screen.getByText('Done'));
     expect(mockReorder).toHaveBeenCalledWith(['b', 'a', 'c']);
   });
+
+  it('moves a tile straight from the Dashboard with the VoiceOver actions', async () => {
+    mockReorder.mockClear();
+    mockTasks = {};
+    mockState = {
+      isPending: false,
+      isError: false,
+      data: {
+        today: '2026-10-11',
+        counters: [tile('a', 'Gym', 1), tile('b', 'Reading', 2), tile('c', 'Study', 0)],
+        summary: {
+          activeCount: 3,
+          progressedToday: 2,
+          entriesToday: 3,
+          targetsReached: 0,
+          targetedCount: 3,
+        },
+        recentActivity: [],
+        pastCount: 0,
+      },
+    };
+    await renderWithProviders(<DashboardScreen />);
+    const study = screen.getByTestId('counter-tile-c');
+    expect(study.props.accessibilityActions).toEqual([
+      { name: 'moveEarlier', label: 'Move earlier' },
+    ]);
+    expect(screen.getByTestId('counter-tile-a').props.accessibilityActions).toEqual([
+      { name: 'moveLater', label: 'Move later' },
+    ]);
+    await fireEvent(study, 'accessibilityAction', { nativeEvent: { actionName: 'moveEarlier' } });
+    expect(mockReorder).toHaveBeenCalledWith(['a', 'c', 'b']);
+    // The new order shows straight away, before the Dashboard reloads.
+    expect(screen.getByTestId('counter-tile-c').props.accessibilityActions).toEqual([
+      { name: 'moveEarlier', label: 'Move earlier' },
+      { name: 'moveLater', label: 'Move later' },
+    ]);
+  });
+
+  it('offers no move actions with a single Counter', async () => {
+    mockTasks = {};
+    mockState = {
+      isPending: false,
+      isError: false,
+      data: {
+        today: '2026-10-11',
+        counters: [tile('a', 'Gym', 1)],
+        summary: {
+          activeCount: 1,
+          progressedToday: 1,
+          entriesToday: 1,
+          targetsReached: 0,
+          targetedCount: 1,
+        },
+        recentActivity: [],
+        pastCount: 0,
+      },
+    };
+    await renderWithProviders(<DashboardScreen />);
+    expect(screen.getByTestId('counter-tile-a').props.accessibilityActions).toBeUndefined();
+  });
 });

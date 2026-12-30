@@ -22,18 +22,20 @@ import { MiniBars, MiniGauge } from './MiniGauge';
 export function CounterTile({
   item,
   onPress,
-  onLongPress,
   hero = false,
   sweep = false,
+  accessibilityActions,
+  onAccessibilityAction,
 }: {
   item: DashboardCounter;
   onPress: () => void;
-  /** Touch and hold: straight into Edit order. */
-  onLongPress?: () => void;
   /** The first Counter: full width, a larger gauge, the words beside it. */
   hero?: boolean;
   /** Play the Dashboard's entrance on this tile's gauge. */
   sweep?: boolean;
+  /** VoiceOver actions, such as moving the tile in the Dashboard's order. */
+  accessibilityActions?: readonly { name: string; label: string }[];
+  onAccessibilityAction?: (name: string) => void;
 }) {
   const styles = useStyles();
   const { color, progress } = useTheme();
@@ -157,11 +159,13 @@ export function CounterTile({
     <ScalePressable
       testID={`counter-tile-${counter.id}`}
       onPress={onPress}
-      onLongPress={onLongPress}
-      delayLongPress={400}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint="Opens this Counter"
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={
+        onAccessibilityAction ? (e) => onAccessibilityAction(e.nativeEvent.actionName) : undefined
+      }
       style={hero ? styles.hero : styles.tile}
     >
       {hero ? (

@@ -200,3 +200,8 @@
 ## 2026-12-29: Dashboard bottom bar
 - Past Counters and Settings are now an icon bar (archive and gear, small captions) styled like the Counter screen's History/Statistics bar; the number of past Counters shows as a badge on the archive icon. Replaces the plain grouped rows.
 - Checks: typecheck, lint, 226 unit pass; Release simulator screenshot; Maestro 03, 04, 08, 23 pass.
+
+## 2026-12-29: Drag tiles on the Dashboard (D-055)
+- `DashboardGrid` (new): the Dashboard's tiles as one wrapping row with a hold-and-drag gesture on the grid; floating copy, hole, gliding tiles (layout transitions), hero swap, landing; preview order until the Dashboard reloads. Tiles offer Move earlier / Move later to VoiceOver. A tile's hold no longer opens Edit order.
+- `reorder.ts`: `slotAt` and `moveId` (worklets).
+- Tests: reorder (slot hit-testing, moves), dashboard (tile move actions; none with one Counter). 231 unit pass. Maestro 25 (new).

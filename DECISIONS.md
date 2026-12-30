@@ -652,3 +652,15 @@ The launch screen is now the plain background, because the build starts from not
 **Not added:** the Undo bar and notices leave on their own after a few seconds, and an early swipe on Undo could hide it by mistake; the ceremony, reward sound and video already close with a tap anywhere and are protected behaviour; Create Counter stays a full-screen page without swipe-down so a stray drag can't lose its answers.
 
 **Status:** Accepted. Release simulator (iOS 26.5): Maestro 24 (new) and a recording of a short pull (springs back) and a long pull from the middle of the sheet (closes). iPhone check pending.
+
+## D-055 — Drag Dashboard tiles straight into order
+
+**Decision:** on the Dashboard, touch and hold a Counter tile (0.3 s) to lift it, drag it to a new place and let go; the order is saved at once. Before, a hold opened Edit order, where the user had to lift and drag again in a list. Edit order stays (it is also VoiceOver's reordering path), and each tile now also offers Move earlier / Move later actions to VoiceOver.
+
+**Feel:** the lifted tile follows the finger as a floating copy with a shadow and a light haptic, leaving a soft hole where it will land; the others glide to make room, with a tick as it passes each place. A tile dragged to the front grows into the large top tile and the previous one becomes a regular tile; when the top tile is lifted, its copy shrinks a little around the finger so it handles like the others. On release the copy settles onto its new place, at that place's width, and fades as the tile appears there.
+
+**What stays the same:** a tap opens the Counter; a swipe that moves within the hold scrolls the Dashboard (the drag only starts if the finger stays put for 0.3 s); the tiles' look and the grid's spacing; the saved order (the same `sort_order` column, no schema change).
+
+**How:** the tiles are one wrapping row (so any tile can glide to any place, including into and out of the top spot); one gesture on the grid, which never moves, finds the tile under the finger (a tile's own view is moved as the order changes, and moving a view ends its touch); slots are hit-tested against the frames measured when the tile was lifted; the release point counts, so a quick let-go lands where the finger is. The new order shows until the Dashboard reloads with it, and reverts if saving fails.
+
+**Status:** Accepted. Release simulator (iOS 26.5): recordings of a tile dragged into the top spot through another place, and of the top tile dragged to the bottom; Maestro 25 (new: tap opens, drag to the front and back, order kept after restart, quick swipes and a still hold change nothing). iPhone check pending. Not done: scrolling the Dashboard automatically while dragging near its edge (with many Counters, Edit order is the way to move one far).

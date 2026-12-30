@@ -29,3 +29,27 @@ export function moveTo(positions: Positions, id: string, to: number): Positions 
 export function orderOf(positions: Positions): string[] {
   return Object.keys(positions).sort((a, b) => positions[a]! - positions[b]!);
 }
+
+/** Where a Dashboard tile sits in the grid, relative to the grid. */
+export type Frame = { x: number; y: number; width: number; height: number };
+
+/**
+ * The slot under a point in the grid, or -1 between slots (the gaps), where
+ * a drag keeps its current slot. Runs on the UI thread while dragging.
+ */
+export function slotAt(frames: readonly Frame[], x: number, y: number): number {
+  'worklet';
+  for (let i = 0; i < frames.length; i++) {
+    const f = frames[i]!;
+    if (x >= f.x && x <= f.x + f.width && y >= f.y && y <= f.y + f.height) return i;
+  }
+  return -1;
+}
+
+/** `ids` with `id` moved to index `to`; the ones between shift by one. */
+export function moveId(ids: readonly string[], id: string, to: number): string[] {
+  'worklet';
+  const rest = ids.filter((x) => x !== id);
+  const at = Math.max(0, Math.min(to, rest.length));
+  return [...rest.slice(0, at), id, ...rest.slice(at)];
+}

@@ -27,7 +27,7 @@ import { formatClock } from '../../shared/formatting/time';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { useToday } from '../../shared/hooks/useToday';
 import { createStyles, SCREEN_PADDING, space, useTheme } from '../../shared/theme';
-import { CounterTile } from './CounterTile';
+import { DashboardGrid } from './DashboardGrid';
 import { EmptyDashboard } from './EmptyDashboard';
 import { ReorderList } from './ReorderList';
 import { TodayTasksCard } from './TodayTasksCard';
@@ -204,32 +204,13 @@ export function DashboardScreen() {
                 />
               </View>
             ) : (
-              <View style={styles.grid}>
-                {ordered.slice(0, 1).map((c) => (
-                  <CounterTile
-                    key={c.counter.id}
-                    item={c}
-                    hero
-                    sweep={sweep}
-                    onPress={() => router.push(`/counter/${c.counter.id}`)}
-                    onLongPress={data.counters.length > 1 ? startReorder : undefined}
-                  />
-                ))}
-                {chunk(ordered.slice(1), 2).map((pair, i) => (
-                  <View key={i} style={styles.gridRow}>
-                    {pair.map((c) => (
-                      <CounterTile
-                        key={c.counter.id}
-                        item={c}
-                        sweep={sweep}
-                        onPress={() => router.push(`/counter/${c.counter.id}`)}
-                        onLongPress={data.counters.length > 1 ? startReorder : undefined}
-                      />
-                    ))}
-                    {pair.length === 1 ? <View style={styles.gridSpacer} /> : null}
-                  </View>
-                ))}
-              </View>
+              <DashboardGrid
+                items={data.counters}
+                sweep={sweep}
+                onOpen={(id) => router.push(`/counter/${id}`)}
+                onReorder={(ids) => services.reorder(ids)}
+                onDragging={setDragging}
+              />
             )}
 
             {tasksCard}
@@ -327,12 +308,6 @@ function activityWhen(loggedAt: number, localDate: string, today: string): strin
   return localDate === today ? formatClock(loggedAt) : dayHeading(localDate, today);
 }
 
-function chunk<T>(list: T[], n: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n));
-  return out;
-}
-
 /** One item of the bottom bar, styled like the Counter screen's History/Statistics bar. */
 function BarLink({
   icon,
@@ -390,12 +365,6 @@ const useStyles = createStyles(({ color, type }) => ({
   date: { ...type.secondary },
   reorderHint: { ...type.secondary, paddingHorizontal: SCREEN_PADDING, marginTop: -space.xs },
   pad: { paddingHorizontal: SCREEN_PADDING },
-  grid: { paddingHorizontal: SCREEN_PADDING, gap: space.sm },
-  gridRow: { flexDirection: 'row', gap: space.sm },
-  // Holds the empty half of a lone last tile. A tile's flex basis can't be
-  // smaller than its padding, so the spacer carries the same padding or the
-  // lone tile would come out wider than the column above it.
-  gridSpacer: { flex: 1, paddingHorizontal: space.md },
   bar: { flexDirection: 'row', padding: 4, borderRadius: 18, backgroundColor: color.white },
   barItem: {
     flex: 1,

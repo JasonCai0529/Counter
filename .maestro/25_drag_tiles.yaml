@@ -1,0 +1,106 @@
+# Drag Dashboard tiles straight into a new order (D-055): touch and hold a
+# tile, drag it, let go. A tap still opens the Counter, a quick swipe still
+# scrolls, and the order is saved. Coordinates are for the iPhone 17 Pro
+# simulator: hero across the top, then two columns.
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- runFlow:
+    file: subflows/create_tap.yaml
+    env: { TITLE: 'Gym', TARGET: '3', UNIT: 'sessions' }
+- tapOn: 'Back'
+- runFlow:
+    file: subflows/create_tap.yaml
+    env: { TITLE: 'Job applications', TARGET: '', UNIT: '' }
+- tapOn: 'Back'
+- runFlow:
+    file: subflows/create_tap.yaml
+    env: { TITLE: 'Reading', TARGET: '50', UNIT: 'books' }
+- tapOn: 'Back'
+# Newest first: Reading is the hero, then Job applications and Gym.
+
+# A tap still opens the Counter.
+- tapOn: 'Gym.*'
+- assertVisible:
+    id: 'add-button'
+- tapOn: 'Back'
+- waitForAnimationToEnd
+
+# Hold Gym (right column) and drag it onto the hero: it becomes the first.
+# The swipe is slow so the finger stays still through the hold.
+- swipe:
+    start: 73%, 48%
+    end: 50%, 27%
+    duration: 9000
+- waitForAnimationToEnd
+- takeScreenshot: e2e/25-gym-first
+- tapOn:
+    id: 'reorder-toggle'
+- assertVisible: 'Gym, .*, 1 of 3'
+- assertVisible: 'Reading, .*, 2 of 3'
+- assertVisible: 'Job applications, .*, 3 of 3'
+- tapOn:
+    id: 'reorder-toggle'
+
+# The order was saved: it survives a restart.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: 'Gym.*'
+    timeout: 5000
+- tapOn:
+    id: 'reorder-toggle'
+- assertVisible: 'Gym, .*, 1 of 3'
+- tapOn:
+    id: 'reorder-toggle'
+- waitForAnimationToEnd
+
+# Hold the hero and drag it to the right column: Reading takes the top.
+- swipe:
+    start: 60%, 27%
+    end: 73%, 50%
+    duration: 9000
+- waitForAnimationToEnd
+- takeScreenshot: e2e/25-gym-back
+- tapOn:
+    id: 'reorder-toggle'
+- assertVisible: 'Reading, .*, 1 of 3'
+- assertVisible: 'Job applications, .*, 2 of 3'
+- assertVisible: 'Gym, .*, 3 of 3'
+- tapOn:
+    id: 'reorder-toggle'
+- waitForAnimationToEnd
+
+# A quick swipe on a tile scrolls; it doesn't lift or move anything.
+- swipe:
+    start: 27%, 50%
+    end: 27%, 20%
+    duration: 300
+- waitForAnimationToEnd
+- swipe:
+    start: 50%, 30%
+    end: 50%, 70%
+    duration: 300
+- waitForAnimationToEnd
+- tapOn:
+    id: 'reorder-toggle'
+- assertVisible: 'Reading, .*, 1 of 3'
+- assertVisible: 'Gym, .*, 3 of 3'
+- tapOn:
+    id: 'reorder-toggle'
+- waitForAnimationToEnd
+
+# Touch and hold without moving: the tile lifts and goes back; nothing opens
+# and the order stays.
+- longPressOn: 'Gym.*'
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: 'add-button'
+- tapOn:
+    id: 'reorder-toggle'
+- assertVisible: 'Reading, .*, 1 of 3'
+- assertVisible: 'Gym, .*, 3 of 3'
+- tapOn:
+    id: 'reorder-toggle'
