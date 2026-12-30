@@ -1,8 +1,8 @@
 import { useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Text, TextInput } from './Text';
 
-import { color, radius, space } from '../theme';
+import { createStyles, radius, space, useTheme } from '../theme';
 
 export type DurationParts = { hours: string; minutes: string };
 
@@ -28,6 +28,8 @@ export function DurationField({
   testID?: string;
   label?: string;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const minutesRef = useRef<TextInput>(null);
   const large = size === 'large';
   return (
@@ -75,7 +77,7 @@ export function DurationField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', gap: space.lg },
   rowField: { justifyContent: 'flex-start', gap: space.sm },
   part: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
@@ -97,4 +99,4 @@ const styles = StyleSheet.create({
   inputField: { fontSize: 20, fontWeight: '600', flex: 1, textAlign: 'left' },
   suffix: { color: color.textSecondary, fontSize: 17, fontWeight: '700' },
   suffixLarge: { fontSize: 28 },
-});
+}));

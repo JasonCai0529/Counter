@@ -4,7 +4,7 @@ import { Text } from '../../shared/components/Text';
 
 import type { TaskDayReadModel } from '../../data/queries/readModels';
 import { Icon, type IconName, PrimaryButton } from '../../shared/components';
-import { color, FONT, radius, SCREEN_PADDING, space, type } from '../../shared/theme';
+import { createStyles, FONT, radius, SCREEN_PADDING, space, useTheme } from '../../shared/theme';
 import { COUNTER_IDEAS, type CounterIdea } from '../create-counter/ideas';
 import { daySummaryLine } from '../tasks/TaskVisuals';
 
@@ -20,6 +20,7 @@ export function EmptyDashboard({
   tasks: TaskDayReadModel | undefined;
   pastCount: number;
 }) {
+  const styles = useStyles();
   const taskCount = tasks?.tasks.length ?? 0;
 
   return (
@@ -92,6 +93,7 @@ export function EmptyDashboard({
 }
 
 function IdeaCard({ idea }: { idea: CounterIdea }) {
+  const styles = useStyles();
   return (
     <Pressable
       testID={`idea-${idea.key}`}
@@ -129,6 +131,8 @@ function LinkRow({
   testID: string;
   accessibilityLabel: string;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <Pressable
       testID={testID}
@@ -162,6 +166,8 @@ function FooterLink({
   onPress: () => void;
   testID: string;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <Pressable
       testID={testID}
@@ -183,7 +189,7 @@ function pairs<T>(list: T[]): T[][] {
   return out;
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   root: { paddingHorizontal: SCREEN_PADDING, gap: space.xl, marginTop: space.md },
   hero: { gap: space.xs },
   headline: {
@@ -232,7 +238,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: '#E3ECE6',
+    backgroundColor: color.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -247,4 +253,4 @@ const styles = StyleSheet.create({
   },
   footerLink: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   footerLabel: { fontSize: 16, fontWeight: '500', color: color.textSecondary },
-});
+}));

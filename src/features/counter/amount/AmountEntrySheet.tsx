@@ -1,6 +1,6 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Text, TextInput } from '../../../shared/components/Text';
 
 import { earliestLoggableMs, NOTE_MAX, normalizeNote, parseAmount, validateLoggedAt } from '../../../domain/progress/rules';
@@ -9,7 +9,7 @@ import { formatDateTime } from '../../../shared/formatting/time';
 import { BottomSheet, DurationField, type DurationParts, PrimaryButton, TextButton, TextField } from '../../../shared/components';
 import { formatDuration, minutesFromParts } from '../../../shared/formatting/duration';
 import { formatValue } from '../../../shared/formatting/numbers';
-import { color, space, type } from '../../../shared/theme';
+import { createStyles, space, useTheme } from '../../../shared/theme';
 
 export type AmountSubmission = { value: number; note: string | null; loggedAt?: number };
 
@@ -18,6 +18,8 @@ export type AmountSubmission = { value: number; note: string | null; loggedAt?: 
  * retrospective date/time stay secondary behind More Options.
  */
 export function AmountEntrySheet({ visible, counter, onCancel, onSubmit }: { visible: boolean; counter: Counter; onCancel: () => void; onSubmit: (s: AmountSubmission) => void }) {
+  const styles = useStyles();
+  const { color, type } = useTheme();
   const [amount, setAmount] = useState('');
   const [time, setTime] = useState<DurationParts>({ hours: '', minutes: '' });
   const [note, setNote] = useState('');
@@ -144,7 +146,7 @@ export function AmountEntrySheet({ visible, counter, onCancel, onSubmit }: { vis
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   oneGoHint: { color: color.textSecondary, fontSize: 14, lineHeight: 19, textAlign: 'center' },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   body: { gap: space.lg, paddingBottom: space.md },
@@ -156,4 +158,4 @@ const styles = StyleSheet.create({
   moreLabel: { ...type.caption, color: color.textPrimary, fontSize: 15 },
   pickerRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   moreHint: { ...type.caption, fontWeight: '500' },
-});
+}));

@@ -28,7 +28,7 @@ import { formatDelta, formatValue } from '../../shared/formatting/numbers';
 import { useNow } from '../../shared/hooks/useNow';
 import { useReduceMotion } from '../../shared/hooks/useReduceMotion';
 import { AppError, userMessageOf } from '../../shared/errors/AppError';
-import { color, FONT, RAMP_STOPS, SCRIM_MAX, space, TEXT_RAMP } from '../../shared/theme';
+import { createStyles, FONT, SCRIM_MAX, space, useTheme } from '../../shared/theme';
 import { AmountEntrySheet, type AmountSubmission } from './amount/AmountEntrySheet';
 import { CounterRecentPeriods } from './CounterRecentPeriods';
 import { AnimatedProgressNumber, formatWorklet } from './interaction/AnimatedProgressNumber';
@@ -67,6 +67,8 @@ const QUIET_MS = 450;
  * and Statistics entry points. Nothing statistical runs on the tap path.
  */
 export function CounterScreen({ detail }: { detail: CounterReadModel }) {
+  const styles = useStyles();
+  const { color, progress: ramps } = useTheme();
   const { counter, window } = detail;
   const db = useDb();
   const qc = useQueryClient();
@@ -450,7 +452,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
    * rather than following every frame of the arc's chase.
    */
   const numberStyle = useAnimatedStyle(() => ({
-    color: targeted ? interpolateColor(headedProgress.value, RAMP_STOPS, TEXT_RAMP) : color.textPrimary,
+    color: targeted ? interpolateColor(headedProgress.value, ramps.stops, ramps.textRamp) : color.textPrimary,
   }));
   /**
    * No preserve-3d in RN: each face carries its own perspective and rotation,
@@ -713,7 +715,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, progress: ramps }) => ({
   root: { flex: 1, backgroundColor: color.background, alignItems: 'center' },
   dimLayer: { ...StyleSheet.absoluteFill, backgroundColor: color.scrim, zIndex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch', paddingHorizontal: space.sm, height: HEADER_H },
@@ -722,14 +724,14 @@ const styles = StyleSheet.create({
   inactiveText: { color: color.textPrimary, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   stage: { marginTop: 'auto', alignItems: 'center', justifyContent: 'center', overflow: 'visible', zIndex: 2 },
   flipper: { width: CARD_SIZE, height: CARD_SIZE, alignItems: 'center', justifyContent: 'center' },
-  backPanel: { position: 'absolute', top: 0, left: 0, width: CARD_SIZE, height: CARD_SIZE, borderRadius: 40, backgroundColor: '#0B1410', backfaceVisibility: 'hidden' },
+  backPanel: { position: 'absolute', top: 0, left: 0, width: CARD_SIZE, height: CARD_SIZE, borderRadius: 40, backgroundColor: color.backPanel, backfaceVisibility: 'hidden' },
   // The ring sits on the screen itself; the face keeps a fill only so the ceremony's flip has a front.
   card: { backfaceVisibility: 'hidden', alignItems: 'center', padding: CARD_PAD, borderRadius: 40, backgroundColor: color.background },
   cardVeil: { ...StyleSheet.absoluteFill, borderRadius: 40, backgroundColor: color.scrim },
   readout: { alignItems: 'center' },
-  bigNumber: { fontFamily: FONT.display, color: TEXT_RAMP[0], fontSize: 78, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'center', width: RING_HOLE, padding: 0 },
+  bigNumber: { fontFamily: FONT.display, color: ramps.textRamp[0], fontSize: 78, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'center', width: RING_HOLE, padding: 0 },
   unit: { marginTop: -6, maxWidth: RING_HOLE, color: color.textSecondary, fontSize: 15, fontWeight: '600', letterSpacing: 0.6 },
-  targetValue: { color: TEXT_RAMP[TEXT_RAMP.length - 1], fontSize: 26, fontWeight: '700', fontVariant: ['tabular-nums'], letterSpacing: 0.2 },
+  targetValue: { color: ramps.textRamp[ramps.textRamp.length - 1], fontSize: 26, fontWeight: '700', fontVariant: ['tabular-nums'], letterSpacing: 0.2 },
   oneGoFooter: { alignItems: 'center', marginTop: 6 },
   oneGoCaption: { marginTop: -3, color: color.textSecondary, fontSize: 11, fontWeight: '700', letterSpacing: 0.3 },
   bestCaption: { marginTop: 2, color: color.textSecondary, fontSize: 12, fontWeight: '600' },
@@ -749,7 +751,7 @@ const styles = StyleSheet.create({
   barItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 48, paddingVertical: 5, borderRadius: 14 },
   barPressed: { backgroundColor: color.pressed },
   barText: { color: color.accent, fontSize: 13, fontWeight: '700' },
-  rewardDot: { position: 'absolute', top: -1, right: -4, width: 7, height: 7, borderRadius: 4, backgroundColor: TEXT_RAMP[TEXT_RAMP.length - 1] },
+  rewardDot: { position: 'absolute', top: -1, right: -4, width: 7, height: 7, borderRadius: 4, backgroundColor: ramps.textRamp[ramps.textRamp.length - 1] },
   remaining: { fontSize: 13, fontWeight: '700', textAlign: 'center', width: 180, padding: 0 },
   dismissCatcher: { ...StyleSheet.absoluteFill, zIndex: 4 },
-});
+}));

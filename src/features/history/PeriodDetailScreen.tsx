@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import type { CounterReadModel } from '../../data/queries/readModels';
@@ -14,7 +14,7 @@ import { formatDuration } from '../../shared/formatting/duration';
 import { displayUnit, doneText, numberFormat, spokenAmount } from '../../shared/formatting/measure';
 import { formatValue, plural } from '../../shared/formatting/numbers';
 import { useToday } from '../../shared/hooks/useToday';
-import { color, FONT, radius, SCREEN_PADDING, space, TEXT_RAMP, type } from '../../shared/theme';
+import { createStyles, FONT, radius, SCREEN_PADDING, space, useTheme } from '../../shared/theme';
 import { usePastEntryWithUndo } from '../counter/amount/usePastEntry';
 import { CounterAddButton } from '../counter/interaction/CounterAddButton';
 import { CounterProgressRing, RING_HOLE } from '../counter/interaction/CounterProgressRing';
@@ -36,6 +36,8 @@ export function PeriodDetailScreen({
   detail: CounterReadModel;
   periodKey: string;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const { counter } = detail;
   const window = windowFromKey(counter.period, counter.anchorDate, periodKey);
   const total = useWindowTotal(counter.id, window, counter.goal);
@@ -238,7 +240,7 @@ export function PeriodDetailScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type, progress: ramps }) => ({
   fill: { flex: 1 },
   header: {
     paddingHorizontal: SCREEN_PADDING,
@@ -254,7 +256,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     borderRadius: radius.control,
-    backgroundColor: '#FFF4D6',
+    backgroundColor: color.notice,
   },
   bannerText: {
     flex: 1,
@@ -283,7 +285,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   targetValue: {
-    color: TEXT_RAMP[TEXT_RAMP.length - 1],
+    color: ramps.textRamp[ramps.textRamp.length - 1],
     fontSize: 26,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
@@ -291,4 +293,4 @@ const styles = StyleSheet.create({
   caption: { color: color.textSecondary, fontSize: 13, fontWeight: '700' },
   addZone: { marginTop: -space.xs },
   hint: { ...type.caption, fontWeight: '500', alignSelf: 'flex-start' },
-});
+}));

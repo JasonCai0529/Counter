@@ -1,6 +1,6 @@
-import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { type StyleProp, View, type ViewStyle } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
-import { FONT } from '../../../shared/theme';
+import { createStyles, FONT } from '../../../shared/theme';
 
 /** Share of the reveal spent handing off between words. */
 const STAGGER_SPAN = 0.62;
@@ -22,6 +22,7 @@ function Word({ text, delay, progress }: { text: string; delay: number; progress
     const fade = p < 0.6 ? p / 0.6 : 1;
     return { opacity: fade, transform: [{ translateY: (1 - settle(p)) * RISE }] };
   });
+  const styles = useStyles();
   return <Animated.Text style={[styles.word, style]}>{text}</Animated.Text>;
 }
 
@@ -30,6 +31,7 @@ function Word({ text, delay, progress }: { text: string; delay: number; progress
  * shared value, so the cascade costs no extra values and no JS-thread work.
  */
 export function CeremonyMessage({ text, progress, style }: { text: string; progress: SharedValue<number>; style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles();
   const words = text.split(/\s+/).filter(Boolean);
   if (words.length === 0) return null;
   return (
@@ -41,7 +43,7 @@ export function CeremonyMessage({ text, progress, style }: { text: string; progr
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 6, rowGap: 2 },
-  word: { fontFamily: FONT.display, color: '#F4F6F7', fontSize: 20, fontWeight: '600' },
-});
+  word: { fontFamily: FONT.display, color: color.onScrim, fontSize: 20, fontWeight: '600' },
+}));

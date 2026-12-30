@@ -20,7 +20,7 @@ import { userMessageOf } from '../../shared/errors/AppError';
 import { entryParts, entryText } from '../../shared/formatting/measure';
 import { formatClock } from '../../shared/formatting/time';
 import { useToday } from '../../shared/hooks/useToday';
-import { color, radius, SCREEN_PADDING, space, type } from '../../shared/theme';
+import { createStyles, radius, SCREEN_PADDING, space, useTheme } from '../../shared/theme';
 import { Toast, type ToastHandle } from '../counter/UndoBar';
 import { type EntryChanges, EntrySheet } from './EntrySheet';
 
@@ -40,6 +40,8 @@ export function EntriesList({
   header?: ReactElement;
   emptyTitle: string;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const q = useEntries(counter.id, window);
   const services = useCounterServices();
   const today = useToday();
@@ -214,6 +216,7 @@ export function EntriesList({
 
 /** "+5" in full weight, the unit set apart in a lighter one. */
 function AmountText({ parts }: { parts: { amount: string; unit: string } }) {
+  const styles = useStyles();
   return (
     <Text style={styles.value}>
       {parts.amount}
@@ -222,7 +225,7 @@ function AmountText({ parts }: { parts: { amount: string; unit: string } }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   fill: { flex: 1 },
   content: { paddingBottom: space.x4 },
   pad: { paddingHorizontal: SCREEN_PADDING },
@@ -263,4 +266,4 @@ const styles = StyleSheet.create({
   time: { ...type.caption, fontWeight: '500', fontVariant: ['tabular-nums'] },
   more: { paddingVertical: space.lg },
   footer: { height: space.lg },
-});
+}));

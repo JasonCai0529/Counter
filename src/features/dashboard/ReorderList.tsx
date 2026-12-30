@@ -14,7 +14,7 @@ import Animated, {
 
 import { haptics } from '../../platform/haptics/haptics';
 import { Icon } from '../../shared/components';
-import { color, radius, space, type } from '../../shared/theme';
+import { createStyles, radius, space, useTheme } from '../../shared/theme';
 import { moveTo, orderOf, type Positions, positionsOf } from './reorder';
 
 export const REORDER_ROW_H = 64;
@@ -43,6 +43,7 @@ export function ReorderList({
   /** The scroll view the grip must win against. */
   scrollRef?: RefObject<ComponentType | null>;
 }) {
+  const styles = useStyles();
   const ids = items.map((i) => i.id);
   const key = ids.join('\n');
   const positions = useSharedValue<Positions>(positionsOf(ids));
@@ -102,6 +103,8 @@ function Row({
   onDrop: (p: Positions) => void;
   onMove: (delta: number) => void;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const top = useSharedValue(index * REORDER_ROW_H);
   const lift = useSharedValue(0);
   const dragging = useSharedValue(false);
@@ -190,7 +193,7 @@ function Row({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   list: { borderRadius: radius.card, backgroundColor: color.card },
   row: {
     position: 'absolute',
@@ -202,7 +205,7 @@ const styles = StyleSheet.create({
     paddingLeft: space.md,
     borderRadius: radius.card,
     backgroundColor: color.card,
-    shadowColor: '#082015',
+    shadowColor: color.scrim,
     shadowOffset: { width: 0, height: 6 },
     shadowRadius: 14,
     shadowOpacity: 0,
@@ -219,4 +222,4 @@ const styles = StyleSheet.create({
   title: { ...type.bodyStrong, fontSize: 17 },
   detail: { ...type.caption, fontWeight: '500' },
   grip: { width: 56, height: REORDER_ROW_H, alignItems: 'center', justifyContent: 'center' },
-});
+}));

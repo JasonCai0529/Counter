@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '../../../shared/components/Text';
 
 import { PAST_TAPS_MAX } from '../../../data/repositories/progressRepository';
@@ -13,7 +13,7 @@ import { useWindowTotal } from '../../../services/queries';
 import { BottomSheet, DayField, DurationField, type DurationParts, Icon, PrimaryButton, TextButton, TextField } from '../../../shared/components';
 import { formatDuration, minutesFromParts } from '../../../shared/formatting/duration';
 import { formatValue } from '../../../shared/formatting/numbers';
-import { color, space, type } from '../../../shared/theme';
+import { createStyles, space, useTheme } from '../../../shared/theme';
 
 export type PastSubmission = { localDate: CalendarDate; value: number; note: string | null };
 
@@ -54,6 +54,8 @@ export function PastEntrySheet({
   onCancel: () => void;
   onSubmit: (s: PastSubmission) => void;
 }) {
+  const styles = useStyles();
+  const { color, type } = useTheme();
   const tap = counter.mode === 'tap';
   const oneGo = counter.goal === 'single';
   const daily = counter.period === 'daily';
@@ -253,6 +255,7 @@ function shortDay(d: CalendarDate): string {
 }
 
 function StepButton({ icon, label, onPress, disabled }: { icon: 'plus' | 'minus'; label: string; onPress: () => void; disabled: boolean }) {
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -268,7 +271,7 @@ function StepButton({ icon, label, onPress, disabled }: { icon: 'plus' | 'minus'
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   headRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.sm },
   headText: { flex: 1, gap: 2 },
   sofar: { ...type.secondary, fontSize: 15 },
@@ -291,4 +294,4 @@ const styles = StyleSheet.create({
   stepOff: { opacity: 0.35 },
   preview: { ...type.caption, color: color.textPrimary, textAlign: 'center', fontSize: 15, fontWeight: '600' },
   error: { ...type.caption, color: color.destructive, textAlign: 'center', fontSize: 14 },
-});
+}));

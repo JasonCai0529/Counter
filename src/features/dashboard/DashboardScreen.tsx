@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 import { ScrollView } from 'react-native-gesture-handler';
 
@@ -26,7 +26,7 @@ import { amountOfTarget, entryParts, entryText } from '../../shared/formatting/m
 import { formatClock } from '../../shared/formatting/time';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { useToday } from '../../shared/hooks/useToday';
-import { color, rampAt, SCREEN_PADDING, space, TARGETLESS_FILL, type } from '../../shared/theme';
+import { createStyles, SCREEN_PADDING, space, useTheme } from '../../shared/theme';
 import { CounterTile } from './CounterTile';
 import { EmptyDashboard } from './EmptyDashboard';
 import { ReorderList } from './ReorderList';
@@ -39,6 +39,8 @@ export { summarySentence } from './summary';
 let sweptThisLaunch = false;
 
 export function DashboardScreen() {
+  const styles = useStyles();
+  const { type, progress } = useTheme();
   const query = useDashboard();
   const tasks = useTaskDay();
   const db = useDb();
@@ -239,8 +241,8 @@ export function DashboardScreen() {
                     const owner = byId.get(a.counterId);
                     const dot =
                       owner?.fraction == null
-                        ? TARGETLESS_FILL
-                        : rampAt(Math.min(1, owner.fraction));
+                        ? progress.targetless
+                        : progress.at(Math.min(1, owner.fraction));
                     return (
                       <Pressable
                         key={a.entryId}
@@ -306,6 +308,7 @@ function reorderDetail({ counter, currentTotal }: DashboardReadModel['counters']
 
 /** "+33" in full weight, then the unit set apart in a lighter one. */
 function ActivityAmount({ parts }: { parts: { amount: string; unit: string } }) {
+  const styles = useStyles();
   return (
     <View style={styles.activityAmount}>
       <Text style={styles.activityValue} numberOfLines={1}>
@@ -330,7 +333,7 @@ function chunk<T>(list: T[], n: number): T[][] {
   return out;
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   screen: { flex: 1, backgroundColor: color.background },
   scroll: { paddingBottom: space.x4, gap: space.xl },
   header: {
@@ -378,4 +381,4 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   activityUnit: { flexShrink: 1, fontSize: 14, fontWeight: '500', color: color.textSecondary },
-});
+}));

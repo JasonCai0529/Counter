@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { PastCounter } from '../../data/queries/readModels';
@@ -17,7 +17,7 @@ import {
   timesDone,
 } from '../../shared/formatting/measure';
 import { plural } from '../../shared/formatting/numbers';
-import { color, radius, SCREEN_PADDING, space, type } from '../../shared/theme';
+import { createStyles, radius, SCREEN_PADDING, space, useTheme } from '../../shared/theme';
 
 type Filter = 'completed' | 'archived';
 
@@ -26,6 +26,7 @@ type Filter = 'completed' | 'archived';
  * dead objects (docs/03). Each card leads with what the pursuit added up to.
  */
 export function PastCountersScreen() {
+  const styles = useStyles();
   const q = usePastCounters();
   const [chosen, setFilter] = useState<Filter | null>(null);
   // Until a tab is picked, open on the one that has Counters in it.
@@ -97,6 +98,8 @@ function PastCard({
   onOpen: () => void;
   onRestore: () => Promise<void>;
 }) {
+  const styles = useStyles();
+  const { color, type } = useTheme();
   const { counter } = item;
   const [busy, setBusy] = useState(false);
   const endedAt = counter.completedAt ?? counter.archivedAt;
@@ -171,7 +174,7 @@ function PastCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   screen: { flex: 1, backgroundColor: color.background },
   filter: { paddingHorizontal: SCREEN_PADDING, paddingVertical: space.sm },
   pad: { paddingHorizontal: SCREEN_PADDING },
@@ -202,4 +205,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   restoreText: { color: color.accent, fontSize: 15, fontWeight: '700' },
-});
+}));

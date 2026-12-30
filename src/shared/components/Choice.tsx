@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from './Text';
 
-import { color, radius, space, type } from '../theme';
+import { createStyles, radius, space, useTheme } from '../theme';
 import { Icon } from './Icon';
 
 export type ChoiceOption<T extends string> = {
@@ -26,6 +26,8 @@ export function ChoiceList<T extends string>({
   onChange: (v: T) => void;
   accessibilityLabel: string;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <View
       accessibilityRole="radiogroup"
@@ -78,6 +80,7 @@ export function SegmentedChoice<T extends string>({
   onChange: (v: T) => void;
   accessibilityLabel: string;
 }) {
+  const styles = useStyles();
   return (
     <View
       style={styles.segments}
@@ -105,7 +108,7 @@ export function SegmentedChoice<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   list: { gap: space.sm },
   option: {
     flexDirection: 'row',
@@ -119,7 +122,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'transparent',
   },
-  selected: { borderColor: color.accent, backgroundColor: '#EAF1EC' },
+  selected: { borderColor: color.accent, backgroundColor: color.accentSelected },
   pressed: { backgroundColor: color.field },
   disabled: { opacity: 0.45 },
   text: { flex: 1, gap: 2 },
@@ -152,4 +155,4 @@ const styles = StyleSheet.create({
   segmentSelected: { backgroundColor: color.white },
   segmentText: { fontSize: 15, fontWeight: '600', color: color.textSecondary },
   segmentTextSelected: { color: color.textPrimary },
-});
+}));

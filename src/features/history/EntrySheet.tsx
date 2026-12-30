@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Text, TextInput } from '../../shared/components/Text';
 
 import type { Counter } from '../../domain/counter/types';
@@ -18,7 +18,7 @@ import {
 } from '../../shared/components';
 import { minutesFromParts, partsFromMinutes } from '../../shared/formatting/duration';
 import { formatClock } from '../../shared/formatting/time';
-import { color, space, type } from '../../shared/theme';
+import { createStyles, space, useTheme } from '../../shared/theme';
 
 export type EntryChanges = { value?: number; note?: string | null; localDate?: CalendarDate };
 
@@ -46,6 +46,8 @@ export function EntrySheet({
   onSave: (changes: EntryChanges) => void;
   onDelete: () => void;
 }) {
+  const styles = useStyles();
+  const { color, type } = useTheme();
   const tap = counter.mode === 'tap';
   const oneGo = counter.goal === 'single';
   const [amount, setAmount] = useState(String(entry.value));
@@ -221,7 +223,7 @@ export function EntrySheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   headRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -247,4 +249,4 @@ const styles = StyleSheet.create({
   move: { ...type.caption, color: color.textPrimary, fontSize: 14, fontWeight: '600' },
   error: { ...type.caption, color: color.destructive, textAlign: 'center', fontSize: 14 },
   deleteRow: { alignItems: 'center', marginTop: -space.xs },
-});
+}));

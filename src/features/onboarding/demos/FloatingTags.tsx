@@ -11,7 +11,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { FONT, color, rampAt, textRampAt } from '../../../shared/theme';
+import { createStyles, FONT, useTheme } from '../../../shared/theme';
 
 const ROWS: string[][] = [
   ['workouts', 'minutes'],
@@ -32,6 +32,7 @@ const VISIT_MS = 1500;
  * and lifts a +1.
  */
 export function FloatingTags({ active, reduceMotion }: { active: boolean; reduceMotion: boolean }) {
+  const styles = useStyles();
   const clock = useSharedValue(0);
   const enter = useSharedValue(reduceMotion ? 1 : 0);
   const pop = useSharedValue(0);
@@ -111,6 +112,8 @@ function Tag({
   pop: SharedValue<number>;
   lit: boolean;
 }) {
+  const styles = useStyles();
+  const { progress: ramps } = useTheme();
   const phase = (index * 0.37) % 1;
   const freqY = 1 + (index % 2);
   const freqX = 1 + ((index + 1) % 2);
@@ -118,8 +121,8 @@ function Tag({
   const ampX = 3 + ((index * 5) % 3);
   const tilt = index % 2 === 0 ? 2 : -2;
   const delay = (index / TAGS.length) * 0.45;
-  const tint = rampAt(index / (TAGS.length - 1));
-  const ink = textRampAt(index / (TAGS.length - 1));
+  const tint = ramps.at(index / (TAGS.length - 1));
+  const ink = ramps.textAt(index / (TAGS.length - 1));
 
   const floatStyle = useAnimatedStyle(() => {
     const a = 2 * Math.PI * (clock.value * freqY + phase);
@@ -159,7 +162,7 @@ function Tag({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   cloud: { alignItems: 'center', justifyContent: 'center', gap: 18 },
   row: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
   tagHost: { alignItems: 'center' },
@@ -175,4 +178,4 @@ const styles = StyleSheet.create({
   glow: { ...StyleSheet.absoluteFill, borderRadius: 999, borderWidth: 1 },
   tagText: { fontSize: 17, fontWeight: '600', color: color.textPrimary },
   plus: { fontFamily: FONT.display, position: 'absolute', top: 0, fontSize: 17, fontWeight: '800' },
-});
+}));

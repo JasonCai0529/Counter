@@ -1,8 +1,8 @@
-import { Linking, StyleSheet } from 'react-native';
+import { Linking } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import { Card, Group, Row, Screen, Section } from '../../shared/components';
-import { space, type } from '../../shared/theme';
+import { createStyles, space, useTheme } from '../../shared/theme';
 import { PRIVACY_POLICY_URL } from './AppSettingsScreen';
 
 const POINTS = [
@@ -24,6 +24,8 @@ const POLICY = [
 ];
 
 export function PrivacyScreen() {
+  const styles = useStyles();
+  const { type } = useTheme();
   const policyUrl = PRIVACY_POLICY_URL;
   return (
     <Screen>
@@ -64,8 +66,8 @@ export function PrivacyScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ type }) => ({
   card: { gap: space.sm },
   body: { ...type.body, lineHeight: 24 },
   policy: { ...type.body, fontSize: 15, lineHeight: 22 },
-});
+}));

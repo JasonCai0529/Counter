@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { DashboardCounter } from '../../data/queries/readModels';
@@ -11,7 +11,7 @@ import { Icon, ScalePressable } from '../../shared/components';
 import { amountOfTarget, doneText, numberFormat } from '../../shared/formatting/measure';
 import { formatValue } from '../../shared/formatting/numbers';
 import { useTicker } from '../../shared/hooks/useTicker';
-import { color, FONT, radius, space, textRampAt, type } from '../../shared/theme';
+import { createStyles, FONT, radius, space, useTheme } from '../../shared/theme';
 import { MiniBars, MiniGauge } from './MiniGauge';
 
 /**
@@ -35,6 +35,8 @@ export function CounterTile({
   /** Play the Dashboard's entrance on this tile's gauge. */
   sweep?: boolean;
 }) {
+  const styles = useStyles();
+  const { color, progress } = useTheme();
   const { counter } = item;
   const oneGo = counter.goal === 'single';
   const timed = counter.measure === 'time';
@@ -54,7 +56,7 @@ export function CounterTile({
     : check && counter.period === 'lifetime'
       ? 'One time'
       : PERIOD_THIS[counter.period];
-  const valueColor = fraction == null ? color.textPrimary : textRampAt(Math.min(1, fraction));
+  const valueColor = fraction == null ? color.textPrimary : progress.textAt(Math.min(1, fraction));
   const unit = timed ? '' : counter.unit;
   const label = [
     counter.title,
@@ -94,7 +96,7 @@ export function CounterTile({
   const gauge = check ? (
     <MiniGauge size={gaugeSize} fraction={fraction} solid sweepIn={sweep}>
       {targetReached ? (
-        <Icon name="check" size={hero ? 38 : 26} tint={textRampAt(1)} strokeWidth={2.8} />
+        <Icon name="check" size={hero ? 38 : 26} tint={progress.textAt(1)} strokeWidth={2.8} />
       ) : (
         <Text style={styles.todo} numberOfLines={1}>
           To do
@@ -181,7 +183,7 @@ export function CounterTile({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   hero: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -246,4 +248,4 @@ const styles = StyleSheet.create({
     color: color.onAccent,
     fontVariant: ['tabular-nums'],
   },
-});
+}));

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color, radius, space } from '../theme';
+import { createStyles, radius, space } from '../theme';
 
 type Props = {
   onDismiss: () => void;
@@ -25,6 +25,7 @@ export function BottomSheet({
   gap = space.md,
   children,
 }: Props) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onDismiss}>
@@ -47,7 +48,7 @@ export function BottomSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: color.sheetBackdrop },
   sheet: {
     backgroundColor: color.background,
@@ -65,4 +66,4 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface,
     marginBottom: space.xxs,
   },
-});
+}));

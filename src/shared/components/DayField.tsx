@@ -1,9 +1,9 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from './Text';
 
 import { type CalendarDate, localDateOf, parseYMD } from '../../domain/period/calendarDate';
-import { color, space, type } from '../theme';
+import { createStyles, space, useTheme } from '../theme';
 
 /** Local noon: a day picked here can never slip across midnight. */
 const noonOf = (date: CalendarDate) => {
@@ -30,6 +30,8 @@ export function DayField({
   onChange: (day: CalendarDate) => void;
   testID?: string;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
@@ -47,7 +49,7 @@ export function DayField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -56,4 +58,4 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   label: { ...type.caption, color: color.textPrimary, fontSize: 15 },
-});
+}));

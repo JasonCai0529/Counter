@@ -1,0 +1,67 @@
+# Settings → Theme: choose a theme, see the app recolour live, and keep the
+# choice after a relaunch (D-053).
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Push-ups'
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- inputText: '20'
+- tapOn:
+    id: 'wizard-next'
+- inputText: 'reps'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Start counting'
+- repeat:
+    times: 12
+    commands:
+      - tapOn:
+          id: 'add-button'
+- tapOn: 'Back'
+- scrollUntilVisible:
+    element:
+      id: 'settings-link'
+- tapOn:
+    id: 'settings-link'
+- assertVisible:
+    text: 'Theme, Evergreen'
+- tapOn:
+    id: 'theme-link'
+- assertVisible: 'Choose a theme'
+- takeScreenshot: e2e/23-evergreen
+- tapOn:
+    id: 'theme-ember'
+- assertVisible:
+    id: 'theme-ember'
+    selected: true
+- takeScreenshot: e2e/23-ember
+- tapOn:
+    id: 'BackButton'
+- assertVisible:
+    text: 'Theme, Ember'
+- tapOn:
+    id: 'BackButton'
+- takeScreenshot: e2e/23-dashboard-ember
+- stopApp
+- launchApp
+- scrollUntilVisible:
+    element:
+      id: 'settings-link'
+- tapOn:
+    id: 'settings-link'
+- assertVisible:
+    text: 'Theme, Ember'
+- tapOn:
+    id: 'theme-link'
+- tapOn:
+    id: 'theme-evergreen'
+- assertVisible:
+    id: 'theme-evergreen'
+    selected: true

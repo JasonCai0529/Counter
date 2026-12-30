@@ -4,7 +4,6 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   ScrollView,
-  StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -15,7 +14,7 @@ import { preferences } from '../../platform/preferences/preferences';
 import { PrimaryButton, TextButton } from '../../shared/components';
 import { SafeArea } from '../../shared/components/SafeArea';
 import { useReduceMotion } from '../../shared/hooks/useReduceMotion';
-import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
+import { createStyles, SCREEN_PADDING, space } from '../../shared/theme';
 import { FloatingTags } from './demos/FloatingTags';
 import { TapDemo } from './demos/TapDemo';
 import { TargetDemo } from './demos/TargetDemo';
@@ -36,6 +35,7 @@ const PAGES = [
 ];
 
 export function OnboardingScreen() {
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const scroller = useRef<ScrollView>(null);
   const [page, setPage] = useState(0);
@@ -113,7 +113,7 @@ export function OnboardingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   screen: { flex: 1, backgroundColor: color.background },
   skipRow: { alignItems: 'flex-end', paddingHorizontal: SCREEN_PADDING },
   page: { paddingHorizontal: SCREEN_PADDING + 4, justifyContent: 'center', gap: space.md },
@@ -124,4 +124,4 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 8, alignSelf: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.surface },
   dotOn: { backgroundColor: color.accent, width: 22 },
-});
+}));

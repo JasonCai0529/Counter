@@ -1,9 +1,9 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
-import { color, radius, space } from '../../shared/theme';
+import { createStyles, radius, space, withAlpha } from '../../shared/theme';
 
 const VISIBLE_MS = 5000;
 
@@ -19,6 +19,7 @@ export type UndoBarHandle = {
  * (tapping continues) and of the History/Statistics links.
  */
 export const UndoBar = forwardRef<UndoBarHandle, { onUndo: () => void; topOffset: number }>(function UndoBar({ onUndo, topOffset }, ref) {
+  const styles = useStyles();
   const [label, setLabel] = useState<string | null>(null);
   const labelRef = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -80,6 +81,7 @@ export type ToastHandle = { show: (message: string, tone?: 'error' | 'info') => 
 
 /** A calm transient notice; errors stay longer and are announced. */
 export const Toast = forwardRef<ToastHandle, { topInset: number }>(function Toast({ topInset }, ref) {
+  const styles = useStyles();
   const [state, setState] = useState<{ message: string; tone: 'error' | 'info' } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useImperativeHandle(ref, () => ({
@@ -100,7 +102,7 @@ export const Toast = forwardRef<ToastHandle, { topInset: number }>(function Toas
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   wrap: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center', zIndex: 20 },
   bar: {
     flexDirection: 'row',
@@ -114,10 +116,10 @@ const styles = StyleSheet.create({
     maxWidth: 420,
   },
   label: { color: color.onAccent, fontSize: 15, fontWeight: '600', flexShrink: 1 },
-  undo: { minHeight: 40, minWidth: 64, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: 'rgba(244,246,247,0.16)', alignItems: 'center', justifyContent: 'center' },
+  undo: { minHeight: 40, minWidth: 64, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: withAlpha(color.onAccent, 0.16), alignItems: 'center', justifyContent: 'center' },
   undoText: { color: color.onAccent, fontSize: 15, fontWeight: '800' },
   toastWrap: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center', zIndex: 30 },
   toast: { paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.control, backgroundColor: color.textPrimary, maxWidth: 440 },
   toastError: { backgroundColor: color.destructive },
   toastText: { color: color.white, fontSize: 15, fontWeight: '600', lineHeight: 20 },
-});
+}));

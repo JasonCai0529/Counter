@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { TaskProgress } from '../../domain/tasks/types';
-import { PROGRESS_TRACK, rampAt } from '../../shared/theme';
+import { useTheme } from '../../shared/theme';
 
 const HEIGHT = 44;
 const REST = 0.4;
@@ -28,6 +28,7 @@ export function TaskTicks({
   tasks: readonly Pick<TaskProgress, 'done' | 'fraction'>[];
   celebrate: boolean;
 }) {
+  const { progress: ramps } = useTheme();
   const n = tasks.length;
   return (
     <View
@@ -39,7 +40,7 @@ export function TaskTicks({
         <Tick
           key={i}
           index={i}
-          tone={rampAt(n === 1 ? 1 : (i + 1) / n)}
+          tone={ramps.at(n === 1 ? 1 : (i + 1) / n)}
           done={t.done}
           fraction={Math.max(0, Math.min(1, t.fraction))}
           celebrate={celebrate}
@@ -62,6 +63,7 @@ function Tick({
   fraction: number;
   celebrate: boolean;
 }) {
+  const { progress: ramps } = useTheme();
   const level = done ? 1 : REST + (1 - REST) * 0.6 * fraction;
   const scale = useSharedValue(level);
   useEffect(() => {
@@ -79,7 +81,7 @@ function Tick({
       style={[
         styles.tick,
         {
-          backgroundColor: done || fraction > 0 ? tone : PROGRESS_TRACK,
+          backgroundColor: done || fraction > 0 ? tone : ramps.track,
           opacity: done || fraction === 0 ? 1 : 0.5,
         },
         style,

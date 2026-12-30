@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { dayHeading } from '../../domain/period/format';
 import type { TaskProgress } from '../../domain/tasks/types';
@@ -22,7 +22,7 @@ import { formatValue, plural } from '../../shared/formatting/numbers';
 import { formatDuration } from '../../shared/formatting/duration';
 import { repeatListLabel } from './TaskVisuals';
 import { useToday } from '../../shared/hooks/useToday';
-import { color, space, type } from '../../shared/theme';
+import { createStyles, space, useTheme } from '../../shared/theme';
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -33,6 +33,7 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
  * list by name starts unticked.
  */
 export function RepeatTasksScreen({ from }: { from: string }) {
+  const styles = useStyles();
   const today = useToday();
   const source = useTaskDay(from);
   const current = useTaskDay();
@@ -162,6 +163,8 @@ function PickRow({
   already: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const { task, counter } = item;
   const what = task.checkoff
     ? 'Just complete it'
@@ -199,7 +202,7 @@ function PickRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   content: { gap: space.md },
   lede: { ...type.secondary },
   bar: {
@@ -231,4 +234,4 @@ const styles = StyleSheet.create({
   title: { ...type.bodyStrong },
   detail: { ...type.caption, fontWeight: '500' },
   error: { ...type.caption, color: color.destructive, fontSize: 14 },
-});
+}));

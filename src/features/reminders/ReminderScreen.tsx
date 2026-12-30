@@ -1,6 +1,6 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { CounterReadModel } from '../../data/queries/readModels';
@@ -12,7 +12,7 @@ import {
 import { useCounterServices } from '../../services/useCounterServices';
 import { Card, Group, Screen, Section, SecondaryButton, SwitchRow } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
-import { color, space, type } from '../../shared/theme';
+import { createStyles, space, useTheme } from '../../shared/theme';
 
 function minutesToDate(m: number): Date {
   const d = new Date();
@@ -25,6 +25,8 @@ function minutesToDate(m: number): Date {
  * local. Permission is requested only when the user turns this on.
  */
 export function ReminderScreen({ detail }: { detail: CounterReadModel }) {
+  const styles = useStyles();
+  const { type } = useTheme();
   const { counter, reminder } = detail;
   const services = useCounterServices();
   const [enabled, setEnabled] = useState(reminder?.enabled ?? false);
@@ -116,7 +118,7 @@ export function ReminderScreen({ detail }: { detail: CounterReadModel }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   note: { ...type.secondary },
   pickerCard: { paddingVertical: space.xs, alignItems: 'center' },
   denied: { gap: space.sm },
@@ -124,4 +126,4 @@ const styles = StyleSheet.create({
   preview: { gap: space.xs },
   previewLabel: { ...type.caption },
   previewCard: { gap: 4, padding: space.md },
-});
+}));

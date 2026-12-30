@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { CounterReadModel } from '../../data/queries/readModels';
@@ -29,7 +29,7 @@ import { partsFromMinutes } from '../../shared/formatting/duration';
 import { amountText } from '../../shared/formatting/measure';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { plural } from '../../shared/formatting/numbers';
-import { color, space, type } from '../../shared/theme';
+import { createStyles, space } from '../../shared/theme';
 import {
   COUNT_STYLE_LABEL,
   type CountStyle,
@@ -42,6 +42,7 @@ import {
 } from '../create-counter/CreateCounterScreen';
 
 export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) {
+  const styles = useStyles();
   const { counter, entryCount, reward, reminder } = detail;
   const services = useCounterServices();
   const [title, setTitle] = useState(counter.title);
@@ -389,7 +390,7 @@ const TARGET_SPAN: Record<CounterPeriod, string> = {
   lifetime: 'in total',
 };
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   error: { ...type.caption, color: color.destructive, fontSize: 14 },
   timeTarget: { gap: space.xs },
   fieldLabel: { ...type.caption, color: color.textPrimary, fontSize: 15 },
@@ -397,4 +398,4 @@ const styles = StyleSheet.create({
   fieldError: { color: color.destructive },
   danger: { gap: space.xs, marginTop: space.lg },
   dangerNote: { ...type.caption, fontWeight: '500', paddingHorizontal: space.xxs },
-});
+}));

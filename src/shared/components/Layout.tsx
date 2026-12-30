@@ -15,7 +15,7 @@ import type { Edge } from 'react-native-safe-area-context';
 
 import { SafeArea } from './SafeArea';
 
-import { color, HIT, radius, SCREEN_PADDING, space, type } from '../theme';
+import { createStyles, HIT, radius, SCREEN_PADDING, space, useTheme } from '../theme';
 import { Icon } from './Icon';
 
 /** Scrollable screen body on the calm ground. */
@@ -31,6 +31,7 @@ export function Screen({
   scroll?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
 } & ScrollViewProps) {
+  const styles = useStyles();
   return (
     <SafeArea style={styles.screen} edges={edges}>
       {scroll ? (
@@ -61,6 +62,7 @@ export function Section({
   style?: StyleProp<ViewStyle>;
   action?: ReactNode;
 }) {
+  const styles = useStyles();
   return (
     <View style={[styles.section, style]}>
       {title || action ? (
@@ -83,11 +85,13 @@ export function Section({
 
 /** Tonal container; no drop shadow (docs/04). */
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles();
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
 /** Inset grouped list with hairline separators. */
 export function Group({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles();
   const items = (Array.isArray(children) ? children : [children]).flat().filter(Boolean);
   return (
     <View style={[styles.group, style]}>
@@ -126,6 +130,8 @@ export function Row({
   testID,
   right,
 }: RowProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const labelColor =
     tone === 'destructive'
       ? color.destructive
@@ -191,6 +197,8 @@ export function SwitchRow({
   disabled?: boolean;
   testID?: string;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <View style={styles.row}>
       <View style={styles.rowText}>
@@ -222,6 +230,7 @@ export function StatTile({
   caption?: string;
   style?: StyleProp<ViewStyle>;
 }) {
+  const styles = useStyles();
   return (
     <View
       style={[styles.stat, style]}
@@ -247,6 +256,7 @@ export function EmptyState({
   body?: string;
   action?: ReactNode;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.empty}>
       <Text style={styles.emptyTitle} accessibilityRole="header">
@@ -267,6 +277,7 @@ export function ErrorState({
   body?: string;
   onRetry?: () => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.empty} accessibilityLiveRegion="polite">
       <Text style={styles.emptyTitle}>{title}</Text>
@@ -282,6 +293,8 @@ export function ErrorState({
 
 /** Quiet loading: never a fake 0 (docs/03). */
 export function LoadingState({ label = 'Loading' }: { label?: string }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <View style={styles.loading} accessible accessibilityLabel={label}>
       <ActivityIndicator color={color.textSecondary} />
@@ -289,7 +302,7 @@ export function LoadingState({ label = 'Loading' }: { label?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   screen: { flex: 1, backgroundColor: color.background },
   fill: { flex: 1 },
   content: {
@@ -354,4 +367,4 @@ const styles = StyleSheet.create({
   retry: { minHeight: HIT, justifyContent: 'center' },
   retryText: { fontSize: 17, fontWeight: '600', color: color.accent },
   loading: { paddingVertical: space.x4, alignItems: 'center' },
-});
+}));

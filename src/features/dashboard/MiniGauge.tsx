@@ -11,7 +11,7 @@ import Svg, { Line, Path } from 'react-native-svg';
 
 import { useIntroRevealed } from '../intro/introGate';
 import { useReduceMotion } from '../../shared/hooks/useReduceMotion';
-import { PROGRESS_TRACK, rampAt } from '../../shared/theme';
+import { useTheme } from '../../shared/theme';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -41,6 +41,7 @@ export function MiniGauge({
   tickColor?: string;
   children?: React.ReactNode;
 }) {
+  const { progress } = useTheme();
   const reduceMotion = useReduceMotion();
   const revealed = useIntroRevealed();
   const play = sweepIn && !reduceMotion;
@@ -82,7 +83,7 @@ export function MiniGauge({
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <Path
           d={d}
-          stroke={PROGRESS_TRACK}
+          stroke={progress.track}
           strokeWidth={stroke}
           strokeLinecap="round"
           fill="none"
@@ -90,7 +91,7 @@ export function MiniGauge({
         {p > 0.001 ? (
           <AnimatedPath
             d={d}
-            stroke={rampAt(p)}
+            stroke={progress.at(p)}
             strokeWidth={stroke}
             strokeLinecap="round"
             fill="none"
@@ -120,6 +121,7 @@ export function MiniBars({
   /** Fixed slot count, so a new Counter's single period isn't one wide block. */
   slots?: number;
 }) {
+  const { color } = useTheme();
   const shown = values.slice(-slots);
   // Periods before the Counter existed stay as faint stubs on the left.
   const padded: (number | null)[] = [
@@ -139,7 +141,7 @@ export function MiniBars({
             <Path
               key={i}
               d={`M ${x} ${height} h ${w} v -2 h ${-w} Z`}
-              fill={v == null ? '#E7EBE8' : '#DBDEDF'}
+              fill={v == null ? color.gaugeEmpty : color.surface}
             />
           );
         }
@@ -148,7 +150,7 @@ export function MiniBars({
           <Path
             key={i}
             d={`M ${x} ${height} v ${-(h - r)} q 0 ${-r} ${r} ${-r} h ${w - 2 * r} q ${r} 0 ${r} ${r} v ${h - r} Z`}
-            fill={i === slots - 1 ? '#3E6352' : '#9DB2A7'}
+            fill={i === slots - 1 ? color.gaugeDark : color.gaugeLight}
           />
         );
       })}

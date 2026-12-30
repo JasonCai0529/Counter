@@ -1,10 +1,10 @@
 import { forwardRef, useImperativeHandle, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
 import { Icon } from '../../shared/components';
-import { color, space } from '../../shared/theme';
+import { createStyles, space, useTheme } from '../../shared/theme';
 
 /** Sits above the History/Statistics/Reward links so they stay reachable. */
 const LINKS_CLEARANCE = 52;
@@ -20,6 +20,8 @@ export const RewardNudge = forwardRef<
   RewardNudgeHandle,
   { target: string; bottomInset: number; onAdd: () => void }
 >(function RewardNudge({ target, bottomInset, onAdd }, ref) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [visible, setVisible] = useState(false);
   useImperativeHandle(ref, () => ({ show: () => setVisible(true), hide: () => setVisible(false) }), []);
   if (!visible) return null;
@@ -64,7 +66,7 @@ export const RewardNudge = forwardRef<
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   card: {
     position: 'absolute',
     left: space.md,
@@ -77,7 +79,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.white,
     borderWidth: 1,
     borderColor: color.surface,
-    shadowColor: '#082015',
+    shadowColor: color.scrim,
     shadowOpacity: 0.12,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
@@ -105,4 +107,4 @@ const styles = StyleSheet.create({
   actionPressed: { opacity: 0.85 },
   actionText: { color: color.onAccent, fontSize: 14, fontWeight: '700' },
   close: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
-});
+}));

@@ -8,7 +8,7 @@ import type { TaskProgress } from '../../domain/tasks/types';
 import { BottomSheet, IconButton, PrimaryButton, TextButton } from '../../shared/components';
 import { formatDelta, formatValue } from '../../shared/formatting/numbers';
 import { formatClock } from '../../shared/formatting/time';
-import { color, PROGRESS_TRACK, radius, rampAt, space, type } from '../../shared/theme';
+import { createStyles, radius, space, useTheme } from '../../shared/theme';
 import { taskProgressLabel } from './TaskVisuals';
 
 const QUICK = [1, 5, 10] as const;
@@ -30,6 +30,8 @@ export function TaskLogSheet({
   onDeleteEntry: (entryId: string) => void;
   onEdit: () => void;
 }) {
+  const styles = useStyles();
+  const { color, type, progress: ramps } = useTheme();
   const [amount, setAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
   if (!item) return null;
@@ -70,7 +72,7 @@ export function TaskLogSheet({
         <View
           style={[
             styles.fill,
-            { width: `${item.fraction * 100}%`, backgroundColor: rampAt(item.fraction) },
+            { width: `${item.fraction * 100}%`, backgroundColor: ramps.at(item.fraction) },
           ]}
         />
       </View>
@@ -178,6 +180,7 @@ function Chip({
   strong?: boolean;
   testID?: string;
 }) {
+  const styles = useStyles();
   return (
     <Pressable
       testID={testID}
@@ -195,7 +198,7 @@ function Chip({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type, progress: ramps }) => ({
   head: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -204,7 +207,7 @@ const styles = StyleSheet.create({
   },
   headText: { flex: 1, gap: 2 },
   progress: { ...type.secondary, fontVariant: ['tabular-nums'] },
-  bar: { height: 8, borderRadius: 4, backgroundColor: PROGRESS_TRACK, overflow: 'hidden' },
+  bar: { height: 8, borderRadius: 4, backgroundColor: ramps.track, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 4 },
   body: { gap: space.md, paddingTop: space.sm, paddingBottom: space.md },
   amountRow: { alignItems: 'center' },
@@ -228,7 +231,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipStrong: { backgroundColor: '#E3ECE6' },
+  chipStrong: { backgroundColor: color.accentSoft },
   chipText: { fontSize: 15, fontWeight: '700', color: color.accent, fontVariant: ['tabular-nums'] },
   chipTextStrong: { color: color.accent },
   entries: { gap: 0, marginTop: space.xs },
@@ -248,4 +251,4 @@ const styles = StyleSheet.create({
   },
   entryValue: { ...type.bodyStrong, fontVariant: ['tabular-nums'], flex: 1 },
   entryTime: { ...type.caption, fontWeight: '500', fontVariant: ['tabular-nums'] },
-});
+}));

@@ -1,4 +1,7 @@
-import { RAMP, PROGRESS_TRACK } from '../../shared/theme';
+import { themeById } from '../../shared/theme';
+
+/** The intro draws the app icon, which keeps its original colours in every theme. */
+const ICON = themeById('evergreen').progress;
 
 /**
  * The app icon's dial ("Twelve Marks" without the centre plus), in its own
@@ -8,9 +11,9 @@ import { RAMP, PROGRESS_TRACK } from '../../shared/theme';
 export type IconMark = { angle: number; y2: number; width: number; color: string };
 
 export const ICON_MARKS: readonly IconMark[] = [
-  { angle: 0, y2: 31, width: 6.5, color: PROGRESS_TRACK },
-  { angle: 30, y2: 27.5, width: 5.5, color: PROGRESS_TRACK },
-  ...RAMP.map((color, i) => ({
+  { angle: 0, y2: 31, width: 6.5, color: ICON.track },
+  { angle: 30, y2: 27.5, width: 5.5, color: ICON.track },
+  ...ICON.ramp.map((color, i) => ({
     angle: 150 + i * 30,
     y2: i % 3 === 1 ? 31 : 27.5,
     width: i % 3 === 1 ? 6.5 : 5.5,

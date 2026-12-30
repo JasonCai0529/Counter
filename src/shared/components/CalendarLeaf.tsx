@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { color, FONT, rampAt, TARGETLESS_FILL } from '../theme';
+import { createStyles, FONT, useTheme } from '../theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
@@ -84,9 +84,11 @@ export function CalendarLeaf({
   ahead?: boolean;
   size?: CalendarLeafSize;
 }) {
+  const styles = useStyles();
+  const { color, progress: ramps } = useTheme();
   const s = SIZES[size];
   const p = ahead ? 0 : Math.max(0, Math.min(1, fraction));
-  const tone = rampAt(p);
+  const tone = ramps.at(p);
   const h = s.band + s.body;
   const grey = ahead || (muted ?? (p === 0 && torn));
   if (ahead) torn = false;
@@ -125,7 +127,7 @@ export function CalendarLeaf({
                       ? color.accent
                       : grey
                         ? color.surface
-                        : TARGETLESS_FILL,
+                        : ramps.targetless,
             },
           ]}
         >
@@ -186,7 +188,7 @@ export function CalendarLeaf({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   under: {
     position: 'absolute',
     backgroundColor: color.field,
@@ -216,4 +218,4 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: color.card,
   },
-});
+}));

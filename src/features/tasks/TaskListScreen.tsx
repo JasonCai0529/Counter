@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
@@ -27,7 +27,7 @@ import { formatDelta, formatPercent, plural } from '../../shared/formatting/numb
 import { formatLongDate } from '../../shared/formatting/time';
 import { useNow } from '../../shared/hooks/useNow';
 import { useToday } from '../../shared/hooks/useToday';
-import { color, space, type } from '../../shared/theme';
+import { createStyles, space } from '../../shared/theme';
 import { Toast, type ToastHandle, UndoBar, type UndoBarHandle } from '../counter/UndoBar';
 import { askRemoveTask } from './removeTask';
 import { PastDayRow } from './PastDayRow';
@@ -54,6 +54,7 @@ function withPending(tasks: TaskProgress[], pending: Record<string, number>): Ta
 }
 
 export function TaskListScreen() {
+  const styles = useStyles();
   const query = useTaskDay();
   const history = useTaskHistory();
   const upcoming = useUpcomingTasks();
@@ -368,7 +369,7 @@ export function TaskListScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   fill: { flex: 1, backgroundColor: color.background },
   content: { gap: space.lg },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: space.xxs },
@@ -382,4 +383,4 @@ const styles = StyleSheet.create({
   list: { backgroundColor: color.white },
   emptyActions: { alignSelf: 'stretch', gap: space.sm, marginTop: space.md },
   past: { marginTop: space.md },
-});
+}));

@@ -1,6 +1,6 @@
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 
-import { color } from '../theme';
+import { useTheme } from '../theme';
 
 export type IconName =
   | 'chevronLeft'
@@ -31,7 +31,7 @@ export type IconName =
 export function Icon({
   name,
   size = 24,
-  tint = color.accent,
+  tint,
   strokeWidth = 2.2,
 }: {
   name: IconName;
@@ -39,8 +39,9 @@ export function Icon({
   tint?: string;
   strokeWidth?: number;
 }) {
+  const { color } = useTheme();
   const common = {
-    stroke: tint,
+    stroke: tint ?? color.accent,
     strokeWidth,
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,

@@ -26,11 +26,13 @@ import {
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { numberFormat } from '../../shared/formatting/measure';
-import { color, radius, space, type } from '../../shared/theme';
+import { createStyles, radius, space, useTheme } from '../../shared/theme';
 import { MiniGauge } from '../dashboard/MiniGauge';
 
 /** The sequence the reward joins, shown before anything is chosen. */
 function HowItWorks({ target }: { target: string | null }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const steps = [
     {
       key: 'reach',
@@ -106,6 +108,7 @@ function HowItWorks({ target }: { target: string | null }) {
 }
 
 function VideoPreview({ uri }: { uri: string }) {
+  const styles = useStyles();
   const player = useVideoPlayer({ uri }, (p) => {
     p.loop = false;
   });
@@ -140,6 +143,8 @@ function describe(r: CounterReward): string {
 
 /** Counter Settings → Reward (docs/03): choose, preview, replace or remove. */
 export function RewardScreen({ detail }: { detail: CounterReadModel }) {
+  const styles = useStyles();
+  const { type } = useTheme();
   const { counter, reward } = detail;
   const services = useCounterServices();
   const [busy, setBusy] = useState<'audio' | 'video' | 'remove' | null>(null);
@@ -249,7 +254,7 @@ export function RewardScreen({ detail }: { detail: CounterReadModel }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   how: { gap: space.md, paddingVertical: space.md },
   steps: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   stepWrap: { flex: 1, flexDirection: 'row', alignItems: 'center' },
@@ -279,4 +284,4 @@ const styles = StyleSheet.create({
   },
   missing: { ...type.secondary, color: color.destructive },
   message: { ...type.secondary, color: color.textPrimary },
-});
+}));

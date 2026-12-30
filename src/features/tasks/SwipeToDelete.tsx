@@ -1,11 +1,11 @@
 import { forwardRef, type ReactNode } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { Text } from '../../shared/components/Text';
-import { color } from '../../shared/theme';
+import { createStyles } from '../../shared/theme';
 
 const ACTION_WIDTH = 88;
 
@@ -23,6 +23,7 @@ export const SwipeToDelete = forwardRef<
     testID?: string;
   }
 >(function SwipeToDelete({ children, onDelete, onOpen, testID }, ref) {
+  const styles = useStyles();
   return (
     <ReanimatedSwipeable
       ref={ref}
@@ -51,7 +52,7 @@ export const SwipeToDelete = forwardRef<
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   // The row covers the action until it slides away.
   row: { backgroundColor: color.white },
   action: {
@@ -62,4 +63,4 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.85 },
   label: { color: color.white, fontSize: 16, fontWeight: '700' },
-});
+}));

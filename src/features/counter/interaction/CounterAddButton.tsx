@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../shared/components/Text';
 import Animated, { interpolateColor, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
-import { BASE_RAMP, FACE_RAMP, RAMP, RAMP_STOPS } from '../../../shared/theme';
+import { ON_PROGRESS, useTheme } from '../../../shared/theme';
 
 const FACE = 108;
 const GAP = 6;
@@ -37,14 +37,15 @@ type Props = {
  * ramp at the current progress. The whole press is one translate.
  */
 export function CounterAddButton({ progress, press, label, icon, disabled, accessibilityLabel, accessibilityHint, onPressIn, onPressOut, onAccessibilityTap }: Props) {
+  const { progress: ramps } = useTheme();
   const collarStyle = useAnimatedStyle(() => ({
-    borderColor: interpolateColor(progress.value, RAMP_STOPS, RAMP),
+    borderColor: interpolateColor(progress.value, ramps.stops, ramps.ramp),
   }));
   const baseStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(progress.value, RAMP_STOPS, BASE_RAMP),
+    backgroundColor: interpolateColor(progress.value, ramps.stops, ramps.baseRamp),
   }));
   const faceStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(progress.value, RAMP_STOPS, FACE_RAMP),
+    backgroundColor: interpolateColor(progress.value, ramps.stops, ramps.faceRamp),
     transform: [{ translateY: press.value * DEPTH }],
   }));
   const sheenStyle = useAnimatedStyle(() => ({ opacity: 0.16 - press.value * 0.08 }));
@@ -109,5 +110,5 @@ const styles = StyleSheet.create({
     borderRadius: FACE * 0.34,
     backgroundColor: '#FFFFFF',
   },
-  label: { color: '#F4F6F7', fontSize: 38, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  label: { color: ON_PROGRESS, fontSize: 38, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });

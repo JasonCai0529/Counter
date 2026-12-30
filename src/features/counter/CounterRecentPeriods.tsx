@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 import Animated, { interpolateColor, type SharedValue, useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
@@ -6,7 +6,7 @@ import Svg, { Circle } from 'react-native-svg';
 import type { RecentPeriod } from '../../data/queries/readModels';
 import { shortDate, stripLabels, windowRange } from '../../domain/period/format';
 import { formatValue } from '../../shared/formatting/numbers';
-import { color, RAMP, RAMP_STOPS, rampAt, TARGETLESS_FILL } from '../../shared/theme';
+import { createStyles, useTheme } from '../../shared/theme';
 
 const R = 11;
 const STROKE = 3;
@@ -16,8 +16,9 @@ const DISC = R - STROKE / 2;
 const DISC_OPACITY = 0.18;
 
 function Ring({ fill, reached, neutral }: { fill: number; reached: boolean; neutral: boolean }) {
+  const { color, progress } = useTheme();
   const p = Math.max(0, Math.min(1, fill));
-  const tone = neutral ? TARGETLESS_FILL : rampAt(p);
+  const tone = neutral ? progress.targetless : progress.at(p);
   return (
     <Svg width={BOX} height={BOX}>
       <Circle cx={BOX / 2} cy={BOX / 2} r={R} stroke={color.surface} strokeWidth={STROKE} fill="none" />
@@ -49,19 +50,20 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
  * Reanimated's synchronous path, so each change is a full layout pass.
  */
 function LiveRing({ live, denom, markReached, neutral }: { live: SharedValue<number>; denom: number; markReached: boolean; neutral: boolean }) {
+  const { color, progress } = useTheme();
   // rampAt is plain JS and would crash in a worklet; interpolateColor walks the same ramp.
   const arc = useAnimatedProps(() => {
     const p = Math.max(0, Math.min(1, live.value / denom));
     return {
       strokeDashoffset: CIRC * (1 - p),
-      stroke: neutral ? TARGETLESS_FILL : interpolateColor(p, RAMP_STOPS, RAMP),
+      stroke: neutral ? progress.targetless : interpolateColor(p, progress.stops, progress.ramp),
     };
   });
   const disc = useAnimatedProps(() => {
     const p = live.value / denom;
     return {
       fillOpacity: markReached && p >= 1 ? DISC_OPACITY : 0,
-      fill: interpolateColor(Math.min(1, Math.max(0, p)), RAMP_STOPS, RAMP),
+      fill: interpolateColor(Math.min(1, Math.max(0, p)), progress.stops, progress.ramp),
     };
   });
   return (
@@ -111,6 +113,7 @@ export function CounterRecentPeriods({
   /** Done or not (D-041): a period reads "done", never "1 of 1". */
   check?: boolean;
 }) {
+  const styles = useStyles();
   if (rows.length === 0) return null;
   const targeted = target != null && target > 0;
   const denom = targeted ? target : Math.max(1, liveTotal, ...rows.map((r) => r.total));
@@ -153,7 +156,7 @@ export function CounterRecentPeriods({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   row: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   cell: { alignItems: 'center', minWidth: 30, borderRadius: 10 },
   cellPressed: { opacity: 0.5 },
@@ -162,4 +165,4 @@ const styles = StyleSheet.create({
   sub: { color: color.textSecondary, fontSize: 9.5, fontWeight: '600', fontVariant: ['tabular-nums'], opacity: 0.75, marginTop: 1 },
   subNow: { color: color.textPrimary, opacity: 1 },
   nowDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: color.textPrimary, marginTop: 3 },
-});
+}));

@@ -45,7 +45,7 @@ progress.buttonBaseRamp
 
 ## Progress carries color
 
-The progress value itself is the primary colored subject. Preserve the green→indigo OKLCH ramp and use a consistent progress fraction across:
+The progress value itself is the primary colored subject. Preserve the green→indigo OKLCH ramp as the default (Evergreen) theme and use a consistent progress fraction across:
 
 - main ring;
 - mini rings;
@@ -55,6 +55,15 @@ The progress value itself is the primary colored subject. Preserve the green→i
 - progress number.
 
 Do not use unrelated decorative color everywhere.
+
+## Themes
+
+The user picks a colour theme in Settings → Theme (D-053): Evergreen (the palette above, the default), Ocean, Dusk, Blossom, Ember and Graphite. Each theme is a full set of the semantic tokens and progress ramps; Evergreen's values are unchanged.
+
+- Raw colours live in `src/shared/theme/palettes.ts`; `theme.ts` derives the rest (borders, pressed and sheet tints) so every theme follows the same rules.
+- Components read colour with `useTheme()` or `createStyles(theme => …)`, never as hex values. Inside worklets, use the ramps from `useTheme()`.
+- The non-default themes were generated in OKLCH at Evergreen's lightness bands with their own hue path, so they carry the same weight. `src/shared/theme/__tests__/themes.test.ts` checks every theme: secondary and accent text ≥ 4.5:1, progress text ≥ 3.5:1 on cards, the Add button label ≥ 4.5:1 on every face colour, ring fills ≥ 3:1 on white, and distinct accents.
+- Fixed in every theme: black body text, the destructive red, the note banner, the Add button's label, celebration confetti, and the app icon, launch screen, intro dial and Live Activity.
 
 ## Typography
 

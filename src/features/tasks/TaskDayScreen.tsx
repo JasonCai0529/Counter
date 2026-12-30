@@ -1,5 +1,5 @@
 import { router, Stack } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import { addDays } from '../../domain/period/calendarDate';
@@ -16,7 +16,7 @@ import {
 import { userMessageOf } from '../../shared/errors/AppError';
 import { formatPercent } from '../../shared/formatting/numbers';
 import { useToday } from '../../shared/hooks/useToday';
-import { color, radius, space, type } from '../../shared/theme';
+import { createStyles, radius, space } from '../../shared/theme';
 import { TaskRow } from './TaskRow';
 import { daySummaryLine, PlanBar } from './TaskVisuals';
 
@@ -35,6 +35,7 @@ export function TaskDayScreen({ date }: { date: string }) {
  * where they will land; logging opens when the day arrives.
  */
 function PlanAheadScreen({ date, today }: { date: string; today: string }) {
+  const styles = useStyles();
   const query = useTaskDay(date);
   const data = query.data;
   const leaf = calendarLeaf(date, today);
@@ -103,6 +104,7 @@ function PlanAheadScreen({ date, today }: { date: string; today: string }) {
 }
 
 function EarlierDayScreen({ date, today }: { date: string; today: string }) {
+  const styles = useStyles();
   const query = useTaskDay(date);
   const data = query.data;
   const leaf = calendarLeaf(date, today);
@@ -154,7 +156,7 @@ function EarlierDayScreen({ date, today }: { date: string; today: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   content: { gap: space.lg },
   summary: {
     gap: space.sm,
@@ -168,4 +170,4 @@ const styles = StyleSheet.create({
   title: { ...type.question, fontVariant: ['tabular-nums'] },
   caption: { ...type.secondary, fontVariant: ['tabular-nums'] },
   list: { backgroundColor: color.white },
-});
+}));

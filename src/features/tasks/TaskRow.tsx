@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { TaskProgress } from '../../domain/tasks/types';
 import { Icon, IconButton } from '../../shared/components';
-import { color, FONT, HIT, radius, space, type } from '../../shared/theme';
+import { createStyles, FONT, HIT, radius, space, useTheme } from '../../shared/theme';
 import { taskA11yLabel, taskProgressLabel, TaskRing } from './TaskVisuals';
 
 /**
@@ -25,6 +25,8 @@ export function TaskRow({
   /** Today's list: the swipe's Delete, offered to VoiceOver as an action too. */
   onDelete?: () => void;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const { task, counter, done } = item;
   /** Done or not (D-041): a Complete key instead of +1. */
   const check = task.checkoff;
@@ -152,7 +154,7 @@ export function TaskRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -204,4 +206,4 @@ const styles = StyleSheet.create({
   },
   open: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   openText: { ...type.caption, color: color.accent, fontWeight: '700' },
-});
+}));

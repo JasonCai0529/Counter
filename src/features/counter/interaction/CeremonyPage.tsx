@@ -7,7 +7,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-import { color, FONT, rampAt } from '../../../shared/theme';
+import { createStyles, FONT, useTheme } from '../../../shared/theme';
 import { Text } from '../../../shared/components/Text';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -69,6 +69,8 @@ export const CeremonyPage = memo(function CeremonyPage({
   pageIn: SharedValue<number>;
   tearOff: SharedValue<number>;
 }) {
+  const styles = useStyles();
+  const { color, progress: ramps } = useTheme();
   const padStyle = useAnimatedStyle(() => ({
     opacity: Math.min(1, Math.max(0, pageIn.value)),
     transform: [{ scale: 0.86 + 0.14 * pageIn.value }],
@@ -108,7 +110,7 @@ export const CeremonyPage = memo(function CeremonyPage({
               <AnimatedPath
                 d="M6 26l18 17L58 7"
                 fill="none"
-                stroke={rampAt(0)}
+                stroke={ramps.at(0)}
                 strokeWidth={8}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -122,7 +124,7 @@ export const CeremonyPage = memo(function CeremonyPage({
           </View>
         </View>
         <Animated.View style={[styles.leaf, styles.front, frontStyle]}>
-          <View style={[styles.band, { backgroundColor: rampAt(1) }]}>
+          <View style={[styles.band, { backgroundColor: ramps.at(1) }]}>
             <Text style={styles.bandText} numberOfLines={1} adjustsFontSizeToFit>
               {leaf.band}
             </Text>
@@ -141,7 +143,7 @@ export const CeremonyPage = memo(function CeremonyPage({
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   wrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   pad: { width: W, height: H },
   under: {
@@ -151,7 +153,7 @@ const styles = StyleSheet.create({
     width: W,
     height: H,
     borderRadius: CORNER,
-    backgroundColor: '#E2E8E5',
+    backgroundColor: color.pageUnder,
   },
   leaf: {
     position: 'absolute',
@@ -181,4 +183,4 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   caption: { fontSize: 15, fontWeight: '700', color: color.textSecondary },
-});
+}));

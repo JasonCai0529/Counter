@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { FONT, color, textRampAt } from '../../../shared/theme';
+import { createStyles, FONT, useTheme } from '../../../shared/theme';
 import { CounterParticles } from '../../counter/interaction/CounterParticles';
 import { CounterProgressRing } from '../../counter/interaction/CounterProgressRing';
 
@@ -27,6 +27,8 @@ const REST_MS = 900;
  * thread. Runs only while its page is visible.
  */
 export function TargetDemo({ active, reduceMotion }: { active: boolean; reduceMotion: boolean }) {
+  const styles = useStyles();
+  const { color, progress: ramps } = useTheme();
   const [stepCount, setCount] = useState(FROM);
   const [stepReached, setReached] = useState(false);
   // Reduce Motion shows the finished state, still.
@@ -122,7 +124,7 @@ export function TargetDemo({ active, reduceMotion }: { active: boolean; reduceMo
         <CounterParticles progress={burst} />
       </View>
       <CounterProgressRing progress={progress} pulse={pulse} tickColor={color.background}>
-        <Text style={[styles.number, { color: textRampAt(count / TARGET) }]}>{count}</Text>
+        <Text style={[styles.number, { color: ramps.textAt(count / TARGET) }]}>{count}</Text>
         <View style={styles.subSlot}>
           <Animated.Text style={[styles.of, ofStyle]}>of {TARGET}</Animated.Text>
           <Animated.Text style={[styles.reached, reachedStyle]}>
@@ -134,14 +136,14 @@ export function TargetDemo({ active, reduceMotion }: { active: boolean; reduceMo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, progress }) => ({
   host: { alignItems: 'center', justifyContent: 'center', transform: [{ scale: 0.88 }] },
   halo: {
     position: 'absolute',
     width: 300,
     height: 300,
     borderRadius: 150,
-    backgroundColor: '#2985D3',
+    backgroundColor: progress.ramp[5],
   },
   burst: { ...StyleSheet.absoluteFill, top: -20 },
   number: { fontSize: 64, fontWeight: '800', fontVariant: ['tabular-nums'], lineHeight: 72 },
@@ -160,4 +162,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: color.accent,
   },
-});
+}));

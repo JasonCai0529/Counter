@@ -1,15 +1,8 @@
 import type { ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from './Text';
 
-import { color, HIT, radius, space, type } from '../theme';
+import { createStyles, HIT, radius, space, useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
 
 type ButtonProps = {
@@ -31,6 +24,8 @@ export function PrimaryButton({
   style,
   testID,
 }: ButtonProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const off = disabled || busy;
   return (
     <Pressable
@@ -67,6 +62,8 @@ export function SecondaryButton({
   testID,
   tone = 'default',
 }: ButtonProps & { tone?: 'default' | 'destructive' }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const off = disabled || busy;
   return (
     <Pressable
@@ -112,6 +109,8 @@ export function TextButton({
   accessibilityLabel?: string;
   testID?: string;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const tint =
     tone === 'accent'
       ? color.accent
@@ -155,6 +154,8 @@ export function IconButton({
   testID?: string;
   children?: ReactNode;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <Pressable
       testID={testID}
@@ -177,7 +178,7 @@ export function IconButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   primary: {
     minHeight: 54,
     borderRadius: radius.control,
@@ -208,4 +209,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

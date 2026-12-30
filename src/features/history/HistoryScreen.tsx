@@ -1,5 +1,5 @@
 import { router, Stack } from 'expo-router';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { CounterReadModel } from '../../data/queries/readModels';
@@ -12,18 +12,11 @@ import { CalendarLeaf, ErrorState, LoadingState } from '../../shared/components'
 import { userMessageOf } from '../../shared/errors/AppError';
 import { displayUnit, numberFormat } from '../../shared/formatting/measure';
 import { useToday } from '../../shared/hooks/useToday';
-import {
-  color,
-  radius,
-  rampAt,
-  SCREEN_PADDING,
-  space,
-  TARGETLESS_FILL,
-  type,
-} from '../../shared/theme';
+import { createStyles, radius, SCREEN_PADDING, space, useTheme } from '../../shared/theme';
 import { EntriesList } from './EntriesList';
 
 function Intro({ text }: { text: string }) {
+  const styles = useStyles();
   return <Text style={styles.intro}>{text}</Text>;
 }
 
@@ -51,6 +44,8 @@ export function HistoryScreen({ detail }: { detail: CounterReadModel }) {
 }
 
 function PeriodHistory({ detail }: { detail: CounterReadModel }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const { counter } = detail;
   const q = usePeriodHistory(counter);
   const rows = q.data?.pages.flatMap((p) => p.periods) ?? [];
@@ -133,6 +128,8 @@ function PeriodRow({
   today: string;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const { color, progress: ramps } = useTheme();
   // In one go: the bar is full only when one attempt reached the target.
   const fill = oneGo ? (row.hit ? 1 : 0) : Math.min(1, row.total / denom);
   const amount = check
@@ -181,7 +178,7 @@ function PeriodRow({
                 styles.fill,
                 {
                   width: `${Math.max(fill * 100, 3)}%`,
-                  backgroundColor: target != null ? rampAt(fill) : TARGETLESS_FILL,
+                  backgroundColor: target != null ? ramps.at(fill) : ramps.targetless,
                 },
               ]}
             />
@@ -193,7 +190,7 @@ function PeriodRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   screen: { flex: 1 },
   head: { gap: space.xs, paddingBottom: space.sm },
   content: { paddingHorizontal: SCREEN_PADDING, paddingBottom: space.x4, gap: space.xs },
@@ -227,6 +224,6 @@ const styles = StyleSheet.create({
   track: { height: 6, borderRadius: 3, backgroundColor: color.surface, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3 },
   status: { ...type.caption, fontWeight: '600' },
-  statusHit: { color: '#3E5FAF' },
+  statusHit: { color: color.statusHit },
   more: { paddingVertical: space.lg },
-});
+}));

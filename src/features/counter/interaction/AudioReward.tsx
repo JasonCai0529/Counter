@@ -14,14 +14,13 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { AUDIO_MAX_MS } from '../../../domain/reward/types';
-import { FONT, color, RAMP } from '../../../shared/theme';
+import { createStyles, FONT, withAlpha } from '../../../shared/theme';
 import { CounterParticles } from './CounterParticles';
 
 /** Backstop: if the end event never arrives, the reward still lets go. */
 const GRACE_MS = 1500;
 /** The burst re-fires on this beat, so the clip stays a celebration. */
 const BURST_EVERY_MS = 1400;
-const RIM = RAMP[RAMP.length - 1]!;
 /** One value drives the arc: 0 off-stage, 1 resting, 2 thrown clear. */
 const OFF = 0;
 const REST = 1;
@@ -53,6 +52,7 @@ function arcStyle(p: number) {
  * lands first, then the frame arrives on a single arc and leaves along it.
  */
 export function AudioReward({ uri, name, durationMs, onDone, reduceMotion }: { uri: string; name: string; durationMs: number | null; onDone: () => void; reduceMotion: boolean }) {
+  const styles = useStyles();
   const [leaving, setLeaving] = useState(false);
   const exited = useRef(false);
   const leave = useCallback(() => setLeaving(true), []);
@@ -156,7 +156,7 @@ export function AudioReward({ uri, name, durationMs, onDone, reduceMotion }: { u
 }
 
 const FRAME = 26;
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, progress }) => ({
   backdrop: { flex: 1, backgroundColor: color.mediaScrim },
   hit: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 },
   center: { width: '100%', alignItems: 'center', justifyContent: 'center' },
@@ -167,10 +167,10 @@ const styles = StyleSheet.create({
     maxHeight: '72%',
     borderRadius: FRAME,
     borderWidth: 1.5,
-    borderColor: 'rgba(90,121,217,0.55)',
+    borderColor: withAlpha(progress.ramp[progress.ramp.length - 1]!, 0.55),
     padding: 4,
-    backgroundColor: '#0E1512',
-    shadowColor: RIM,
+    backgroundColor: color.backPanel,
+    shadowColor: progress.ramp[progress.ramp.length - 1],
     shadowOpacity: 0.34,
     shadowRadius: 30,
     shadowOffset: { width: 0, height: 0 },
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   matte: { flex: 1, borderRadius: FRAME - 7, overflow: 'hidden', backgroundColor: '#040705', alignItems: 'center', justifyContent: 'center' },
   audio: { width: '100%', paddingHorizontal: 26, gap: 20, alignItems: 'center' },
   audioName: { color: color.onScrim, fontSize: 21, fontWeight: '700', textAlign: 'center', lineHeight: 28 },
-  track: { width: '100%', height: 4, borderRadius: 2, backgroundColor: 'rgba(244,246,247,0.18)', overflow: 'hidden' },
-  trackFill: { height: '100%', borderRadius: 2, backgroundColor: RIM },
-  caption: { fontFamily: FONT.display, color: 'rgba(244,246,247,0.6)', fontSize: 13, fontWeight: '600' },
-});
+  track: { width: '100%', height: 4, borderRadius: 2, backgroundColor: withAlpha(color.onScrim, 0.18), overflow: 'hidden' },
+  trackFill: { height: '100%', borderRadius: 2, backgroundColor: progress.ramp[progress.ramp.length - 1] },
+  caption: { fontFamily: FONT.display, color: withAlpha(color.onScrim, 0.6), fontSize: 13, fontWeight: '600' },
+}));

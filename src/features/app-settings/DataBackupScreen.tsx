@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import { haptics } from '../../platform/haptics/haptics';
@@ -27,10 +26,12 @@ import {
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { plural } from '../../shared/formatting/numbers';
-import { color, space, type } from '../../shared/theme';
+import { createStyles, space, useTheme } from '../../shared/theme';
 
 /** Settings → Data & backup (docs/08): explicit backup, replacement restore, Delete All. */
 export function DataBackupScreen() {
+  const styles = useStyles();
+  const { type } = useTheme();
   const db = useDb();
   const qc = useQueryClient();
   const services = useCounterServices();
@@ -167,7 +168,7 @@ export function DataBackupScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   card: { gap: space.xs },
   status: { ...type.secondary, color: color.textPrimary },
-});
+}));

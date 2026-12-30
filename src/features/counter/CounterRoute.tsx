@@ -6,13 +6,14 @@ import type { CounterReadModel } from '../../data/queries/readModels';
 import { useCounterDetail } from '../../services/queries';
 import { EmptyState, ErrorState, LoadingState, PrimaryButton, Screen } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
-import { color } from '../../shared/theme';
+import { useTheme } from '../../shared/theme';
 
 /**
  * Loads a Counter for any counter/[counterId] route and fails safely when the
  * ID is missing or deleted (docs/07 router tests).
  */
 export function WithCounter({ id, children, chromeless }: { id: string | undefined; children: (detail: CounterReadModel) => ReactNode; chromeless?: boolean }) {
+  const { color } = useTheme();
   const q = useCounterDetail(id);
   if (q.isPending) {
     return (

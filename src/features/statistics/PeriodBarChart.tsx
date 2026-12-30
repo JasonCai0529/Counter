@@ -6,7 +6,7 @@ import Svg, { G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { type ChartBar, groupStarts } from '../../domain/statistics/statistics';
 import { haptics } from '../../platform/haptics/haptics';
 import { formatValue } from '../../shared/formatting/numbers';
-import { color, rampAt, space, TARGETLESS_FILL, type } from '../../shared/theme';
+import { createStyles, space, useTheme } from '../../shared/theme';
 
 const PLOT_H = 128;
 const TOP_PAD = 18;
@@ -49,6 +49,8 @@ export function PeriodBarChart({
   format?: (n: number) => string;
   caption: string;
 }) {
+  const styles = useStyles();
+  const { color, progress: ramps } = useTheme();
   const [selected, setSelected] = useState<number | null>(null);
   const selectedRef = useRef<number | null>(null);
   const max = Math.max(1, target ?? 0, ...bars.map((b) => b.total)) * 1.08;
@@ -114,7 +116,8 @@ export function PeriodBarChart({
           {bars.map((b, i) => {
             const x = xOf(i);
             const h = b.total > 0 ? Math.max(3, baseline - yOf(b.total)) : 0;
-            const fill = target != null ? rampAt(Math.min(1, b.total / target)) : TARGETLESS_FILL;
+            const fill =
+              target != null ? ramps.at(Math.min(1, b.total / target)) : ramps.targetless;
             const d =
               h > 0
                 ? barPath(x, baseline - h, barW, h)
@@ -247,8 +250,8 @@ export function PeriodBarChart({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   readout: { minHeight: 22, marginBottom: space.xs },
   readoutText: { ...type.caption, fontWeight: '600' },
   readoutPicked: { color: color.textPrimary, fontWeight: '700' },
-});
+}));

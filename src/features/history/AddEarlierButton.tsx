@@ -1,11 +1,12 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import { Icon } from '../../shared/components';
-import { color, radius, space } from '../../shared/theme';
+import { createStyles, radius, space } from '../../shared/theme';
 
 /** The quiet way into earlier-day logging from History (D-036). */
 export function AddEarlierButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -20,7 +21,7 @@ export function AddEarlierButton({ label, onPress }: { label: string; onPress: (
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   pill: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -34,4 +35,4 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: color.surface },
   label: { color: color.accent, fontSize: 15, fontWeight: '700' },
-});
+}));

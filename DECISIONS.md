@@ -616,3 +616,27 @@ The launch screen is now the plain background, because the build starts from not
 **Status:** Accepted. Release simulator (iOS 26.5) recordings checked for daily, weekly and a video reward; device check on the iPhone (iOS 27) pending.
 
 **Smoothness (2026-12-29):** the user found it laggy and bumpy on the phone. Fixes: the page tilted away from the viewer and so hid behind the Done page for the first part of the tear (it now lifts toward the viewer); the tear's motion is built from smooth curves (a peel that eases in and out, then a drop that gathers speed) instead of straight segments between key poses; the page and tear are timed on the UI thread from the ceremony's start instead of by JS timers; the page is mounted ahead of time instead of at the crossing; no layer clips its children while turning in 3D; the page settles with less overshoot.
+
+## D-053 — User-chosen colour themes
+
+**Decision:** Settings → Appearance → Theme offers six light themes, applied live across the whole app (like choosing a theme colour in Chrome) and kept between launches. The user asked for harmonious sets with distinct feelings; the green→indigo palette stays as the default, so nobody's app changes unless they choose.
+
+| Theme | Feeling | Ring runs |
+|---|---|---|
+| Evergreen (default) | Calm and grounded | green → teal → indigo (unchanged) |
+| Ocean | Clear and fresh | teal → cobalt |
+| Dusk | Dreamy and quiet | periwinkle → violet → orchid |
+| Blossom | Gentle and kind | coral rose → magenta |
+| Ember | Warm and energetic | amber → vermilion |
+| Graphite | Focused and minimal | slate grey → blue |
+
+**How the themes were made:** each non-default theme reuses Evergreen's OKLCH lightness and chroma bands (ring, text, button face, button base, ground, tints) with its own hue path, clamped to the sRGB gamut. That keeps visual weight equal across themes and lets one set of contrast rules hold for all of them; unit tests enforce those rules.
+
+**What changes:** every surface, tint, accent, progress ramp, chart, calendar page, ceremony scrim and page, mini gauge and sheet backdrop. **What doesn't:** black body text, the destructive red, the note banner, the Add button's label colour, confetti, the app icon, launch screen and intro dial (they match the icon), and the Live Activity.
+
+**Architecture:** themes are immutable objects (`src/shared/theme`). `useTheme()` reads a small store; `createStyles()` builds each component's StyleSheet once per theme. Choosing a theme swaps the object, so screens re-render in place (navigation state is kept) and worklets pick up the new ramps through their closures. The choice is stored in preferences (`appearance.theme.v1`) and applied before the first frame; an unknown value falls back to Evergreen. No data or schema change.
+
+**Protected behaviour:** the Counter interaction only changes where its colours come from; timing, physics, sound, particles and the ceremony sequence are untouched.
+
+**Status:** Accepted. Release simulator (iOS 26.5): every theme photographed on Dashboard, Counter, History, Statistics, Today's tasks, Settings and Create; ceremony checked in Dusk and Ember; Maestro 23 (new) plus 01, 02, 07, 08, 09, 11, 13, 17, 19 pass. iPhone check pending.
+

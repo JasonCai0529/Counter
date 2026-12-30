@@ -1,8 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import { Icon } from '../../shared/components';
-import { color, FACE_RAMP, TEXT_RAMP } from '../../shared/theme';
+import { createStyles, useTheme } from '../../shared/theme';
 import type { CountStyle } from './CreateCounterScreen';
 
 /**
@@ -19,10 +19,12 @@ const LOOK: Record<CountStyle, { glyph: string | 'play' | 'check'; step: number 
 };
 
 export function CountStyleBadge({ style, selected }: { style: CountStyle; selected: boolean }) {
+  const styles = useStyles();
+  const { color, progress: ramps } = useTheme();
   const { glyph, step } = LOOK[style];
-  const tint = selected ? color.white : TEXT_RAMP[step]!;
+  const tint = selected ? color.white : ramps.textRamp[step]!;
   return (
-    <View style={[styles.badge, selected && { backgroundColor: FACE_RAMP[step] }]}>
+    <View style={[styles.badge, selected && { backgroundColor: ramps.faceRamp[step] }]}>
       {glyph === 'play' || glyph === 'check' ? (
         <Icon name={glyph} size={glyph === 'check' ? 22 : 18} tint={tint} />
       ) : (
@@ -34,14 +36,14 @@ export function CountStyleBadge({ style, selected }: { style: CountStyle; select
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   badge: {
     width: 46,
     height: 46,
     borderRadius: 15,
-    backgroundColor: '#E3ECE6',
+    backgroundColor: color.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   glyph: { fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -0.3 },
-});
+}));

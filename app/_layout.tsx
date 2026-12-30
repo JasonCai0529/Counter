@@ -3,16 +3,20 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { markAppReady } from '@/features/intro/introGate';
 import { IntroOverlay } from '@/features/intro/IntroOverlay';
 import { AppLifecycle } from '@/platform/lifecycle/AppLifecycle';
+import { preferences } from '@/platform/preferences/preferences';
 import { DatabaseProvider } from '@/services/DatabaseProvider';
 import { ErrorState, SafeArea } from '@/shared/components';
-import { color } from '@/shared/theme';
+import { createStyles, setTheme, useTheme } from '@/shared/theme';
+
+// The chosen theme is in place before the first frame (D-053).
+setTheme(preferences.themeId());
 
 // The intro overlay hides the launch screen once it covers it (D-049).
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -26,6 +30,8 @@ function AppReady() {
 }
 
 export default function RootLayout() {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -104,6 +110,7 @@ export default function RootLayout() {
               />
               <Stack.Screen name="tasks/day/[date]" options={{ title: '' }} />
               <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
+              <Stack.Screen name="settings/theme" options={{ title: 'Theme' }} />
               <Stack.Screen name="settings/data" options={{ title: 'Data & backup' }} />
               <Stack.Screen name="settings/privacy" options={{ title: 'Privacy' }} />
             </Stack>
@@ -115,7 +122,7 @@ export default function RootLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   fill: { flex: 1 },
   boot: { flex: 1, backgroundColor: color.background },
   errorScreen: {
@@ -124,4 +131,4 @@ const styles = StyleSheet.create({
     padding: 20,
     justifyContent: 'center',
   },
-});
+}));

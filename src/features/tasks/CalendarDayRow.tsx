@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Icon, type IconName } from '../../shared/components';
 import { Text } from '../../shared/components/Text';
-import { color, space, type } from '../../shared/theme';
+import { createStyles, space, useTheme } from '../../shared/theme';
 
 /**
  * The row Earlier days and Upcoming share: a calendar page, the day's name
@@ -31,6 +31,8 @@ export function CalendarDayRow({
   accessibilityHint?: string;
   testID?: string;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <Pressable
       testID={testID}
@@ -65,7 +67,7 @@ export function CalendarDayRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -79,4 +81,4 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontSize: 17, fontWeight: '600', color: color.textPrimary },
   status: { ...type.secondary, fontVariant: ['tabular-nums'] },
   detail: { ...type.secondary, fontSize: 14, lineHeight: 19 },
-});
+}));

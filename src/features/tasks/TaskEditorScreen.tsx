@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { Counter } from '../../domain/counter/types';
@@ -33,7 +33,7 @@ import {
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { useToday } from '../../shared/hooks/useToday';
-import { color, FONT, radius, space, type } from '../../shared/theme';
+import { createStyles, FONT, radius, space, useTheme } from '../../shared/theme';
 import { askRemoveTask } from './removeTask';
 
 type Source = 'own' | 'counter';
@@ -65,6 +65,8 @@ export function TaskEditorScreen({
   /** New task: the day it goes on (default today). */
   date?: CalendarDate;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const services = useTaskServices();
   const today = useToday();
   const dashboard = useDashboard();
@@ -467,7 +469,7 @@ export function TaskEditorScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   kinds: {
     flexDirection: 'row',
     gap: 4,
@@ -508,4 +510,4 @@ const styles = StyleSheet.create({
   },
   dayLabel: { ...type.caption, color: color.textPrimary, fontSize: 15 },
   dayValue: { ...type.bodyStrong, fontSize: 15, color: color.textSecondary },
-});
+}));

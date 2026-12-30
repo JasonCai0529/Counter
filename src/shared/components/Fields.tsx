@@ -1,8 +1,8 @@
 import { forwardRef } from 'react';
-import { StyleSheet, View, type TextInputProps } from 'react-native';
+import { View, type TextInputProps } from 'react-native';
 import { Text, TextInput } from './Text';
 
-import { color, radius, space, type } from '../theme';
+import { createStyles, radius, space, useTheme } from '../theme';
 
 type FieldProps = TextInputProps & {
   label?: string;
@@ -16,6 +16,8 @@ export const TextField = forwardRef<TextInput, FieldProps>(function TextField(
   { label, hint, error, maxLengthCounter, style, value, ...rest },
   ref,
 ) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <View style={styles.wrap}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
@@ -50,6 +52,7 @@ export const TextField = forwardRef<TextInput, FieldProps>(function TextField(
 });
 
 export const NumericField = forwardRef<TextInput, FieldProps>(function NumericField(props, ref) {
+  const styles = useStyles();
   return (
     <TextField
       ref={ref}
@@ -61,7 +64,7 @@ export const NumericField = forwardRef<TextInput, FieldProps>(function NumericFi
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   wrap: { gap: space.xs },
   label: { ...type.caption, color: color.textPrimary, fontSize: 15 },
   input: {
@@ -79,4 +82,4 @@ const styles = StyleSheet.create({
   hint: { ...type.caption, fontWeight: '500', flex: 1 },
   error: { ...type.caption, color: color.destructive, flex: 1 },
   counter: { ...type.caption, fontWeight: '500', fontVariant: ['tabular-nums'] },
-});
+}));

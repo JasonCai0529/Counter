@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { TaskDayReadModel } from '../../data/queries/readModels';
 import { Icon, ScalePressable } from '../../shared/components';
-import { color, PROGRESS_TRACK, radius, rampAt, space, type } from '../../shared/theme';
+import { createStyles, radius, space, useTheme } from '../../shared/theme';
 import { daySummaryLine, taskProgressLabel } from '../tasks/TaskVisuals';
 
 /**
@@ -12,6 +12,8 @@ import { daySummaryLine, taskProgressLabel } from '../tasks/TaskVisuals';
  * a quiet invitation, never a nag.
  */
 export function TodayTasksCard({ day, onPress }: { day: TaskDayReadModel; onPress: () => void }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const { tasks, summary } = day;
   if (tasks.length === 0) {
     return (
@@ -82,6 +84,8 @@ export function TaskMarks({
   tasks: readonly Pick<TaskDayReadModel['tasks'][number], 'done' | 'fraction'>[];
   height?: number;
 }) {
+  const styles = useStyles();
+  const { progress: ramps } = useTheme();
   const shown = tasks.slice(0, MAX_MARKS);
   const n = shown.length;
   return (
@@ -91,7 +95,7 @@ export function TaskMarks({
       importantForAccessibility="no-hide-descendants"
     >
       {shown.map((t, i) => {
-        const tone = rampAt(n === 1 ? 1 : (i + 1) / n);
+        const tone = ramps.at(n === 1 ? 1 : (i + 1) / n);
         const p = Math.max(0, Math.min(1, t.fraction));
         return (
           <View
@@ -100,7 +104,7 @@ export function TaskMarks({
               styles.mark,
               {
                 height: t.done ? height : Math.round(height * (0.38 + 0.42 * p)),
-                backgroundColor: t.done || p > 0 ? tone : PROGRESS_TRACK,
+                backgroundColor: t.done || p > 0 ? tone : ramps.track,
                 opacity: t.done || p === 0 ? 1 : 0.5,
               },
             ]}
@@ -111,7 +115,7 @@ export function TaskMarks({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -139,9 +143,9 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#E3ECE6',
+    backgroundColor: color.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   inviteText: { flex: 1, gap: 2 },
-});
+}));

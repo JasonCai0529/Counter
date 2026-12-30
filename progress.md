@@ -185,3 +185,9 @@
 - CeremonyPage: lifts toward the viewer (it hid behind the Done page while tilting away); peel and drop as smooth curves; band rounds its own corners (no clipping); memoised and pre-mounted on targeted Counters.
 - Controller: page spring and tear timing started on the UI thread with `withDelay` at the ceremony's start; JS steps keep only the haptic and the Reduce Motion end state. Page spring damping 15 → 20.
 - Checks: 178 unit pass; Release simulator recording checked at 30 fps; Maestro 01, 07, 09, 11, 17 pass.
+
+## 2026-12-29: Colour themes (D-053)
+- Theme system: `palettes.ts` (six themes' raw colours), `theme.ts` (derived tokens, `ON_PROGRESS`, `withAlpha`), `themeStore.ts` (`useTheme`, `setTheme`), `createStyles.ts`. Static `color`, `type` and ramp exports removed; 62 files moved to `useTheme`/`createStyles`; leftover hex values became tokens (accentSoft, accentSelected, tick, gauge tones, pageUnder, statusHit, backPanel, notice).
+- Settings → Appearance → Theme (`ThemeScreen`): live preview, six dial swatches; stored in preferences, applied before first render. Intro veil and dial keep the launch colours.
+- Tests: `shared/theme/__tests__/themes.test.ts` (48: completeness, contrast per theme, distinct accents, Evergreen unchanged, store and style cache). 226 unit, 128 integration pass. Release simulator screenshots of all six themes on seven screens and the ceremony; Maestro 23 (new), 01, 02, 07, 08, 09, 11, 13, 17, 19 pass.
+

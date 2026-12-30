@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
-import { type StyleProp, StyleSheet, type TextStyle, View } from 'react-native';
+import { type StyleProp, type TextStyle, View } from 'react-native';
 import { Text } from '../../../shared/components/Text';
 import Animated, { type AnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { liveMinutes } from '../../../domain/timer/session';
 import { formatDuration, formatDurationWorklet, formatStopwatch } from '../../../shared/formatting/duration';
 import { useTicker } from '../../../shared/hooks/useTicker';
-import { FONT, color } from '../../../shared/theme';
+import { createStyles, FONT } from '../../../shared/theme';
 import { AnimatedProgressNumber } from '../interaction/AnimatedProgressNumber';
 import { RING_HOLE } from '../interaction/CounterProgressRing';
 
@@ -37,6 +37,7 @@ type Props = {
  * Only this component re-renders per tick, never the Counter screen.
  */
 export function TimerReadout({ runningSince, windowStartMs, base, oneSitting, target, displayed, ringTarget, initial, periodWord, numberStyle }: Props) {
+  const styles = useStyles();
   const running = runningSince != null;
   const now = useTicker(running);
   const session = running ? liveMinutes(runningSince, now, runningSince) : 0;
@@ -66,10 +67,10 @@ export function TimerReadout({ runningSince, windowStartMs, base, oneSitting, ta
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   wrap: { alignItems: 'center' },
   big: { fontFamily: FONT.display, color: color.textPrimary, fontSize: 60, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'center', width: RING_HOLE, padding: 0 },
   bigLong: { fontSize: 50 },
   idle: { fontSize: 52 },
   caption: { marginTop: -2, color: color.textSecondary, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
-});
+}));

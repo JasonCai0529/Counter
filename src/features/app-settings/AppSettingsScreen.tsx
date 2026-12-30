@@ -1,10 +1,10 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Linking, StyleSheet } from 'react-native';
+import { Linking } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import { Group, Row, Screen, Section } from '../../shared/components';
-import { type } from '../../shared/theme';
+import { createStyles, useTheme } from '../../shared/theme';
 
 /**
  * Public privacy-policy URL, set in app.json → expo.extra.privacyPolicyUrl
@@ -16,8 +16,21 @@ export const PRIVACY_POLICY_URL: string | null =
   null;
 
 export function AppSettingsScreen() {
+  const styles = useStyles();
+  const theme = useTheme();
   return (
     <Screen>
+      <Section title="Appearance">
+        <Group>
+          <Row
+            label="Theme"
+            value={theme.name}
+            chevron
+            onPress={() => router.push('/settings/theme')}
+            testID="theme-link"
+          />
+        </Group>
+      </Section>
       <Section title="Your data">
         <Group>
           <Row
@@ -56,6 +69,6 @@ export function AppSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ type }) => ({
   foot: { ...type.caption, fontWeight: '500', textAlign: 'center' },
-});
+}));

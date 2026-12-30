@@ -14,7 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Line } from 'react-native-svg';
 
-import { color } from '../../shared/theme';
+import { themeById } from '../../shared/theme';
 import { markIntroRevealed, useAppReady } from './introGate';
 import {
   buildEndMs,
@@ -146,9 +146,12 @@ export function IntroOverlay() {
   );
 }
 
+/** Matches the native launch screen, which keeps the original colours in every theme. */
+const LAUNCH_BACKGROUND = themeById('evergreen').color.background;
+
 const styles = StyleSheet.create({
   veil: {
-    backgroundColor: color.background,
+    backgroundColor: LAUNCH_BACKGROUND,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,

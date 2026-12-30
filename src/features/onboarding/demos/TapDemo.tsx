@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { haptics } from '../../../platform/haptics/haptics';
-import { FONT, color, textRampAt } from '../../../shared/theme';
+import { createStyles, FONT, useTheme, withAlpha } from '../../../shared/theme';
 import { CounterAddButton } from '../../counter/interaction/CounterAddButton';
 import { CounterParticles } from '../../counter/interaction/CounterParticles';
 
@@ -27,6 +27,8 @@ const GHOST_LIMIT = 6;
  * real tap, but silent — haptics belong to the person's own taps).
  */
 export function TapDemo({ active, reduceMotion }: { active: boolean; reduceMotion: boolean }) {
+  const styles = useStyles();
+  const { color, progress: ramps } = useTheme();
   const [count, setCount] = useState(0);
   const [mine, setMine] = useState(false);
   const press = useSharedValue(0);
@@ -141,7 +143,7 @@ export function TapDemo({ active, reduceMotion }: { active: boolean; reduceMotio
       <Animated.Text
         style={[
           styles.count,
-          { color: count === 0 ? color.textPrimary : textRampAt(count / FILL_AT) },
+          { color: count === 0 ? color.textPrimary : ramps.textAt(count / FILL_AT) },
           countStyle,
         ]}
         accessibilityLiveRegion="polite"
@@ -171,7 +173,7 @@ export function TapDemo({ active, reduceMotion }: { active: boolean; reduceMotio
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color }) => ({
   zone: { alignSelf: 'stretch', alignItems: 'center', gap: 6 },
   count: {
     fontFamily: FONT.display,
@@ -190,8 +192,8 @@ const styles = StyleSheet.create({
     borderRadius: 23,
     backgroundColor: 'rgba(255,255,255,0.88)',
     borderWidth: 2.5,
-    borderColor: 'rgba(8,32,21,0.5)',
-    shadowColor: '#082015',
+    borderColor: withAlpha(color.scrim, 0.5),
+    shadowColor: color.scrim,
     shadowOpacity: 0.25,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },
@@ -207,4 +209,4 @@ const styles = StyleSheet.create({
     borderColor: color.white,
   },
   hint: { fontSize: 15, fontWeight: '600', color: color.textSecondary },
-});
+}));

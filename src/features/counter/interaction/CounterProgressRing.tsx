@@ -3,7 +3,7 @@ import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { type AnimatedStyle, type SharedValue, useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
 import Svg, { Line, Path } from 'react-native-svg';
 
-import { PROGRESS_TRACK, rampAt } from '../../../shared/theme';
+import { useTheme } from '../../../shared/theme';
 
 /**
  * The signature gauge (protected; geometry ported unchanged from the
@@ -33,7 +33,6 @@ const END = SWEEP / 2;
 /** Usable width inside the ring. */
 export const RING_HOLE = RING_SIZE - STROKE * 2;
 const GAP_SLOT = 48;
-const TICK = '#14402E';
 const TICK_W = 2.5;
 /** Marks float mid-band so the arc's edges stay unbroken. */
 const TICK_LEN = 12;
@@ -72,10 +71,10 @@ const TICKS = Array.from({ length: SECTIONS - 1 }, (_, i) => {
 const GAP_MOUTH = C - R * Math.cos((END * Math.PI) / 180);
 const GAP_FLOOR = C + R;
 const GAP_MID = (GAP_MOUTH + GAP_FLOOR) / 2;
-const SLICES = Array.from({ length: SEGMENTS }, (_, i) => {
+const SLICE_PATHS = Array.from({ length: SEGMENTS }, (_, i) => {
   const from = START + (SWEEP * i) / SEGMENTS - (i === 0 ? CAP_DEG : 0);
   const to = START + (SWEEP * (i + 1)) / SEGMENTS + (i === SEGMENTS - 1 ? CAP_DEG : OVERLAP);
-  return { d: arc(from, to), color: rampAt(i / (SEGMENTS - 1)) };
+  return arc(from, to);
 });
 
 /** Fill angles below are measured clockwise from 12 o'clock, like `polar`. */
@@ -88,10 +87,12 @@ const HALF = 180;
  * frame of the chase — the lag in fast tapping.)
  */
 const GradientBand = memo(function GradientBand() {
+  // Redraws only when the theme changes, never during a chase.
+  const { progress: ramps } = useTheme();
   return (
     <Svg width={RING_SIZE} height={RING_SIZE}>
-      {SLICES.map((s, i) => (
-        <Path key={i} d={s.d} stroke={s.color} strokeWidth={STROKE} strokeLinecap="butt" fill="none" />
+      {SLICE_PATHS.map((d, i) => (
+        <Path key={i} d={d} stroke={ramps.at(i / (SEGMENTS - 1))} strokeWidth={STROKE} strokeLinecap="butt" fill="none" />
       ))}
     </Svg>
   );
@@ -186,7 +187,8 @@ type Props = {
   solid?: boolean;
 };
 
-export function CounterProgressRing({ progress, pulse, targetless, children, footer, tickColor = TICK, solid }: Props) {
+export function CounterProgressRing({ progress, pulse, targetless, children, footer, tickColor, solid }: Props) {
+  const { color, progress: ramps } = useTheme();
   const ringStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pulse ? pulse.value : 1 }],
   }));
@@ -195,13 +197,13 @@ export function CounterProgressRing({ progress, pulse, targetless, children, foo
     <View style={styles.host}>
       <Animated.View style={[styles.layers, ringStyle]}>
         <Svg width={RING_SIZE} height={RING_SIZE} style={StyleSheet.absoluteFill}>
-          <Path d={TRACK_D} stroke={PROGRESS_TRACK} strokeWidth={STROKE} strokeLinecap="round" fill="none" />
+          <Path d={TRACK_D} stroke={ramps.track} strokeWidth={STROKE} strokeLinecap="round" fill="none" />
         </Svg>
         {!targetless ? <FillReveal progress={progress} /> : null}
         {!solid ? (
           <Svg width={RING_SIZE} height={RING_SIZE} style={StyleSheet.absoluteFill}>
             {TICKS.map((t, i) => (
-              <Line key={i} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke={tickColor} strokeWidth={TICK_W} strokeLinecap="round" />
+              <Line key={i} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke={tickColor ?? color.tick} strokeWidth={TICK_W} strokeLinecap="round" />
             ))}
           </Svg>
         ) : null}

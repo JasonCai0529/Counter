@@ -1,4 +1,4 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { CounterReadModel } from '../../data/queries/readModels';
@@ -16,11 +16,12 @@ import {
 import { userMessageOf } from '../../shared/errors/AppError';
 import { displayUnit, doneText, numberFormat, spokenAmount } from '../../shared/formatting/measure';
 import { formatPercent, plural } from '../../shared/formatting/numbers';
-import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
+import { createStyles, SCREEN_PADDING, space } from '../../shared/theme';
 import { PeriodBarChart } from './PeriodBarChart';
 
 /** Statistics answers "what has all of this become?" (docs/03). */
 export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
+  const styles = useStyles();
   const { counter } = detail;
   const q = useStatistics(counter);
   const { width } = useWindowDimensions();
@@ -203,7 +204,7 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   hero: { gap: 2, paddingTop: space.xs },
   heroLabel: { ...type.secondary },
   heroValue: {
@@ -215,4 +216,4 @@ const styles = StyleSheet.create({
   heroUnit: { fontSize: 22, fontWeight: '700', color: color.textSecondary },
   heroSub: { ...type.secondary, fontSize: 15 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-});
+}));

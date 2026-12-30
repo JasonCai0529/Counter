@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '../../shared/components/Text';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeArea } from '../../shared/components/SafeArea';
@@ -35,7 +35,7 @@ import {
   TextField,
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
-import { color, SCREEN_PADDING, space, type } from '../../shared/theme';
+import { createStyles, SCREEN_PADDING, space, useTheme } from '../../shared/theme';
 import { CountStyleBadge } from './CountStyleBadge';
 import type { CounterIdea } from './ideas';
 
@@ -125,6 +125,8 @@ export const REPEAT_OPTIONS = COUNTER_PERIODS.map((p) => ({
  * absent: they are introduced later, in the Counter's settings.
  */
 export function CreateCounterScreen({ idea }: { idea?: CounterIdea } = {}) {
+  const styles = useStyles();
+  const { type } = useTheme();
   const services = useCounterServices();
   const [step, setStep] = useState(0);
   const [title, setTitle] = useState(idea?.title ?? '');
@@ -396,7 +398,7 @@ export function CreateCounterScreen({ idea }: { idea?: CounterIdea } = {}) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ color, type }) => ({
   screen: { flex: 1, backgroundColor: color.background },
   fill: { flex: 1 },
   top: {
@@ -420,4 +422,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cta: { alignSelf: 'stretch' },
-});
+}));

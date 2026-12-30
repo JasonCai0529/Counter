@@ -1,11 +1,11 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { dayHeading, shortDate } from '../../domain/period/format';
 import type { TaskProgress } from '../../domain/tasks/types';
 import { formatDuration } from '../../shared/formatting/duration';
 import { formatValue } from '../../shared/formatting/numbers';
-import { PROGRESS_TRACK, rampAt } from '../../shared/theme';
+import { createStyles, useTheme } from '../../shared/theme';
 
 /** "12 of 20 reps", "best 8 of 10 reps" for an in-one-go Counter. */
 export function taskProgressLabel(t: Pick<TaskProgress, 'progress' | 'task' | 'counter'>): string {
@@ -54,15 +54,16 @@ export function TaskRing({
   done: boolean;
   size?: number;
 }) {
+  const { progress: ramps } = useTheme();
   const stroke = size >= 30 ? 3.5 : 3;
   const r = size / 2 - stroke / 2 - 0.5;
   const c = 2 * Math.PI * r;
   const p = Math.max(0, Math.min(1, fraction));
-  const tone = rampAt(p);
+  const tone = ramps.at(p);
   const mid = size / 2;
   return (
     <Svg width={size} height={size} accessibilityElementsHidden importantForAccessibility="no">
-      <Circle cx={mid} cy={mid} r={r} stroke={PROGRESS_TRACK} strokeWidth={stroke} fill="none" />
+      <Circle cx={mid} cy={mid} r={r} stroke={ramps.track} strokeWidth={stroke} fill="none" />
       {done ? <Circle cx={mid} cy={mid} r={r - stroke / 2} fill={tone} fillOpacity={0.16} /> : null}
       {p > 0 ? (
         <Circle
@@ -103,6 +104,8 @@ export function PlanBar({
   tasks: readonly Pick<TaskProgress, 'fraction'>[];
   height?: number;
 }) {
+  const styles = useStyles();
+  const { progress: ramps } = useTheme();
   if (tasks.length === 0) return null;
   return (
     <View
@@ -118,7 +121,7 @@ export function PlanBar({
                 width: `${Math.max(t.fraction * 100, 8)}%`,
                 height: '100%',
                 borderRadius: height / 2,
-                backgroundColor: rampAt(t.fraction),
+                backgroundColor: ramps.at(t.fraction),
               }}
             />
           ) : null}
@@ -128,10 +131,10 @@ export function PlanBar({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(({ progress: ramps }) => ({
   plan: { flexDirection: 'row', gap: 4, alignSelf: 'stretch' },
-  segment: { flex: 1, backgroundColor: PROGRESS_TRACK, overflow: 'hidden' },
-});
+  segment: { flex: 1, backgroundColor: ramps.track, overflow: 'hidden' },
+}));
 
 /**
  * Naming an earlier list inside a label: "yesterday’s list" reads as a
