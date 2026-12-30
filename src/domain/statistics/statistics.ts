@@ -2,6 +2,7 @@ import { combineMeasure, type Counter, type CounterGoal } from '../counter/types
 import { type CalendarDate, addDays, daysBetween, parseYMD } from '../period/calendarDate';
 import { monthLong, monthShort, shortDate, weekdayShort, windowRange } from '../period/format';
 import { isRepeating, periodContaining, type PeriodWindow } from '../period/periods';
+import type { InsightsReadModel } from './insights';
 import { type DailyAggregate, type PeriodSummary, summarizePeriods } from './periodSummaries';
 
 export type ChartBar = {
@@ -20,7 +21,8 @@ export type ChartBar = {
   isCurrent: boolean;
 };
 
-export type StatisticsReadModel = {
+/** The period-based figures, from daily totals. */
+export type PeriodStatistics = {
   currentWindow: PeriodWindow;
   currentTotal: number;
   /** All-time total, or the best attempt ever for one-go Counters. */
@@ -44,6 +46,9 @@ export type StatisticsReadModel = {
   targetEvaluatedPeriods: number | null;
   chart: { bars: ChartBar[]; target: number | null; caption: string };
 };
+
+/** Everything the Statistics screen shows: period figures plus what single entries say. */
+export type StatisticsReadModel = PeriodStatistics & { insights: InsightsReadModel };
 
 const CHART_SPAN: Record<Counter['period'], number> = {
   daily: 14,
@@ -112,7 +117,7 @@ export function computeStatistics(
   counter: Config,
   aggregates: readonly DailyAggregate[],
   today: CalendarDate,
-): StatisticsReadModel {
+): PeriodStatistics {
   const goal = counter.goal ?? 'total';
   let lifetimeTotal = 0;
   let entryCount = 0;
@@ -221,7 +226,7 @@ function lifetimeMonthlyChart(
   aggregates: readonly DailyAggregate[],
   today: CalendarDate,
   goal: CounterGoal,
-): StatisticsReadModel['chart'] {
+): PeriodStatistics['chart'] {
   const { y, m } = parseYMD(today);
   const buckets: ChartBar[] = [];
   const index = new Map<string, ChartBar>();

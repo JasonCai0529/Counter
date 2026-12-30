@@ -1,0 +1,52 @@
+# Statistics for an in-one-go Counter count every attempt, not only the best:
+# three attempts today (4, 4, 8) are 3 attempts and 16 reps in all.
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Push-ups'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'In one go.*'
+- tapOn:
+    id: 'wizard-next'
+- inputText: '10'
+- tapOn:
+    id: 'wizard-next'
+- inputText: 'reps'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Start counting'
+- tapOn:
+    id: 'add-button'
+- inputText: '4'
+- tapOn:
+    id: 'amount-submit'
+- tapOn:
+    id: 'add-button'
+- inputText: '4'
+- tapOn:
+    id: 'amount-submit'
+- tapOn:
+    id: 'add-button'
+- inputText: '8'
+- tapOn:
+    id: 'amount-submit'
+- extendedWaitUntil:
+    visible: 'Best attempt today: 8 of 10 reps in one go'
+    timeout: 3000
+- tapOn: 'Statistics'
+- assertVisible: 'Today, attempts: 3. 16 reps in all'
+- assertVisible: 'All attempts: 3. 16 reps in all'
+- assertVisible: 'Average attempt: 5.3 reps'
+- assertVisible: 'Reached 10 reps: 0. of 3 attempts'
+- assertVisible: 'Beat your best: Not yet. Your first day’s best still stands'
+- takeScreenshot: e2e/26-attempts
+- scrollUntilVisible:
+    element: 'When you’re most active appears.*'
+    direction: DOWN
+    optional: true
+- assertNotVisible: 'Your rhythm'

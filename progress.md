@@ -205,3 +205,9 @@
 - `DashboardGrid` (new): the Dashboard's tiles as one wrapping row with a hold-and-drag gesture on the grid; floating copy, hole, gliding tiles (layout transitions), hero swap, landing; preview order until the Dashboard reloads. Tiles offer Move earlier / Move later to VoiceOver. A tile's hold no longer opens Edit order.
 - `reorder.ts`: `slotAt` and `moveId` (worklets).
 - Tests: reorder (slot hit-testing, moves), dashboard (tile move actions; none with one Counter). 231 unit pass. Maestro 25 (new).
+
+## 2026-12-30: Statistics for each kind of Counter (D-056)
+- `domain/statistics/insights.ts` (new): attempts and their sum, attempts at the target, days that beat the best, average and largest entry, per active day, busiest day, current-period attempts, rhythm (weekday and part of day, after 5 active days, ties named as none).
+- `statisticsQueries.ts`: `getHourAggregates` (entries by local day and hour, from each entry's stored offset); `StatisticsReadModel` gains `insights`.
+- `features/statistics/EntryInsights.tsx` (new): "Today, attempts" tile, Attempts / Sessions / Entries section, Your rhythm / When you do it section; wired into `StatisticsScreen`.
+- Tests: insights (10), sections per kind (5), integration (2). 246 unit, 130 integration pass. Maestro 26 (new); Release simulator screenshots of one-go, weekly amount, timer, tap and check Counters.

@@ -17,6 +17,7 @@ import { userMessageOf } from '../../shared/errors/AppError';
 import { displayUnit, doneText, numberFormat, spokenAmount } from '../../shared/formatting/measure';
 import { formatPercent, plural } from '../../shared/formatting/numbers';
 import { createStyles, SCREEN_PADDING, space } from '../../shared/theme';
+import { CurrentAttemptsTile, EntrySection, RhythmSection } from './EntryInsights';
 import { PeriodBarChart } from './PeriodBarChart';
 
 /** Statistics answers "what has all of this become?" (docs/03). */
@@ -107,6 +108,9 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
             unit={unit || undefined}
             caption={repeating ? windowRange(s.currentWindow) : undefined}
           />
+          {oneGo && repeating ? (
+            <CurrentAttemptsTile counter={counter} insights={s.insights} />
+          ) : null}
           <StatTile
             label="Active days, last 30"
             value={String(s.activeDaysLast30)}
@@ -114,6 +118,8 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
           />
         </View>
       </Section>
+
+      <EntrySection counter={counter} insights={s.insights} />
 
       <Section title={repeating ? `Progress by ${noun}` : 'Progress over time'}>
         <Card>
@@ -200,6 +206,8 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
           </View>
         </Section>
       ) : null}
+
+      <RhythmSection counter={counter} insights={s.insights} />
     </Screen>
   );
 }

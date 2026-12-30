@@ -7,7 +7,7 @@ import { getCounterDetail } from '../queries/counterQueries';
 import { getDashboard } from '../queries/dashboardQueries';
 import { getPeriodHistory, getWindowTotal } from '../queries/historyQueries';
 import { listPastCounters } from '../queries/pastQueries';
-import { getStatistics } from '../queries/statisticsQueries';
+import { getHourAggregates, getStatistics } from '../queries/statisticsQueries';
 import { createCounter, setCounterStatus, updateCounter } from '../repositories/counterRepository';
 import { deleteEntry, recordProgress } from '../repositories/progressRepository';
 import { ms } from './fixtures';
@@ -153,5 +153,42 @@ describe('v4 → v5 migration', () => {
       t: 2,
     });
     await conn.close();
+  });
+});
+
+describe('statistics of single entries', () => {
+  it('counts attempts, their sum and attempts at the target for a one-go Counter', async () => {
+    const c = await pushups(30);
+    for (const v of [8, 12]) await recordProgress(db, { counterId: c.id, value: v }, T0);
+    const todays = [8, 9, 10, 10, 11, 12, 6, 7, 8, 21];
+    for (const [i, v] of todays.entries())
+      await recordProgress(db, { counterId: c.id, value: v }, T0 + DAY + i * 60_000);
+    await recordProgress(db, { counterId: c.id, value: 30 }, T0 + DAY + DAY / 4);
+    const s = (await getStatistics(db.read, c, '2026-10-12')).insights;
+    expect(s.current).toEqual({ entries: 11, sum: 132 });
+    expect(s.entries).toBe(13);
+    expect(s.sum).toBe(152);
+    expect(s.reachedTarget).toBe(1);
+    expect(s.bests).toMatchObject({ first: 12, beaten: 1, latestDate: '2026-10-12' });
+  });
+
+  it('places entries in the local hour they were logged', async () => {
+    const c = await pushups();
+    // Tests run in America/New_York: 7:30 PM local is 23:30 UTC, and 9:30 PM
+    // is already the next day in UTC.
+    for (let d = 0; d < 5; d++)
+      await recordProgress(db, { counterId: c.id, value: 5 }, ms(2026, 10, 11 + d, 19, 30));
+    await recordProgress(db, { counterId: c.id, value: 5 }, ms(2026, 10, 16, 21, 30));
+    const rows = await getHourAggregates(db.read, c.id, c.target);
+    expect(rows.map((r) => [r.date, r.hour])).toEqual([
+      ['2026-10-11', 19],
+      ['2026-10-12', 19],
+      ['2026-10-13', 19],
+      ['2026-10-14', 19],
+      ['2026-10-15', 19],
+      ['2026-10-16', 21],
+    ]);
+    const s = (await getStatistics(db.read, c, '2026-10-16')).insights;
+    expect(s.rhythm?.dayPart).toEqual({ key: 'evening', days: 5 });
   });
 });

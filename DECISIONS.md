@@ -664,3 +664,19 @@ The launch screen is now the plain background, because the build starts from not
 **How:** the tiles are one wrapping row (so any tile can glide to any place, including into and out of the top spot); one gesture on the grid, which never moves, finds the tile under the finger (a tile's own view is moved as the order changes, and moving a view ends its touch); slots are hit-tested against the frames measured when the tile was lifted; the release point counts, so a quick let-go lands where the finger is. The new order shows until the Dashboard reloads with it, and reverts if saving fails.
 
 **Status:** Accepted. Release simulator (iOS 26.5): recordings of a tile dragged into the top spot through another place, and of the top tile dragged to the bottom; Maestro 25 (new: tap opens, drag to the front and back, order kept after restart, quick swipes and a still hold change nothing). iPhone check pending. Not done: scrolling the Dashboard automatically while dragging near its edge (with many Counters, Edit order is the way to move one far).
+
+## D-056 — Statistics that fit what a Counter measures
+
+**Decision:** besides the period figures every Counter has (current period, chart, averages, best period, target hits), Statistics now shows what single entries say, chosen by the kind of Counter:
+
+- **In one go** ("Attempts", or "Sessions" for a timer): this period's attempts and what they add up to ("Today, attempts: 10, 102 push-ups in all"); all attempts and their sum; the average attempt; how many single attempts reached the target; how many times a later day beat the best so far ("Beat your best 4 times, latest Dec 28, up from 12"). Before, a one-go Counter only showed its best, so a day of ten tries looked like one.
+- **Amounts** ("Entries") and **timers** ("Sessions"): the average entry or session, the largest entry or longest session, the amount per active day, and the busiest day (for daily Counters, whose best day is already shown, entries or sessions a day instead).
+- **Taps**: the amount per active day and, unless daily, the busiest day. No entry section: every tap is one.
+- **Check**: no entry section; done or not done has nothing to average.
+- **Every kind** ("Your rhythm", or "When you do it" for check Counters), after 5 active days: the weekday and the part of the day (early morning, morning, afternoon, evening, night) with the most active days, or "Any day" / "It varies" when none stands out.
+
+**Rules:** all of it is derived from raw entries (no new columns). Rhythm counts days, not entries, so 30 taps in one sitting count once. An entry's hour is its own local hour, from the offset stored with it, so travel doesn't move old entries. Streaks are still not shown.
+
+**How:** one extra SQL query groups a Counter's entries by local day and hour (sum, largest, count, attempts at the target); `domain/statistics/insights.ts` turns it into the figures; `features/statistics/EntryInsights.tsx` chooses the sections.
+
+**Status:** Accepted. Unit (insights, sections for each kind), integration (attempt sums, local hours across UTC midnight) and Maestro 26 (new). Release simulator screenshots of all five kinds.
