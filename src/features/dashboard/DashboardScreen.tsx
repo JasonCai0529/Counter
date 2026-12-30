@@ -14,10 +14,10 @@ import { refreshAfterWrites, useCounterServices } from '../../services/useCounte
 import {
   CalendarLeaf,
   ErrorState,
-  Group,
+  Icon,
   IconButton,
+  type IconName,
   LoadingState,
-  Row,
   SafeArea,
   Section,
   TextButton,
@@ -278,21 +278,21 @@ export function DashboardScreen() {
 
         {!empty && !reordering ? (
           <View style={styles.pad}>
-            <Group style={styles.links}>
-              <Row
+            <View style={styles.bar}>
+              <BarLink
+                icon="archive"
                 label="Past Counters"
-                value={data.pastCount > 0 ? String(data.pastCount) : undefined}
-                chevron
+                count={data.pastCount}
                 onPress={() => router.push('/past')}
                 testID="past-link"
               />
-              <Row
+              <BarLink
+                icon="gear"
                 label="Settings"
-                chevron
                 onPress={() => router.push('/settings')}
                 testID="settings-link"
               />
-            </Group>
+            </View>
           </View>
         ) : null}
       </ScrollView>
@@ -333,6 +333,48 @@ function chunk<T>(list: T[], n: number): T[][] {
   return out;
 }
 
+/** One item of the bottom bar, styled like the Counter screen's History/Statistics bar. */
+function BarLink({
+  icon,
+  label,
+  count = 0,
+  onPress,
+  testID,
+}: {
+  icon: IconName;
+  label: string;
+  /** Shown as a small badge on the icon when there is something inside. */
+  count?: number;
+  onPress: () => void;
+  testID: string;
+}) {
+  const styles = useStyles();
+  const { color } = useTheme();
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.barItem, pressed && styles.barPressed]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={count > 0 ? `${label}, ${count}` : label}
+      testID={testID}
+    >
+      <View>
+        <Icon name={icon} size={19} tint={color.accent} strokeWidth={2} />
+        {count > 0 ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText} maxFontSizeMultiplier={1}>
+              {count > 99 ? '99+' : count}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+      <Text style={styles.barText} maxFontSizeMultiplier={1.1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const useStyles = createStyles(({ color, type }) => ({
   screen: { flex: 1, backgroundColor: color.background },
   scroll: { paddingBottom: space.x4, gap: space.xl },
@@ -354,7 +396,31 @@ const useStyles = createStyles(({ color, type }) => ({
   // smaller than its padding, so the spacer carries the same padding or the
   // lone tile would come out wider than the column above it.
   gridSpacer: { flex: 1, paddingHorizontal: space.md },
-  links: { backgroundColor: color.white },
+  bar: { flexDirection: 'row', padding: 4, borderRadius: 18, backgroundColor: color.white },
+  barItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    minHeight: 48,
+    paddingVertical: 5,
+    borderRadius: 14,
+  },
+  barPressed: { backgroundColor: color.pressed },
+  barText: { color: color.accent, fontSize: 13, fontWeight: '700' },
+  badge: {
+    position: 'absolute',
+    top: -5,
+    left: 13,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 4,
+    borderRadius: 8,
+    backgroundColor: color.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: color.onAccent, fontSize: 10, fontWeight: '800' },
   activity: {
     flexDirection: 'row',
     alignItems: 'center',

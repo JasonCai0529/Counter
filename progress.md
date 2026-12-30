@@ -196,3 +196,7 @@
 - `BottomSheet`: pan to close (follows the finger, backdrop fades, closes past 25 % or on a flick, else springs back); `SheetScrollView` scrolls to the top before the sheet moves; VoiceOver escape closes. The four sheets use `SheetScrollView` for their bodies.
 - `RewardNudge`: swipe down dismisses the card.
 - Tests: gesture-handler jest setup in `test/setup.ts`; 226 unit pass. Maestro 24 (new) passes; native swipes (Counter edge-back, task editor swipe-down) checked.
+
+## 2026-12-29: Dashboard bottom bar
+- Past Counters and Settings are now an icon bar (archive and gear, small captions) styled like the Counter screen's History/Statistics bar; the number of past Counters shows as a badge on the archive icon. Replaces the plain grouped rows.
+- Checks: typecheck, lint, 226 unit pass; Release simulator screenshot; Maestro 03, 04, 08, 23 pass.
