@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text, TextInput } from '../../shared/components/Text';
 
 import type { Counter } from '../../domain/counter/types';
@@ -9,6 +9,7 @@ import type { ProgressEntry } from '../../domain/progress/types';
 import { NOTE_MAX, normalizeNote, parseAmount } from '../../domain/progress/rules';
 import {
   BottomSheet,
+  SheetScrollView,
   DayField,
   DurationField,
   type DurationParts,
@@ -109,7 +110,7 @@ export function EntrySheet({
         <TextButton label="Cancel" onPress={onCancel} tone="subtle" />
       </View>
 
-      <ScrollView
+      <SheetScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.body}
         bounces={false}
@@ -201,7 +202,7 @@ export function EntrySheet({
             {shown}
           </Text>
         ) : null}
-      </ScrollView>
+      </SheetScrollView>
 
       <PrimaryButton
         label="Save changes"

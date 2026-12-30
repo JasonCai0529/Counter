@@ -640,3 +640,15 @@ The launch screen is now the plain background, because the build starts from not
 
 **Status:** Accepted. Release simulator (iOS 26.5): every theme photographed on Dashboard, Counter, History, Statistics, Today's tasks, Settings and Create; ceremony checked in Dusk and Ember; Maestro 23 (new) plus 01, 02, 07, 08, 09, 11, 13, 17, 19 pass. iPhone check pending.
 
+
+## D-054 — Swipe down to close
+
+**Decision:** every slide-up sheet (Add progress, logging an earlier day, editing a History entry, a task's sheet) closes when pulled down, like an iOS sheet, as well as with its Cancel or Done button and a tap on the dimmed backdrop. Closing this way discards what was typed, exactly as Cancel does. The reward card on the Counter screen ("Make this moment yours") also goes away when swiped down, like its close button.
+
+**Feel:** the sheet follows the finger and the backdrop lightens with it. Released past a quarter of its height, or flicked down, it slides away; otherwise it springs back. A drag must move 12 points down before it counts, so taps on fields and buttons are unaffected; a sideways drag stays with horizontal lists (the day chips). A drag inside the sheet's scrolling body first scrolls the content to its top and only then moves the sheet (`SheetScrollView`). VoiceOver's escape gesture also closes a sheet.
+
+**Already swipeable, left as is:** the task editor and Repeat a list (native iOS sheets: swipe down), every pushed screen including the Counter screen (swipe from the left edge), and Create Counter (swipe right goes back a question).
+
+**Not added:** the Undo bar and notices leave on their own after a few seconds, and an early swipe on Undo could hide it by mistake; the ceremony, reward sound and video already close with a tap anywhere and are protected behaviour; Create Counter stays a full-screen page without swipe-down so a stray drag can't lose its answers.
+
+**Status:** Accepted. Release simulator (iOS 26.5): Maestro 24 (new) and a recording of a short pull (springs back) and a long pull from the middle of the sheet (closes). iPhone check pending.

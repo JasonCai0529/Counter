@@ -1,13 +1,28 @@
 import { forwardRef, useImperativeHandle, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  FadeInDown,
+  FadeOutDown,
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { Icon } from '../../shared/components';
 import { createStyles, space, useTheme } from '../../shared/theme';
 
 /** Sits above the History/Statistics/Reward links so they stay reachable. */
 const LINKS_CLEARANCE = 52;
+/** Pulled down this far (points), or flicked down, the card goes away, like "Not now". */
+const SWIPE_CLOSE = 40;
+const SWIPE_VELOCITY = 600;
+/** How far the card travels and fades as it is swiped away. */
+const SWIPE_OUT = 120;
 
 export type RewardNudgeHandle = { show: () => void; hide: () => void };
 
@@ -23,55 +38,91 @@ export const RewardNudge = forwardRef<
   const styles = useStyles();
   const { color } = useTheme();
   const [visible, setVisible] = useState(false);
-  useImperativeHandle(ref, () => ({ show: () => setVisible(true), hide: () => setVisible(false) }), []);
+  const drag = useSharedValue(0);
+  useImperativeHandle(
+    ref,
+    () => ({
+      show: () => {
+        drag.set(0);
+        setVisible(true);
+      },
+      hide: () => setVisible(false),
+    }),
+    [drag],
+  );
+
+  // Swiping the card down dismisses it, as the close button does.
+  const swipe = Gesture.Pan()
+    .activeOffsetY(10)
+    .failOffsetY(-10)
+    .onUpdate((e) => {
+      drag.set(Math.max(0, e.translationY));
+    })
+    .onEnd((e) => {
+      if (drag.get() > SWIPE_CLOSE || (e.velocityY > SWIPE_VELOCITY && drag.get() > 0)) {
+        drag.set(
+          withTiming(SWIPE_OUT, { duration: 160 }, (done) => {
+            if (done) runOnJS(setVisible)(false);
+          }),
+        );
+      } else {
+        drag.set(withSpring(0, { damping: 20, stiffness: 260 }));
+      }
+    });
+  const dragStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: drag.get() }],
+    opacity: interpolate(drag.get(), [0, SWIPE_OUT], [1, 0], 'clamp'),
+  }));
+
   if (!visible) return null;
   return (
     <Animated.View
       entering={FadeInDown.duration(320)}
       exiting={FadeOutDown.duration(200)}
-      style={[styles.card, { bottom: bottomInset + LINKS_CLEARANCE }]}
+      style={[styles.place, { bottom: bottomInset + LINKS_CLEARANCE }]}
       accessibilityViewIsModal={false}
     >
-      <View style={styles.badge}>
-        <Icon name="gift" size={22} tint={color.onAccent} />
-      </View>
-      <View style={styles.copy}>
-        <Text style={styles.title}>Make this moment yours</Text>
-        <Text style={styles.body}>
-          Add a video or sound that plays every time you reach {target}.
-        </Text>
-        <Pressable
-          onPress={() => {
-            setVisible(false);
-            onAdd();
-          }}
-          style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
-          accessibilityRole="button"
-          accessibilityLabel="Add a reward clip"
-          testID="reward-nudge-add"
-        >
-          <Text style={styles.actionText}>Add a reward clip</Text>
-        </Pressable>
-      </View>
-      <Pressable
-        onPress={() => setVisible(false)}
-        hitSlop={10}
-        style={styles.close}
-        accessibilityRole="button"
-        accessibilityLabel="Not now"
-      >
-        <Icon name="close" size={18} tint={color.textSecondary} />
-      </Pressable>
+      <GestureDetector gesture={swipe}>
+        <Animated.View style={[styles.card, dragStyle]}>
+          <View style={styles.badge}>
+            <Icon name="gift" size={22} tint={color.onAccent} />
+          </View>
+          <View style={styles.copy}>
+            <Text style={styles.title}>Make this moment yours</Text>
+            <Text style={styles.body}>
+              Add a video or sound that plays every time you reach {target}.
+            </Text>
+            <Pressable
+              onPress={() => {
+                setVisible(false);
+                onAdd();
+              }}
+              style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Add a reward clip"
+              testID="reward-nudge-add"
+            >
+              <Text style={styles.actionText}>Add a reward clip</Text>
+            </Pressable>
+          </View>
+          <Pressable
+            onPress={() => setVisible(false)}
+            hitSlop={10}
+            style={styles.close}
+            accessibilityRole="button"
+            accessibilityLabel="Not now"
+          >
+            <Icon name="close" size={18} tint={color.textSecondary} />
+          </Pressable>
+        </Animated.View>
+      </GestureDetector>
     </Animated.View>
   );
 });
 
 const useStyles = createStyles(({ color }) => ({
+  place: { position: 'absolute', left: space.md, right: space.md, zIndex: 5 },
   card: {
-    position: 'absolute',
-    left: space.md,
-    right: space.md,
-    zIndex: 5,
     flexDirection: 'row',
     gap: space.sm,
     padding: space.md,

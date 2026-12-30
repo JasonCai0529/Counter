@@ -1,12 +1,12 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text, TextInput } from '../../../shared/components/Text';
 
 import { earliestLoggableMs, NOTE_MAX, normalizeNote, parseAmount, validateLoggedAt } from '../../../domain/progress/rules';
 import type { Counter } from '../../../domain/counter/types';
 import { formatDateTime } from '../../../shared/formatting/time';
-import { BottomSheet, DurationField, type DurationParts, PrimaryButton, TextButton, TextField } from '../../../shared/components';
+import { BottomSheet, SheetScrollView, DurationField, type DurationParts, PrimaryButton, TextButton, TextField } from '../../../shared/components';
 import { formatDuration, minutesFromParts } from '../../../shared/formatting/duration';
 import { formatValue } from '../../../shared/formatting/numbers';
 import { createStyles, space, useTheme } from '../../../shared/theme';
@@ -58,7 +58,7 @@ export function AmountEntrySheet({ visible, counter, onCancel, onSubmit }: { vis
         </Text>
         <TextButton label="Cancel" onPress={onCancel} tone="subtle" />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} bounces={false}>
+      <SheetScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} bounces={false}>
         {timed ? (
           <View style={styles.amountBlock}>
             <DurationField
@@ -135,7 +135,7 @@ export function AmountEntrySheet({ visible, counter, onCancel, onSubmit }: { vis
         ) : (
           <TextButton label="More options" onPress={() => setMore(true)} accessibilityLabel="More options: date and time" />
         )}
-      </ScrollView>
+      </SheetScrollView>
       <PrimaryButton
         label={timed ? (oneGo ? 'Log session' : 'Add time') : oneGo ? 'Log attempt' : 'Add progress'}
         onPress={submit}

@@ -1,0 +1,89 @@
+# Swipe down to close: the Add progress sheet, the History entry sheet and
+# the reward card close when pulled down, without adding anything, and work
+# normally afterwards.
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Snooker practice'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Enter an amount.*'
+- tapOn:
+    id: 'wizard-next'
+- inputText: '120'
+- tapOn:
+    id: 'wizard-next'
+- inputText: 'min'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Start counting'
+
+# Pull the Add progress sheet down while the keyboard is up: it closes and
+# nothing is added.
+- tapOn:
+    id: 'add-button'
+- assertVisible: 'Add progress'
+- inputText: '5'
+- swipe:
+    from: 'Add progress'
+    direction: DOWN
+    duration: 400
+- extendedWaitUntil:
+    notVisible:
+      id: 'amount-input'
+    timeout: 3000
+- assertNotVisible: '5 of 120 min today'
+- takeScreenshot: e2e/24-closed
+
+# It opens again at its resting place and still adds.
+- tapOn:
+    id: 'add-button'
+- assertVisible: 'Add progress'
+- takeScreenshot: e2e/24-reopened
+- inputText: '60'
+- tapOn:
+    id: 'amount-submit'
+- assertVisible: '60 of 120 min today'
+
+# The History entry sheet closes the same way, leaving the entry as it was.
+- tapOn: 'History'
+- tapOn:
+    text: '.*60 / 120 min.*'
+- tapOn:
+    text: "\\+60 min at.*"
+- assertVisible: 'Edit entry'
+- swipe:
+    from: 'Edit entry'
+    direction: DOWN
+    duration: 400
+- extendedWaitUntil:
+    notVisible: 'Edit entry'
+    timeout: 3000
+- assertVisible: "\\+60 min at.*"
+- tapOn:
+    id: 'BackButton'
+- tapOn:
+    id: 'BackButton'
+
+# Reaching the target offers the reward card; swiping it down dismisses it.
+- tapOn:
+    id: 'add-button'
+- inputText: '60'
+- tapOn:
+    id: 'amount-submit'
+- extendedWaitUntil:
+    visible: 'Make this moment yours'
+    timeout: 20000
+- waitForAnimationToEnd
+- swipe:
+    from: 'Make this moment yours'
+    direction: DOWN
+    duration: 300
+- extendedWaitUntil:
+    notVisible: 'Make this moment yours'
+    timeout: 3000
+- assertVisible: '120 of 120 min today'

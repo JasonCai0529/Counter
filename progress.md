@@ -191,3 +191,8 @@
 - Settings → Appearance → Theme (`ThemeScreen`): live preview, six dial swatches; stored in preferences, applied before first render. Intro veil and dial keep the launch colours.
 - Tests: `shared/theme/__tests__/themes.test.ts` (48: completeness, contrast per theme, distinct accents, Evergreen unchanged, store and style cache). 226 unit, 128 integration pass. Release simulator screenshots of all six themes on seven screens and the ceremony; Maestro 23 (new), 01, 02, 07, 08, 09, 11, 13, 17, 19 pass.
 
+
+## 2026-12-29: Swipe down to close (D-054)
+- `BottomSheet`: pan to close (follows the finger, backdrop fades, closes past 25 % or on a flick, else springs back); `SheetScrollView` scrolls to the top before the sheet moves; VoiceOver escape closes. The four sheets use `SheetScrollView` for their bodies.
+- `RewardNudge`: swipe down dismisses the card.
+- Tests: gesture-handler jest setup in `test/setup.ts`; 226 unit pass. Maestro 24 (new) passes; native swipes (Counter edge-back, task editor swipe-down) checked.

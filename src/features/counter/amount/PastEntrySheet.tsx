@@ -10,7 +10,7 @@ import { lastDateOf, periodContaining, type PeriodWindow } from '../../../domain
 import type { DayRange } from '../../../domain/progress/past';
 import { NOTE_MAX, normalizeNote, parseAmount } from '../../../domain/progress/rules';
 import { useWindowTotal } from '../../../services/queries';
-import { BottomSheet, DayField, DurationField, type DurationParts, Icon, PrimaryButton, TextButton, TextField } from '../../../shared/components';
+import { BottomSheet, SheetScrollView, DayField, DurationField, type DurationParts, Icon, PrimaryButton, TextButton, TextField } from '../../../shared/components';
 import { formatDuration, minutesFromParts } from '../../../shared/formatting/duration';
 import { formatValue } from '../../../shared/formatting/numbers';
 import { createStyles, space, useTheme } from '../../../shared/theme';
@@ -156,7 +156,7 @@ export function PastEntrySheet({
         </View>
         <TextButton label="Cancel" onPress={onCancel} tone="subtle" />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} bounces={false}>
+      <SheetScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} bounces={false}>
         <View style={styles.daysBlock}>
           <DayField label={daily ? 'Day' : 'Which day?'} value={day} min={range.first} max={range.last} onChange={pickDay} testID="past-day" />
           {days.length > 1 ? (
@@ -243,7 +243,7 @@ export function PastEntrySheet({
             testID="past-note-input"
           />
         ) : null}
-      </ScrollView>
+      </SheetScrollView>
       <PrimaryButton label={label} onPress={submit} disabled={!valid} busy={busy} testID="past-submit" />
     </BottomSheet>
   );

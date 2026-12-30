@@ -1,11 +1,17 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../shared/components/Text';
 
 import { parseAmount } from '../../domain/progress/rules';
 import { remaining } from '../../domain/tasks/rules';
 import type { TaskProgress } from '../../domain/tasks/types';
-import { BottomSheet, IconButton, PrimaryButton, TextButton } from '../../shared/components';
+import {
+  BottomSheet,
+  SheetScrollView,
+  IconButton,
+  PrimaryButton,
+  TextButton,
+} from '../../shared/components';
 import { formatDelta, formatValue } from '../../shared/formatting/numbers';
 import { formatClock } from '../../shared/formatting/time';
 import { createStyles, radius, space, useTheme } from '../../shared/theme';
@@ -77,7 +83,7 @@ export function TaskLogSheet({
         />
       </View>
 
-      <ScrollView
+      <SheetScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.body}
         bounces={false}
@@ -162,7 +168,7 @@ export function TaskLogSheet({
           </View>
         ) : null}
         <TextButton label="Edit task" onPress={onEdit} tone="subtle" testID="task-edit" />
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }
