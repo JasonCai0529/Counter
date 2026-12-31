@@ -9,7 +9,7 @@ import {
 } from '../database/schema';
 import { migrateDatabase } from '../migrations/migrate';
 import { getCounterDetail } from '../queries/counterQueries';
-import { getDashboard } from '../queries/dashboardQueries';
+import { getDashboard, getRecentActivity } from '../queries/dashboardQueries';
 import { getTaskDay } from '../queries/taskQueries';
 import { createCounter, updateCounter } from '../repositories/counterRepository';
 import {
@@ -107,7 +107,8 @@ describe('check Counters (D-041)', () => {
     await recordProgress(db, { counterId: c.id, value: 1 }, T0);
     const dash = await getDashboard(db.read, TODAY);
     expect(dash.counters[0]).toMatchObject({ currentTotal: 1, fraction: 1, targetReached: true });
-    expect(dash.recentActivity[0]).toMatchObject({ measure: 'check', value: 1 });
+    const activity = await getRecentActivity(db.read);
+    expect(activity.items[0]).toMatchObject({ measure: 'check', value: 1 });
     const renamed = await updateCounter(
       db,
       c.id,

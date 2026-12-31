@@ -1,0 +1,37 @@
+# Recent activity is one row on the Dashboard; its screen goes back to the
+# first entry, past one page of 30 (D-059).
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- runFlow:
+    file: subflows/create_tap.yaml
+    env: { TITLE: 'Water', TARGET: '50', UNIT: 'glasses' }
+- tapOn:
+    id: 'add-button'
+    repeat: 35
+    delay: 60
+- extendedWaitUntil:
+    visible: '35 of 50 glasses today'
+    timeout: 8000
+- tapOn: 'Back'
+- assertVisible: 'Water, 35 of 50 glasses, today'
+- tapOn:
+    id: 'activity-card'
+- assertVisible: 'Today'
+- repeat:
+    times: 5
+    commands:
+      - swipe: { start: '50%, 80%', end: '50%, 15%', duration: 150 }
+- assertNotVisible: 'Today'
+- takeScreenshot: e2e/28-activity-end
+# Opening an entry's Counter and coming back keeps the place in the list.
+- tapOn:
+    point: '50%, 50%'
+- assertVisible: '35 of 50 glasses today'
+- tapOn: 'Back'
+- assertNotVisible: 'Today'
+- assertVisible: 'Water, \+1.*'
+- tapOn: 'Counter'
+- assertVisible: 'Recent activity. Latest: Water, \+1.*'

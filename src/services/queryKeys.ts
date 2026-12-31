@@ -3,6 +3,8 @@ export const queryKeys = {
   all: ['counter-app'] as const,
   dashboard: (today: string) => ['counter-app', 'dashboard', today] as const,
   dashboardAll: ['counter-app', 'dashboard'] as const,
+  /** Under the Dashboard, so whatever refreshes its tiles refreshes this too. */
+  recentActivity: ['counter-app', 'dashboard', 'activity'] as const,
   counter: (id: string, today: string) => ['counter-app', 'counter', id, today] as const,
   counterAll: (id: string) => ['counter-app', 'counter', id] as const,
   history: (id: string, today: string) => ['counter-app', 'history', id, today] as const,

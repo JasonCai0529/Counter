@@ -219,7 +219,7 @@ Permanent relational data removal + best-effort reward-file cleanup. Strong conf
 - Summary metrics must be semantically compatible across Counters.
 - Counter cards show title, current progress, target if any, unit, period context, compact visualization.
 - Active Counters can be manually reordered.
-- Recent Activity shows a small number of recent entries.
+- Recent Activity is one row with the latest entry; it opens a screen with every entry of active Counters, loaded as the user scrolls (D-059).
 
 ## Onboarding
 

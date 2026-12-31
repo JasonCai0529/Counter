@@ -71,7 +71,7 @@ describe('dashboard', () => {
           targetsReached: 0,
           targetedCount: 0,
         },
-        recentActivity: [],
+        latestActivity: null,
         pastCount: 0,
       },
     };
@@ -130,7 +130,7 @@ describe('dashboard', () => {
           targetsReached: 1,
           targetedCount: 1,
         },
-        recentActivity: [],
+        latestActivity: null,
         pastCount: 2,
       },
     };
@@ -205,7 +205,7 @@ describe('today’s tasks on the dashboard', () => {
       targetsReached: 0,
       targetedCount: 0,
     },
-    recentActivity: [],
+    latestActivity: null,
     pastCount: 0,
   });
   const task = (id: string, title: string, progress: number, target: number, unit: string) => ({
@@ -294,7 +294,7 @@ describe('edit order', () => {
           targetsReached: 0,
           targetedCount: 3,
         },
-        recentActivity: [],
+        latestActivity: null,
         pastCount: 0,
       },
     };
@@ -324,7 +324,7 @@ describe('edit order', () => {
           targetsReached: 0,
           targetedCount: 3,
         },
-        recentActivity: [],
+        latestActivity: null,
         pastCount: 0,
       },
     };
@@ -360,11 +360,62 @@ describe('edit order', () => {
           targetsReached: 0,
           targetedCount: 1,
         },
-        recentActivity: [],
+        latestActivity: null,
         pastCount: 0,
       },
     };
     await renderWithProviders(<DashboardScreen />);
     expect(screen.getByTestId('counter-tile-a').props.accessibilityActions).toBeUndefined();
+  });
+});
+
+describe('recent activity', () => {
+  it('folds into one row with the latest entry and opens on its own screen', async () => {
+    mockTasks = {};
+    mockState = {
+      isPending: false,
+      isError: false,
+      data: {
+        today: '2026-10-11',
+        counters: [
+          {
+            counter: counter({ id: 'a' }),
+            window: { period: 'daily', index: 0, start: '2026-10-11', end: '2026-10-12' },
+            currentTotal: 1,
+            fraction: 0.33,
+            targetReached: false,
+            todayTotal: 1,
+            recent: [],
+          },
+        ],
+        summary: {
+          activeCount: 1,
+          progressedToday: 1,
+          entriesToday: 1,
+          targetsReached: 0,
+          targetedCount: 1,
+        },
+        latestActivity: {
+          entryId: '1',
+          counterId: 'a',
+          title: 'Gym',
+          unit: 'sets',
+          mode: 'amount',
+          goal: 'total',
+          measure: 'count',
+          value: 5,
+          note: null,
+          loggedAt: new Date('2026-10-10T20:30:00').getTime(),
+          localDate: '2026-10-10',
+        },
+        pastCount: 0,
+      },
+    };
+    await renderWithProviders(<DashboardScreen />);
+    expect(screen.getByText('Gym, +5 sets, Yesterday, 8:30 PM')).toBeTruthy();
+    const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
+    router.push.mockClear();
+    await fireEvent.press(screen.getByTestId('activity-card'));
+    expect(router.push).toHaveBeenCalledWith('/activity');
   });
 });

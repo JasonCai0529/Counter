@@ -51,7 +51,8 @@ export type DashboardReadModel = {
     targetsReached: number;
     targetedCount: number;
   };
-  recentActivity: RecentActivityItem[];
+  /** The newest entry of an active Counter; the rest page on their own (D-059). */
+  latestActivity: RecentActivityItem | null;
   pastCount: number;
 };
 
@@ -76,6 +77,11 @@ export type EntryCursor = { loggedAt: number; id: string };
 
 export type EntriesPage = {
   entries: ProgressEntry[];
+  nextCursor: EntryCursor | null;
+};
+
+export type ActivityPage = {
+  items: RecentActivityItem[];
   nextCursor: EntryCursor | null;
 };
 

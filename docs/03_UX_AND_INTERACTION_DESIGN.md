@@ -79,7 +79,7 @@ Provide an explicit Reorder/Edit mode. Normal Counter cards open the Counter. Dr
 
 ### Recent activity
 
-Show a small amount of recent evidence:
+One row on the Dashboard with the latest entry. It opens a screen listing entries under a heading per day, loading more as the user scrolls (D-059):
 
 ```text
 Gym               +1 session        8:13 PM

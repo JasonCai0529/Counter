@@ -6,7 +6,7 @@ import { Text } from '../../shared/components/Text';
 import { ScrollView } from 'react-native-gesture-handler';
 
 import type { DashboardReadModel } from '../../data/queries/readModels';
-import { calendarLeaf, dayHeading, PERIOD_THIS, weekdayLong } from '../../domain/period/format';
+import { calendarLeaf, PERIOD_THIS, weekdayLong } from '../../domain/period/format';
 import { haptics } from '../../platform/haptics/haptics';
 import { useDashboard, useTaskDay } from '../../services/queries';
 import { useDb } from '../../services/DatabaseProvider';
@@ -19,14 +19,13 @@ import {
   type IconName,
   LoadingState,
   SafeArea,
-  Section,
   TextButton,
 } from '../../shared/components';
-import { amountOfTarget, entryParts, entryText } from '../../shared/formatting/measure';
-import { formatClock } from '../../shared/formatting/time';
+import { amountOfTarget } from '../../shared/formatting/measure';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { useToday } from '../../shared/hooks/useToday';
 import { createStyles, SCREEN_PADDING, space, useTheme } from '../../shared/theme';
+import { ActivityCard } from './ActivityCard';
 import { DashboardGrid } from './DashboardGrid';
 import { EmptyDashboard } from './EmptyDashboard';
 import { ReorderList } from './ReorderList';
@@ -40,7 +39,7 @@ let sweptThisLaunch = false;
 
 export function DashboardScreen() {
   const styles = useStyles();
-  const { type, progress } = useTheme();
+  const { type } = useTheme();
   const query = useDashboard();
   const tasks = useTaskDay();
   const db = useDb();
@@ -215,44 +214,14 @@ export function DashboardScreen() {
 
             {tasksCard}
 
-            {!reordering && data.recentActivity.length > 0 ? (
-              <Section title="Recent activity" style={styles.pad}>
-                <View>
-                  {data.recentActivity.map((a) => {
-                    const owner = byId.get(a.counterId);
-                    const dot =
-                      owner?.fraction == null
-                        ? progress.targetless
-                        : progress.at(Math.min(1, owner.fraction));
-                    return (
-                      <Pressable
-                        key={a.entryId}
-                        onPress={() => router.push(`/counter/${a.counterId}`)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${a.title}, ${entryText(a, a.value)}, ${activityWhen(a.loggedAt, a.localDate, data.today)}`}
-                        style={({ pressed }) => [
-                          styles.activity,
-                          pressed && styles.activityPressed,
-                        ]}
-                      >
-                        <Text
-                          style={styles.activityTime}
-                          numberOfLines={1}
-                          adjustsFontSizeToFit
-                          minimumFontScale={0.8}
-                        >
-                          {activityWhen(a.loggedAt, a.localDate, data.today)}
-                        </Text>
-                        <View style={[styles.activityDot, { backgroundColor: dot }]} />
-                        <Text style={styles.activityTitle} numberOfLines={1}>
-                          {a.title}
-                        </Text>
-                        <ActivityAmount parts={entryParts(a, a.value)} />
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </Section>
+            {!reordering && data.latestActivity ? (
+              <View style={styles.pad}>
+                <ActivityCard
+                  latest={data.latestActivity}
+                  today={data.today}
+                  onPress={() => router.push('/activity')}
+                />
+              </View>
             ) : null}
           </>
         )}
@@ -285,27 +254,6 @@ export function DashboardScreen() {
 function reorderDetail({ counter, currentTotal }: DashboardReadModel['counters'][number]): string {
   const running = counter.timerStartedAt != null ? ', timer running' : '';
   return `${amountOfTarget(counter, currentTotal)}, ${PERIOD_THIS[counter.period].toLowerCase()}${running}`;
-}
-
-/** "+33" in full weight, then the unit set apart in a lighter one. */
-function ActivityAmount({ parts }: { parts: { amount: string; unit: string } }) {
-  const styles = useStyles();
-  return (
-    <View style={styles.activityAmount}>
-      <Text style={styles.activityValue} numberOfLines={1}>
-        {parts.amount}
-      </Text>
-      {parts.unit ? (
-        <Text style={styles.activityUnit} numberOfLines={1}>
-          {parts.unit}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-function activityWhen(loggedAt: number, localDate: string, today: string): string {
-  return localDate === today ? formatClock(loggedAt) : dayHeading(localDate, today);
 }
 
 /** One item of the bottom bar, styled like the Counter screen's History/Statistics bar. */
@@ -390,30 +338,4 @@ const useStyles = createStyles(({ color, type }) => ({
     justifyContent: 'center',
   },
   badgeText: { color: color.onAccent, fontSize: 10, fontWeight: '800' },
-  activity: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 44,
-    gap: space.sm,
-    borderRadius: 10,
-  },
-  activityPressed: { backgroundColor: color.pressed },
-  // A fixed column: "9:41 PM", "10:05 PM" and "Yesterday" differ in width,
-  // which would shift the rest of the row from line to line.
-  activityTime: {
-    ...type.caption,
-    fontWeight: '500',
-    fontVariant: ['tabular-nums'],
-    width: 72,
-  },
-  activityDot: { width: 8, height: 8, borderRadius: 4 },
-  activityTitle: { ...type.bodyStrong, fontSize: 15, flex: 1 },
-  activityAmount: { flexDirection: 'row', alignItems: 'baseline', gap: 5, flexShrink: 0 },
-  activityValue: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: color.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  activityUnit: { flexShrink: 1, fontSize: 14, fontWeight: '500', color: color.textSecondary },
 }));

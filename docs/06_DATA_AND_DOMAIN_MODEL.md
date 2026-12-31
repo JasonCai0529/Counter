@@ -260,7 +260,7 @@ Create screen-oriented types such as:
 
 - `DashboardReadModel`;
 - `DashboardCounter`;
-- `RecentActivityItem`;
+- `RecentActivityItem` / `ActivityPage` (paged on its own; `DashboardReadModel` has only the latest);
 - `CounterReadModel`;
 - `PeriodSummary`;
 - `StatisticsReadModel`.

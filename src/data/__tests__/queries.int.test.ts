@@ -1,7 +1,8 @@
 import { periodBounds } from '../../domain/period/periods';
 import { createCounter, setCounterStatus } from '../repositories/counterRepository';
 import { deleteEntry, recordProgress } from '../repositories/progressRepository';
-import { getDashboard } from '../queries/dashboardQueries';
+import { getDashboard, getRecentActivity } from '../queries/dashboardQueries';
+import type { ActivityPage, EntryCursor } from '../queries/readModels';
 import { getEntriesPage, getPeriodHistory } from '../queries/historyQueries';
 import { listPastCounters } from '../queries/pastQueries';
 import { getStatistics } from '../queries/statisticsQueries';
@@ -60,7 +61,39 @@ describe('dashboard', () => {
     expect(byTitle.Study).toMatchObject({ currentTotal: 25, fraction: null });
     expect(byTitle.Books).toMatchObject({ currentTotal: 1, fraction: 0.01 });
     expect(byTitle.Gym!.recent).toHaveLength(7);
-    expect(dash.recentActivity.map((a) => a.title)).toEqual(['Study', 'Gym', 'Gym', 'Books']);
+    const activity = await getRecentActivity(db.read);
+    expect(activity.items.map((a) => a.title)).toEqual(['Study', 'Gym', 'Gym', 'Books']);
+    expect(activity.nextCursor).toBeNull();
+    expect(dash.latestActivity).toEqual(activity.items[0]);
+  });
+
+  it('pages activity to the very first entry, without gaps or repeats', async () => {
+    const make = (title: string) =>
+      createCounter(db, { title, mode: 'tap', target: null, unit: '', period: 'daily' }, T0);
+    const [a, b, old] = [await make('A'), await make('B'), await make('Old')];
+    // 100 entries across two Counters, several sharing a moment across page ends.
+    for (let i = 0; i < 100; i++)
+      await recordProgress(
+        db,
+        { counterId: i % 2 ? a.id : b.id, value: 1 },
+        T0 + Math.floor(i / 7) * 60_000,
+      );
+    await recordProgress(db, { counterId: old.id, value: 1 }, T0);
+    await setCounterStatus(db, old.id, 'archived', T0);
+
+    const seen: { id: string; at: number }[] = [];
+    let cursor: EntryCursor | null = null;
+    let pages = 0;
+    do {
+      const page: ActivityPage = await getRecentActivity(db.read, cursor);
+      seen.push(...page.items.map((i) => ({ id: i.entryId, at: i.loggedAt })));
+      cursor = page.nextCursor;
+      pages += 1;
+    } while (cursor);
+    expect(pages).toBe(4); // 30 + 30 + 30 + 10
+    expect(seen).toHaveLength(100); // the archived Counter's entry stays out
+    expect(new Set(seen.map((s) => s.id)).size).toBe(100);
+    expect(seen.map((s) => s.at)).toEqual(seen.map((s) => s.at).sort((x, y) => y - x));
   });
 
   it('shows the empty state model with no counters', async () => {

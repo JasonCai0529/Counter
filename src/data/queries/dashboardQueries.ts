@@ -2,7 +2,7 @@ import { combineMeasure, isCounterMeasure } from '../../domain/counter/types';
 import { periodContaining } from '../../domain/period/periods';
 import { progressFraction } from '../../domain/progress/rules';
 import type { CalendarDate } from '../../domain/period/calendarDate';
-import type { SqlExecutor } from '../database/types';
+import type { SqlExecutor, SqlValue } from '../database/types';
 import {
   COUNTER_COLUMNS,
   COUNTER_MEASURE_SQL,
@@ -11,15 +11,15 @@ import {
   toCounter,
 } from '../mappers';
 import { bucketRecent, stripWindows } from './counterQueries';
-import type { DashboardCounter, DashboardReadModel, RecentActivityItem } from './readModels';
+import type { ActivityPage, DashboardCounter, DashboardReadModel, EntryCursor } from './readModels';
 
-export const RECENT_ACTIVITY_LIMIT = 5;
+export const ACTIVITY_PAGE_SIZE = 30;
 
 /**
  * The Dashboard read model in a fixed number of queries, whatever the number
  * of Counters (docs/05: no N+1): active Counters, one grouped daily
- * aggregate bounded by the earliest window in play, Lifetime totals, recent
- * activity and the past-Counter count.
+ * aggregate bounded by the earliest window in play, Lifetime totals, the
+ * newest entry and the past-Counter count.
  */
 export async function getDashboard(
   db: SqlExecutor,
@@ -39,7 +39,7 @@ export async function getDashboard(
   });
   const earliest = plans.reduce<string>((min, p) => (p.from < min ? p.from : min), today);
 
-  const [daily, lifetime, recent, past] = await Promise.all([
+  const [daily, lifetime, latest, past] = await Promise.all([
     counters.length === 0
       ? Promise.resolve([] as { counter_id: string; date: string; total: number; n: number }[])
       : db.all<{ counter_id: string; date: string; total: number; n: number }>(
@@ -53,24 +53,7 @@ export async function getDashboard(
       `SELECT e.counter_id, ${MIXED_MEASURE} AS total FROM entries e JOIN counters c ON c.id = e.counter_id
        WHERE c.status = 'active' AND c.period = 'lifetime' GROUP BY e.counter_id`,
     ),
-    db.all<{
-      id: string;
-      counter_id: string;
-      value: number;
-      note: string | null;
-      logged_at: number;
-      local_date: string;
-      title: string;
-      unit: string;
-      mode: string;
-      goal: string;
-      measure: string;
-    }>(
-      `SELECT e.id, e.counter_id, e.value, e.note, e.logged_at, e.local_date, c.title, c.unit, c.mode, c.goal, ${COUNTER_MEASURE_SQL} AS measure
-       FROM entries e JOIN counters c ON c.id = e.counter_id
-       WHERE c.status = 'active' ORDER BY e.logged_at DESC, e.id DESC LIMIT ?`,
-      [RECENT_ACTIVITY_LIMIT],
-    ),
+    getRecentActivity(db, null, 1),
     db.get<{ n: number }>(
       "SELECT COUNT(*) AS n FROM counters WHERE status IN ('completed','archived')",
     ),
@@ -117,20 +100,6 @@ export async function getDashboard(
     };
   });
 
-  const recentActivity: RecentActivityItem[] = recent.map((r) => ({
-    entryId: r.id,
-    counterId: r.counter_id,
-    title: r.title,
-    unit: r.unit,
-    mode: r.mode === 'amount' ? 'amount' : 'tap',
-    goal: r.goal === 'single' ? 'single' : 'total',
-    measure: isCounterMeasure(r.measure) ? r.measure : 'count',
-    value: r.value,
-    note: r.note,
-    loggedAt: r.logged_at,
-    localDate: r.local_date,
-  }));
-
   return {
     today,
     counters: cards,
@@ -141,7 +110,56 @@ export async function getDashboard(
       targetsReached,
       targetedCount,
     },
-    recentActivity,
+    latestActivity: latest.items[0] ?? null,
     pastCount: past?.n ?? 0,
+  };
+}
+
+/**
+ * Entries of every active Counter, newest first (D-059). Keyset paging on
+ * (logged_at, id), like a Counter's history: no gaps, repeats or OFFSET scans.
+ */
+export async function getRecentActivity(
+  db: SqlExecutor,
+  cursor: EntryCursor | null = null,
+  limit = ACTIVITY_PAGE_SIZE,
+): Promise<ActivityPage> {
+  const params: SqlValue[] = cursor ? [cursor.loggedAt, cursor.loggedAt, cursor.id] : [];
+  const rows = await db.all<{
+    id: string;
+    counter_id: string;
+    value: number;
+    note: string | null;
+    logged_at: number;
+    local_date: string;
+    title: string;
+    unit: string;
+    mode: string;
+    goal: string;
+    measure: string;
+  }>(
+    `SELECT e.id, e.counter_id, e.value, e.note, e.logged_at, e.local_date, c.title, c.unit, c.mode, c.goal, ${COUNTER_MEASURE_SQL} AS measure
+     FROM entries e JOIN counters c ON c.id = e.counter_id
+     WHERE c.status = 'active'${cursor ? ' AND (e.logged_at < ? OR (e.logged_at = ? AND e.id < ?))' : ''}
+     ORDER BY e.logged_at DESC, e.id DESC LIMIT ?`,
+    [...params, limit + 1],
+  );
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  return {
+    items: page.map((r) => ({
+      entryId: r.id,
+      counterId: r.counter_id,
+      title: r.title,
+      unit: r.unit,
+      mode: r.mode === 'amount' ? 'amount' : 'tap',
+      goal: r.goal === 'single' ? 'single' : 'total',
+      measure: isCounterMeasure(r.measure) ? r.measure : 'count',
+      value: r.value,
+      note: r.note,
+      loggedAt: r.logged_at,
+      localDate: r.local_date,
+    })),
+    nextCursor: rows.length > limit && last ? { loggedAt: last.logged_at, id: last.id } : null,
   };
 }

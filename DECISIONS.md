@@ -706,3 +706,15 @@ The launch screen is now the plain background, because the build starts from not
 **How:** `insights.ts` gains `today` and `recentDays` from the hourly rows already loaded (no new query or column). `LiveStatTile` and `useCountUp` are new.
 
 **Status:** Accepted. Unit, component and integration tests; Maestro 26; Release simulator with 8 active days.
+
+## D-059 — Recent activity: one row on the Dashboard, every entry on its own screen
+
+**Decision:** the Dashboard no longer lists recent entries. "Recent activity" is one row with the latest entry ("Push-ups, 15 push-ups, 1:02 AM"), and opens a screen with every entry of the active Counters, newest first, back to the first one. Entries sit under a heading per day and every row shows its time. Tapping a row opens its Counter; coming back keeps the place. Entries of completed and archived Counters stay out, as before.
+
+**Tried and dropped:** the same endless list on the Dashboard itself. It made the main page long and needed Past Counters and Settings pinned to stay in reach.
+
+**Memory:** entries load 30 at a time as the list is scrolled, only the rows near the screen are drawn, and the loaded pages are let go when the screen closes.
+
+**How:** `getRecentActivity` pages by keyset on (logged_at, id); `getDashboard` reads only the newest entry (`latestActivity`). The list's query key sits under the Dashboard's, so whatever refreshes the tiles refreshes it. If more can't be loaded, the list says so and offers Try again.
+
+**Status:** Accepted. Unit (the row, day headings, loading more, retry), integration (100 entries over 4 pages without gaps or repeats) and Maestro 28 (new). Release simulator with 1,474 entries over a year.

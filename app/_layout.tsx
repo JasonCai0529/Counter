@@ -105,6 +105,7 @@ export default function RootLayout() {
                 options={{ title: 'Choose the part' }}
               />
               <Stack.Screen name="counter/[counterId]/reminder" options={{ title: 'Reminder' }} />
+              <Stack.Screen name="activity" options={{ title: 'Recent activity' }} />
               <Stack.Screen name="past" options={{ title: 'Past Counters' }} />
               <Stack.Screen name="tasks/index" options={{ title: '' }} />
               <Stack.Screen name="tasks/edit" options={{ presentation: 'modal', title: 'Task' }} />

@@ -224,3 +224,8 @@
 - `insights.ts`: `today`, `recentDays` (last 7 active days). `EntryInsights.tsx`: `AttemptsByDaySection`; `CurrentAttemptsTiles` shows today for every period.
 - `LiveStatTile`, `useCountUp`: coloured, counting numbers for the current period and today only. `StatTile` gains `tint` and `spokenValue`.
 - Tests: insights (2 new), statistics components (4 new), one-go integration extended. 265 unit, 136 integration pass.
+
+## 2026-12-31: Recent activity on its own screen (D-059)
+- `getRecentActivity` (30 per page), `useRecentActivity` (pages dropped on close); `DashboardReadModel.recentActivity` became `latestActivity`.
+- `features/activity/` (new): `ActivityScreen`, `ActivityRows`; route `/activity`. `ActivityCard` on the Dashboard replaces the list.
+- 270 unit, 137 integration pass. Maestro 28 (new), 03, 04, 08, 09, 12, 13, 19, 25 pass.

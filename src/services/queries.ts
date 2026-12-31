@@ -1,7 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { getCounterDetail } from '../data/queries/counterQueries';
-import { getDashboard } from '../data/queries/dashboardQueries';
+import { getDashboard, getRecentActivity } from '../data/queries/dashboardQueries';
 import { getEntriesPage, getPeriodHistory, getWindowTotal } from '../data/queries/historyQueries';
 import { listPastCounters } from '../data/queries/pastQueries';
 import { getStatistics } from '../data/queries/statisticsQueries';
@@ -22,6 +22,19 @@ export function useDashboard() {
     queryFn: () => getDashboard(db.read, today),
     // Midnight changes the key; keep the previous view until today's arrives.
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Every active Counter's entries, newest first, a page at a time (D-059). */
+export function useRecentActivity() {
+  const db = useDb();
+  return useInfiniteQuery({
+    queryKey: queryKeys.recentActivity,
+    initialPageParam: null as EntryCursor | null,
+    queryFn: ({ pageParam }) => getRecentActivity(db.read, pageParam),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    // Years of entries aren't kept in memory once their screen closes.
+    gcTime: 0,
   });
 }
 
