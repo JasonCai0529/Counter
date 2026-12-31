@@ -15,6 +15,7 @@ import { liveMinutes, MIN_SESSION_MS } from '../../domain/timer/session';
 import { ceremonyLeaf, PERIOD_THIS, timeLeft, windowRange } from '../../domain/period/format';
 import { useSounds } from '../../platform/audio/sounds';
 import { haptics } from '../../platform/haptics/haptics';
+import { playWindow } from '../../domain/reward/types';
 import { playableRewardUri } from '../../platform/media/rewardFiles';
 import { preferences } from '../../platform/preferences/preferences';
 import { reconcileRemindersSoon } from '../../platform/notifications/notifications';
@@ -120,7 +121,8 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
   const reward = useMemo<CeremonyReward | null>(() => {
     const uri = playableRewardUri(detail.reward);
     if (!uri || !detail.reward) return null;
-    return { kind: detail.reward.kind, uri, name: detail.reward.originalName, durationMs: detail.reward.durationMs };
+    const { startMs, endMs } = playWindow(detail.reward);
+    return { kind: detail.reward.kind, uri, name: detail.reward.originalName, durationMs: detail.reward.durationMs, startMs, endMs };
   }, [detail.reward]);
   const rewardRef = useRef(reward);
   rewardRef.current = reward;
@@ -689,7 +691,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
       </View>
 
       {ceremony.reward?.kind === 'audio' ? (
-        <AudioReward uri={ceremony.reward.uri} name={ceremony.reward.name} durationMs={ceremony.reward.durationMs} onDone={ceremony.dismiss} reduceMotion={reduceMotion} />
+        <AudioReward uri={ceremony.reward.uri} name={ceremony.reward.name} startMs={ceremony.reward.startMs} endMs={ceremony.reward.endMs} onDone={ceremony.dismiss} reduceMotion={reduceMotion} />
       ) : null}
 
       {ceremony.active && !ceremony.reward ? (

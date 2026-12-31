@@ -151,6 +151,8 @@ type CounterReward = {
   originalName: string;
   bytes: number;
   durationMs: number | null;
+  /** Sounds only: the part that plays; null plays the whole sound (D-057). */
+  clip: { startMs: number; lengthMs: number } | null;
   addedAt: number;
   updatedAt: number;
 };
@@ -158,10 +160,10 @@ type CounterReward = {
 
 One reward per Counter. Prefer relative app-owned paths rather than durable absolute container URIs.
 
-Baseline limits:
+Limits (D-057):
 
-- video ≤ 25 MB and ≤ 30 seconds;
-- audio ≤ 15 seconds.
+- video ≤ 50 MB and ≤ 30 seconds;
+- audio ≤ 10 minutes and ≤ 50 MB; the user plays the whole sound or a 15 s, 30 s, 45 s or 1 min part of it. The part is stored as `clip_start_ms` / `clip_ms`; the file is never cut.
 
 A reward may remain configured while target is removed; it simply becomes dormant.
 

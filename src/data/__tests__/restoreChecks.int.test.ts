@@ -29,6 +29,7 @@ describe('restore validation', () => {
       originalName: 'x',
       bytes: 1,
       durationMs: 1,
+      clip: null,
       addedAt: 1,
       updatedAt: 1,
     });
@@ -49,6 +50,7 @@ describe('restore validation', () => {
       originalName: 'x',
       bytes: 1,
       durationMs: 1,
+      clip: null,
       addedAt: 1,
       updatedAt: 1,
     });
@@ -73,6 +75,7 @@ describe('restore validation', () => {
       originalName: 'x',
       bytes: 1,
       durationMs: 1,
+      clip: null,
       addedAt: 1,
       updatedAt: 1,
     });

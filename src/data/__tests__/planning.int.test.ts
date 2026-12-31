@@ -258,7 +258,7 @@ describe('v11 → v12 migration', () => {
     expect(conn.raw.prepare('SELECT end_date FROM task_routines').get()).toEqual({
       end_date: null,
     });
-    expect(conn.raw.pragma('user_version', { simple: true })).toBe(12);
+    expect(conn.raw.pragma('user_version', { simple: true })).toBe(SCHEMA_VERSION);
     await conn.close();
   });
 });

@@ -211,3 +211,11 @@
 - `statisticsQueries.ts`: `getHourAggregates` (entries by local day and hour, from each entry's stored offset); `StatisticsReadModel` gains `insights`.
 - `features/statistics/EntryInsights.tsx` (new): "Today, attempts" tile, Attempts / Sessions / Entries section, Your rhythm / When you do it section; wired into `StatisticsScreen`.
 - Tests: insights (10), sections per kind (5), integration (2). 246 unit, 130 integration pass. Maestro 26 (new); Release simulator screenshots of one-go, weekly amount, timer, tap and check Counters.
+
+## 2026-12-31: Longer reward sounds and trimming (D-057)
+- Limits: videos 50 MB (30 s); sounds 10 min and 50 MB. `clipLengthsFor`, `fitClip`, `playWindow`, `clockText` in `domain/reward/types.ts`.
+- Schema v13: `counter_rewards.clip_start_ms`, `clip_ms`; `setRewardClip`; mapper and save carry the clip.
+- `modules/audio-waveform` (new local Expo module, AVFoundation) and `platform/audio/waveform.ts`.
+- Picking a sound over 15 s stages it (`StagedSound`) and opens `reward-trim` (`RewardTrimScreen`, `AudioTrimmer`); Reward shows "Plays 1:24 – 1:54" and "Choose the part that plays".
+- `AudioReward` starts at the part, leaves at its end, fades out.
+- Tests: reward domain (6), trimmer (7), clip and migration integration (6). 259 unit, 136 integration pass. Maestro 27 (new), 01, 06, 07, 09, 10 pass; 05 stops in the system share sheet before Save (backup itself is made; backup code unchanged).

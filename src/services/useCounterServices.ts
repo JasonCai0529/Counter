@@ -29,9 +29,13 @@ import {
   undoTimerStop,
 } from '../data/repositories/timerRepository';
 import type { CounterDraft, CounterStatus } from '../domain/counter/types';
+import { setRewardClip } from '../data/repositories/rewardRepository';
+import type { AudioClip } from '../domain/reward/types';
 import {
   deleteAllRewardFiles,
   deleteCounterRewardFiles,
+  discardStagedSound,
+  installStagedSound,
   pickAudioReward,
   pickVideoReward,
   removeCounterReward,
@@ -248,6 +252,18 @@ export function makeCounterServices(db: AppDatabase, qc: QueryClient) {
           : await pickAudioReward(db, counterId);
       if (result.status === 'saved') invalidateCounter(qc, counterId);
       return result;
+    },
+    /** Saves a picked sound (D-057) with the part that plays; null plays it whole. */
+    async saveTrimmedSound(counterId: string, stagedId: string, clip: AudioClip | null) {
+      const result = await installStagedSound(db, counterId, stagedId, clip);
+      if (result.status === 'saved') invalidateCounter(qc, counterId);
+      return result;
+    },
+    discardStagedSound,
+    /** Changes the part of the current sound reward that plays. */
+    async setRewardClip(counterId: string, clip: AudioClip | null) {
+      await setRewardClip(db, counterId, clip);
+      invalidateCounter(qc, counterId);
     },
     async removeReward(counterId: string) {
       await removeCounterReward(db, counterId);

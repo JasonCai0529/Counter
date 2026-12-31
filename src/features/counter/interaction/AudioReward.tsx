@@ -19,6 +19,9 @@ import { CounterParticles } from './CounterParticles';
 
 /** Backstop: if the end event never arrives, the reward still lets go. */
 const GRACE_MS = 1500;
+/** Leaving fades the sound out over this long rather than cutting it (a trimmed part ends mid-song). */
+const FADE_MS = 400;
+const FADE_STEPS = 10;
 /** The burst re-fires on this beat, so the clip stays a celebration. */
 const BURST_EVERY_MS = 1400;
 /** One value drives the arc: 0 off-stage, 1 resting, 2 thrown clear. */
@@ -51,7 +54,7 @@ function arcStyle(p: number) {
  * video variant was not carried over — video uses CeremonyReel). The ground
  * lands first, then the frame arrives on a single arc and leaves along it.
  */
-export function AudioReward({ uri, name, durationMs, onDone, reduceMotion }: { uri: string; name: string; durationMs: number | null; onDone: () => void; reduceMotion: boolean }) {
+export function AudioReward({ uri, name, startMs, endMs, onDone, reduceMotion }: { uri: string; name: string; startMs: number; endMs: number | null; onDone: () => void; reduceMotion: boolean }) {
   const styles = useStyles();
   const [leaving, setLeaving] = useState(false);
   const exited = useRef(false);
@@ -69,23 +72,49 @@ export function AudioReward({ uri, name, durationMs, onDone, reduceMotion }: { u
   const burst = useSharedValue(0);
   const phase = useSharedValue(OFF);
 
+  /** How long the part that plays lasts; an unknown end falls back to the longest sound allowed. */
+  const lengthMs = endMs != null ? Math.max(0, endMs - startMs) : AUDIO_MAX_MS;
+
   useEffect(() => {
-    player.play();
-    started.current = true;
-  }, [player]);
+    // A trimmed sound starts partway in (D-057); its end is timed from the moment it starts.
+    let end: ReturnType<typeof setTimeout> | undefined;
+    const start = () => {
+      player.play();
+      started.current = true;
+      if (endMs != null) end = setTimeout(leave, lengthMs);
+    };
+    if (startMs > 0) {
+      player.seekTo(startMs / 1000).then(start, start);
+    } else {
+      start();
+    }
+    return () => clearTimeout(end);
+  }, [player, startMs, endMs, lengthMs, leave]);
 
   useEffect(() => {
     if (started.current && status?.didJustFinish) leave();
   }, [status?.didJustFinish, leave]);
 
   useEffect(() => {
-    if (leaving) player.pause();
+    if (!leaving) return;
+    let step = 0;
+    const from = player.volume;
+    const id = setInterval(() => {
+      step += 1;
+      if (step >= FADE_STEPS) {
+        clearInterval(id);
+        player.pause();
+      } else {
+        player.volume = from * (1 - step / FADE_STEPS);
+      }
+    }, FADE_MS / FADE_STEPS);
+    return () => clearInterval(id);
   }, [leaving, player]);
 
   useEffect(() => {
-    const t = setTimeout(leave, (durationMs ?? AUDIO_MAX_MS) + GRACE_MS);
+    const t = setTimeout(leave, lengthMs + GRACE_MS);
     return () => clearTimeout(t);
-  }, [durationMs, leave]);
+  }, [lengthMs, leave]);
 
   useEffect(() => {
     cover.value = withTiming(1, { duration: reduceMotion ? 0 : COVER_IN_MS, easing: Easing.out(Easing.quad) });
@@ -124,8 +153,7 @@ export function AudioReward({ uri, name, durationMs, onDone, reduceMotion }: { u
   const backdropStyle = useAnimatedStyle(() => ({ opacity: cover.value }));
   const captionStyle = useAnimatedStyle(() => ({ opacity: interpolate(phase.value, [0.6, REST, 1.3], [0, 1, 0]) }));
 
-  const total = durationMs ?? AUDIO_MAX_MS;
-  const played = Math.min(1, ((status?.currentTime ?? 0) * 1000) / total);
+  const played = lengthMs > 0 ? Math.min(1, Math.max(0, ((status?.currentTime ?? 0) * 1000 - startMs) / lengthMs)) : 0;
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={leave}>

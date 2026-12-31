@@ -680,3 +680,17 @@ The launch screen is now the plain background, because the build starts from not
 **How:** one extra SQL query groups a Counter's entries by local day and hour (sum, largest, count, attempts at the target); `domain/statistics/insights.ts` turns it into the figures; `features/statistics/EntryInsights.tsx` chooses the sections.
 
 **Status:** Accepted. Unit (insights, sections for each kind), integration (attempt sums, local hours across UTC midnight) and Maestro 26 (new). Release simulator screenshots of all five kinds.
+
+## D-057 — Longer reward sounds, and choosing the part that plays
+
+**Decision:** reward limits rise to 50 MB for videos (still 30 seconds) and to 10 minutes and 50 MB for sounds. A sound longer than 15 seconds opens a trim screen before it is saved: play the whole sound, or choose a 15 s, 30 s, 45 s or 1 min part of it (lengths as long as the sound or longer aren't offered). The part can be changed later from Reward ("Choose the part that plays"), including back to the whole sound.
+
+**Trim screen:** like trimming music for a story. A fixed window sits over the sound's real waveform; sliding the waveform moves the part, the time ("1:24 – 1:54") follows, a thin bar above shows where the part sits in the whole sound, and the part loops with a playhead while you look. VoiceOver moves the part 5 seconds per swipe. Nothing is saved until Save; Cancel or going back leaves the previous reward untouched.
+
+**Celebration:** the reward plays from the part's start and leaves at its end (or when the whole sound ends), fading out over 0.4 s instead of cutting mid-song. Tap to skip still works. Videos are unchanged.
+
+**How:** the file is never cut. `counter_rewards` gains `clip_start_ms` and `clip_ms` (schema v13; both null plays the whole sound), so re-trimming needs no new pick and backups carry the choice. A clip that no longer fits its file is fitted, not dropped. A new local Expo module (`modules/audio-waveform`) decodes the sound on the device with AVFoundation (mono, 8 kHz) into loudness values; no network, no new dependency. If it can't read a file, the timeline is drawn evenly and trimming still works.
+
+**Protected behaviour:** reward playback changed only in where a sound starts and ends and the fade on leaving; the ceremony sequence, its timing and video playback are untouched.
+
+**Status:** Accepted. Unit (limits, clip lengths and fitting, trim screen), integration (clip save and change, v12 → v13 migration) and Maestro 27 (new: pick a 3-minute sound, trim, save, switch to the whole sound, cancel, reward plays the part at the target). Release simulator: the reward played a 15 s part from 0:14 and left on its own (recorded). iPhone check pending.

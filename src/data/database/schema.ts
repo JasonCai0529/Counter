@@ -1,5 +1,5 @@
 /** Production schema version. PRAGMA user_version advances only after success. */
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 /**
  * docs/06 schema as of v4 — frozen: the v3→v4 migration builds exactly this.
@@ -178,6 +178,15 @@ export const SCHEMA_V12_STEP = `
 ALTER TABLE day_tasks ADD COLUMN end_date TEXT CHECK (end_date IS NULL OR end_date > local_date);
 ALTER TABLE task_routines ADD COLUMN end_date TEXT;
 CREATE INDEX IF NOT EXISTS idx_day_tasks_span ON day_tasks(end_date) WHERE end_date IS NOT NULL;
+`;
+
+/**
+ * v12 → v13: the part of a sound reward that plays (D-057). Both null plays
+ * the whole file; the file itself is never cut.
+ */
+export const SCHEMA_V13_STEP = `
+ALTER TABLE counter_rewards ADD COLUMN clip_start_ms INTEGER CHECK (clip_start_ms IS NULL OR clip_start_ms >= 0);
+ALTER TABLE counter_rewards ADD COLUMN clip_ms INTEGER CHECK (clip_ms IS NULL OR clip_ms > 0);
 `;
 
 export const V4_TABLES = ['counters', 'entries', 'counter_rewards', 'counter_reminders'] as const;

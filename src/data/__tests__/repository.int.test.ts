@@ -111,6 +111,7 @@ describe('counters', () => {
       originalName: 'x',
       bytes: 1,
       durationMs: 1,
+      clip: null,
       addedAt: 1,
       updatedAt: 1,
     });
@@ -280,6 +281,7 @@ describe('rewards', () => {
       originalName: 'a',
       bytes: 10,
       durationMs: 1000,
+      clip: null,
       addedAt: 1,
       updatedAt: 1,
     };

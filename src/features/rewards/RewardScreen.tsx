@@ -1,13 +1,18 @@
 import { useAudioPlayer } from 'expo-audio';
+import { router } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 
 import type { CounterReadModel } from '../../data/queries/readModels';
 import {
+  AUDIO_MAX_BYTES,
   AUDIO_MAX_MS,
+  canTrim,
+  clockText,
   type CounterReward,
+  playWindow,
   VIDEO_MAX_BYTES,
   VIDEO_MAX_MS,
 } from '../../domain/reward/types';
@@ -125,20 +130,38 @@ function VideoPreview({ uri }: { uri: string }) {
   );
 }
 
-function AudioPreview({ uri }: { uri: string }) {
+/** Plays the part of the sound the celebration plays (D-057). */
+function AudioPreview({ uri, reward }: { uri: string; reward: CounterReward }) {
   const player = useAudioPlayer({ uri });
-  return (
-    <SecondaryButton
-      label="Play sound"
-      onPress={() => player.seekTo(0).then(() => player.play())}
-    />
-  );
+  const end = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const { startMs, endMs } = playWindow(reward);
+  useEffect(() => () => clearTimeout(end.current), []);
+  const play = () => {
+    clearTimeout(end.current);
+    player.seekTo(startMs / 1000).then(() => {
+      player.play();
+      if (endMs != null) end.current = setTimeout(() => player.pause(), endMs - startMs);
+    });
+  };
+  return <SecondaryButton label="Play sound" onPress={play} />;
 }
 
 function describe(r: CounterReward): string {
-  const secs = r.durationMs != null ? `${(r.durationMs / 1000).toFixed(1)} s` : null;
+  const length =
+    r.durationMs == null
+      ? null
+      : r.kind === 'video'
+        ? `${(r.durationMs / 1000).toFixed(1)} s`
+        : clockText(r.durationMs);
   const mb = `${(r.bytes / 1024 / 1024).toFixed(1)} MB`;
-  return [r.kind === 'video' ? 'Video' : 'Sound', secs, mb].filter(Boolean).join(', ');
+  return [r.kind === 'video' ? 'Video' : 'Sound', length, mb].filter(Boolean).join(', ');
+}
+
+/** "Plays 1:24 – 1:54" or "Plays the whole sound". */
+function playsText(r: CounterReward): string {
+  if (!r.clip) return 'Plays the whole sound';
+  const { startMs, endMs } = playWindow(r);
+  return `Plays ${clockText(startMs)} – ${clockText(endMs ?? startMs)}`;
 }
 
 /** Counter Settings → Reward (docs/03): choose, preview, replace or remove. */
@@ -158,6 +181,12 @@ export function RewardScreen({ detail }: { detail: CounterReadModel }) {
       const result = await services.pickReward(counter.id, kind);
       if (result.status === 'rejected') setMessage(result.reason);
       if (result.status === 'saved') setMessage(reward ? 'Reward replaced.' : 'Reward saved.');
+      // A long sound: choose the part that plays before it's saved (D-057).
+      if (result.status === 'trim')
+        router.push({
+          pathname: '/counter/[counterId]/reward-trim',
+          params: { counterId: counter.id, staged: result.sound.id },
+        });
     } catch (e) {
       setMessage(userMessageOf(e, 'reward_install_failed'));
     } finally {
@@ -207,11 +236,16 @@ export function RewardScreen({ detail }: { detail: CounterReadModel }) {
               {reward.originalName}
             </Text>
             <Text style={type.secondary}>{describe(reward)}</Text>
+            {reward.kind === 'audio' ? (
+              <Text style={type.secondary} testID="reward-plays">
+                {playsText(reward)}
+              </Text>
+            ) : null}
             {uri ? (
               reward.kind === 'video' ? (
                 <VideoPreview uri={uri} />
               ) : (
-                <AudioPreview uri={uri} />
+                <AudioPreview uri={uri} reward={reward} />
               )
             ) : (
               <Text style={styles.missing}>
@@ -220,12 +254,28 @@ export function RewardScreen({ detail }: { detail: CounterReadModel }) {
               </Text>
             )}
           </Card>
+          {reward.kind === 'audio' && uri && canTrim(reward.durationMs) ? (
+            <Group>
+              <Row
+                label="Choose the part that plays"
+                detail={reward.clip ? undefined : 'Whole sound'}
+                chevron
+                onPress={() =>
+                  router.push({
+                    pathname: '/counter/[counterId]/reward-trim',
+                    params: { counterId: counter.id },
+                  })
+                }
+                disabled={busy != null}
+              />
+            </Group>
+          ) : null}
         </Section>
       ) : null}
 
       <Section
         title={reward ? 'Replace your clip' : 'Choose your clip'}
-        footer={`Videos up to ${VIDEO_MAX_BYTES / 1024 / 1024} MB and ${VIDEO_MAX_MS / 1000} seconds. Sounds up to ${AUDIO_MAX_MS / 1000} seconds. Counter keeps its own private copy. Without a clip, the built-in celebration still plays.`}
+        footer={`Videos up to ${VIDEO_MAX_BYTES / 1024 / 1024} MB and ${VIDEO_MAX_MS / 1000} seconds. Sounds up to ${AUDIO_MAX_MS / 60_000} minutes and ${AUDIO_MAX_BYTES / 1024 / 1024} MB — choose the whole sound or the part that plays. Counter keeps its own private copy. Without a clip, the built-in celebration still plays.`}
       >
         <Group>
           <Row

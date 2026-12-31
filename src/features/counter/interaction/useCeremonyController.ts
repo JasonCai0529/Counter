@@ -35,6 +35,9 @@ export type CeremonyReward = {
   uri: string;
   name: string;
   durationMs: number | null;
+  /** The part of a sound that plays (D-057); a video plays from 0 to its end. */
+  startMs: number;
+  endMs: number | null;
 };
 
 type Args = {

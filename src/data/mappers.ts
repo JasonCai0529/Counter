@@ -90,12 +90,14 @@ export type RewardRow = {
   original_name: string;
   bytes: number;
   duration_ms: number | null;
+  clip_start_ms: number | null;
+  clip_ms: number | null;
   added_at: number;
   updated_at: number;
 };
 
 export const REWARD_COLUMNS =
-  'counter_id, kind, relative_path, original_name, bytes, duration_ms, added_at, updated_at';
+  'counter_id, kind, relative_path, original_name, bytes, duration_ms, clip_start_ms, clip_ms, added_at, updated_at';
 
 export function toReward(r: RewardRow): CounterReward {
   return {
@@ -105,6 +107,10 @@ export function toReward(r: RewardRow): CounterReward {
     originalName: r.original_name,
     bytes: r.bytes,
     durationMs: r.duration_ms,
+    clip:
+      r.kind === 'audio' && r.clip_start_ms != null && r.clip_ms != null
+        ? { startMs: r.clip_start_ms, lengthMs: r.clip_ms }
+        : null,
     addedAt: r.added_at,
     updatedAt: r.updated_at,
   };

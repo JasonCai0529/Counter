@@ -1,0 +1,107 @@
+# A long sound reward: choose the part that plays, then hear it at the target (D-057).
+# Precondition: Song.m4a (3 minutes) in the simulator's Files, On My iPhone, after the
+# October backup and reward-test.m4a (so it is the first file of the second row).
+appId: com.jason.progresscounter
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Skip'
+- tapOn:
+    id: 'create-counter'
+- inputText: 'Run'
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- inputText: '1'
+- tapOn:
+    id: 'wizard-next'
+- tapOn:
+    id: 'wizard-next'
+- tapOn: 'Start counting'
+- tapOn: 'Run settings'
+- scrollUntilVisible:
+    element: 'Reward clip, None'
+- tapOn: 'Reward clip, None'
+- tapOn: 'Choose a sound.*'
+- extendedWaitUntil:
+    visible: 'Browse'
+    timeout: 10000
+- tapOn: 'Browse'
+- tapOn:
+    text: 'On My iPhone'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Song.*'
+    timeout: 10000
+- takeScreenshot: e2e/27-files
+# The file's icon picks it (its label alone doesn't).
+- tapOn:
+    point: '17%,52%'
+# Long enough to trim: nothing is saved until the part is chosen.
+- extendedWaitUntil:
+    visible:
+      id: 'trim-range'
+    timeout: 10000
+- assertVisible: '0:00 – 0:15'
+- assertVisible: '15 s of 3:00'
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: e2e/27-trim-15
+- tapOn: '30 s'
+- assertVisible: '0:00 – 0:30'
+- swipe:
+    start: '80%, 37%'
+    end: '30%, 37%'
+    duration: 1500
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: e2e/27-trim-moved
+- assertNotVisible: '0:00 – 0:30'
+- tapOn:
+    id: 'trim-save'
+- extendedWaitUntil:
+    visible:
+      id: 'reward-plays'
+    timeout: 10000
+- assertVisible: 'Plays .* – .*'
+- assertVisible: 'Sound, 3:00, .*'
+- takeScreenshot: e2e/27-reward-saved
+# Change it to the whole sound.
+- tapOn: 'Choose the part that plays'
+- tapOn: 'Full'
+- assertVisible: 'Whole sound, 3:00'
+- tapOn:
+    id: 'trim-save'
+- extendedWaitUntil:
+    visible: 'Plays the whole sound'
+    timeout: 5000
+# Cancel leaves it unchanged.
+- tapOn: 'Choose the part that plays.*'
+- tapOn: '45 s'
+- tapOn:
+    id: 'trim-cancel'
+- assertVisible: 'Plays the whole sound'
+# Back to a 30 s part, then reach the target: the reward plays that part.
+- tapOn: 'Choose the part that plays.*'
+- tapOn: '30 s'
+- tapOn:
+    id: 'trim-save'
+- extendedWaitUntil:
+    visible: 'Plays 0:00 – 0:30'
+    timeout: 5000
+- tapOn: 'Counter settings'
+- assertVisible: 'Reward clip, Sound.*'
+- tapOn: 'Counter'
+- tapOn:
+    id: 'add-button'
+- extendedWaitUntil:
+    visible: 'Skip reward sound'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: e2e/27-reward-playing
+- tapOn: 'Skip reward sound'
+- extendedWaitUntil:
+    visible: '1 of 1 today'
+    timeout: 10000

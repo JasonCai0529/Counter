@@ -12,7 +12,10 @@ import {
 import { removeReward, saveReward } from '../../data/repositories/rewardRepository';
 import { newId } from '../../domain/progress/ids';
 import {
+  type AudioClip,
+  canTrim,
   checkAudio,
+  fitClip,
   checkVideo,
   type CounterReward,
   type RewardKind,
@@ -22,10 +25,55 @@ import {
 import { AppError } from '../../shared/errors/AppError';
 import { logger } from '../logging/logger';
 
+/** A picked sound long enough to trim, waiting for the user to choose the part that plays. */
+export type StagedSound = {
+  id: string;
+  /** The picker's cache copy; Counter's own copy is made only on save. */
+  uri: string;
+  name: string;
+  durationMs: number;
+};
+
 export type RewardPickResult =
   | { status: 'saved'; reward: CounterReward }
+  | { status: 'trim'; sound: StagedSound }
   | { status: 'cancelled' }
   | { status: 'rejected'; reason: string };
+
+/**
+ * Sounds waiting in the trim screen, by id. Memory only: if the app is
+ * closed meanwhile, the pick is simply forgotten (the previous reward was
+ * never touched) and the OS clears the cache copy.
+ */
+const staged = new Map<string, StagedSound>();
+
+export function getStagedSound(id: string): StagedSound | null {
+  return staged.get(id) ?? null;
+}
+
+/** Forgets a staged sound and deletes the picker's copy. */
+export function discardStagedSound(id: string): void {
+  const sound = staged.get(id);
+  staged.delete(id);
+  if (sound) deleteQuietly(new File(sound.uri), 'reward.staged_cleanup_failed');
+}
+
+/** Saves a staged sound as the Counter's reward, playing `clip` (null: the whole sound). */
+export async function installStagedSound(
+  db: AppDatabase,
+  counterId: string,
+  id: string,
+  clip: AudioClip | null,
+): Promise<RewardPickResult> {
+  const sound = staged.get(id);
+  if (!sound)
+    return { status: 'rejected', reason: 'That sound is no longer available. Choose it again.' };
+  try {
+    return await install(db, counterId, sound.uri, 'audio', sound.name, sound.durationMs, clip);
+  } finally {
+    discardStagedSound(id);
+  }
+}
 
 export function rewardFile(relativePath: string): File {
   return new File(Paths.document, relativePath);
@@ -82,6 +130,7 @@ async function install(
   kind: RewardKind,
   originalName: string,
   durationMs: number | null,
+  clip: AudioClip | null = null,
 ): Promise<RewardPickResult> {
   const dir = counterRewardDirectory(counterId);
   const relativePath = rewardRelativePath(
@@ -111,6 +160,7 @@ async function install(
       originalName: originalName.slice(0, 120),
       bytes,
       durationMs: durationMs != null ? Math.round(durationMs) : null,
+      clip: kind === 'audio' && clip && durationMs != null ? fitClip(clip, durationMs) : null,
       addedAt: now,
       updatedAt: now,
     };
@@ -164,8 +214,18 @@ export async function pickAudioReward(
   const asset = res.assets[0]!;
   const durationMs = await probeAudioDurationMs(asset.uri);
   const pre = checkAudio(asset.size ?? 0, durationMs);
-  if (!pre.ok) return { status: 'rejected', reason: pre.reason };
-  return install(db, counterId, asset.uri, 'audio', asset.name || 'Audio', durationMs);
+  if (!pre.ok) {
+    deleteQuietly(new File(asset.uri), 'reward.staged_cleanup_failed');
+    return { status: 'rejected', reason: pre.reason };
+  }
+  const name = asset.name || 'Audio';
+  if (durationMs != null && canTrim(durationMs)) {
+    // Long enough to trim: the user chooses the part that plays before anything is saved.
+    const sound: StagedSound = { id: newId(), uri: asset.uri, name, durationMs };
+    staged.set(sound.id, sound);
+    return { status: 'trim', sound };
+  }
+  return install(db, counterId, asset.uri, 'audio', name, durationMs);
 }
 
 export async function removeCounterReward(db: AppDatabase, counterId: string): Promise<void> {
