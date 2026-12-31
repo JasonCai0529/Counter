@@ -1,16 +1,20 @@
 import { View } from 'react-native';
+import { Text } from '../../shared/components/Text';
 
 import type { Counter } from '../../domain/counter/types';
-import { PERIOD_THIS, shortDate } from '../../domain/period/format';
+import type { CalendarDate } from '../../domain/period/calendarDate';
+import { dayHeading, PERIOD_THIS, shortDate } from '../../domain/period/format';
 import {
+  type DayEntries,
   type DayPart,
   type InsightsReadModel,
   RHYTHM_MIN_DAYS,
 } from '../../domain/statistics/insights';
-import { Section, StatTile } from '../../shared/components';
+import { Card, Section, StatTile } from '../../shared/components';
 import { amountText, displayUnit, numberFormat } from '../../shared/formatting/measure';
 import { formatValue, plural } from '../../shared/formatting/numbers';
-import { createStyles, space } from '../../shared/theme';
+import { createStyles, space, useTheme } from '../../shared/theme';
+import { LiveStatTile } from './LiveStatTile';
 
 /**
  * Statistics that depend on what a Counter measures (D-056). The period
@@ -45,23 +49,120 @@ function inAll(counter: Counter, n: number): string {
   return `${amountText(counter, n)} in all`;
 }
 
-/** The current period's attempts, for one-go Counters that repeat (all time is the Attempts section). */
-export function CurrentAttemptsTile({
+/**
+ * Today's attempts for a one-go Counter, whatever its period, and for weekly
+ * and monthly ones the period's too (all time is the Attempts section).
+ */
+export function CurrentAttemptsTiles({
   counter,
   insights,
 }: {
   counter: Counter;
   insights: InsightsReadModel;
 }) {
-  if (counter.goal !== 'single' || counter.period === 'lifetime') return null;
+  const { color } = useTheme();
+  if (counter.goal !== 'single') return null;
   const { many } = entryNoun(counter);
-  const { entries, sum } = insights.current;
+  const { today, current } = insights;
   return (
-    <StatTile
-      label={`${PERIOD_THIS[counter.period]}, ${many}`}
-      value={formatValue(entries)}
-      caption={entries > 0 ? inAll(counter, sum) : undefined}
-    />
+    <>
+      <LiveStatTile
+        label={`Today, ${many}`}
+        value={today.entries}
+        tint={color.accent}
+        caption={today.entries > 0 ? inAll(counter, today.sum) : 'None yet today'}
+      />
+      {counter.period === 'weekly' || counter.period === 'monthly' ? (
+        <StatTile
+          label={`${PERIOD_THIS[counter.period]}, ${many}`}
+          value={formatValue(current.entries)}
+          caption={current.entries > 0 ? inAll(counter, current.sum) : undefined}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * A one-go Counter day by day: how many attempts each recent active day had
+ * and what they added up to. Days without attempts aren't listed: a day off
+ * is not a miss. Waits for a day other than today, which has its own tile.
+ */
+export function AttemptsByDaySection({
+  counter,
+  insights: s,
+  today,
+}: {
+  counter: Counter;
+  insights: InsightsReadModel;
+  today: CalendarDate;
+}) {
+  const styles = useStyles();
+  if (counter.goal !== 'single' || !s.recentDays.some((d) => d.date !== today)) return null;
+  const { many } = entryNoun(counter);
+  const most = Math.max(...s.recentDays.map((d) => d.sum));
+  return (
+    <Section
+      title={`${capitalized(many)} by day`}
+      footer={
+        s.activeDays > s.recentDays.length
+          ? `Your last ${s.recentDays.length} active days. Earlier days are in History.`
+          : undefined
+      }
+    >
+      <View style={styles.tiles}>
+        <EntriesADayTile counter={counter} insights={s} />
+        <PerActiveDayTile counter={counter} insights={s} />
+      </View>
+      <Card style={styles.days}>
+        {s.recentDays.map((d) => (
+          <DayRow key={d.date} counter={counter} day={d} today={today} share={d.sum / most} />
+        ))}
+      </Card>
+    </Section>
+  );
+}
+
+/** One day: its attempts and their sum, over a bar comparing it with the other days. */
+function DayRow({
+  counter,
+  day,
+  today,
+  share,
+}: {
+  counter: Counter;
+  day: DayEntries;
+  today: CalendarDate;
+  /** This day's sum as a part of the largest listed, 0..1. */
+  share: number;
+}) {
+  const styles = useStyles();
+  const { one, many } = entryNoun(counter);
+  const isToday = day.date === today;
+  const name = dayHeading(day.date, today);
+  const count = plural(day.entries, one, many);
+  const best = `${counter.measure === 'time' ? 'longest' : 'best'} ${amountText(counter, day.best)}`;
+  return (
+    <View
+      style={styles.day}
+      accessible
+      accessibilityLabel={`${name}: ${count}, ${inAll(counter, day.sum)}, ${best}`}
+    >
+      <View style={styles.dayLine}>
+        <Text style={[styles.dayName, isToday && styles.dayToday]}>{name}</Text>
+        <Text style={styles.daySum}>{amountText(counter, day.sum)}</Text>
+      </View>
+      <View style={styles.track}>
+        <View
+          style={[
+            styles.bar,
+            isToday && styles.barToday,
+            { width: `${Math.max(2, share * 100)}%` },
+          ]}
+        />
+      </View>
+      <Text style={styles.dayDetail}>{`${count}, ${best}`}</Text>
+    </View>
   );
 }
 
@@ -143,16 +244,28 @@ export function EntrySection({
         <PerActiveDayTile counter={counter} insights={s} />
         {counter.period === 'daily' ? (
           // A daily Counter's busiest day is already its best day, above.
-          <StatTile
-            label={`${capitalized(noun.many)} a day`}
-            value={formatValue(s.entriesPerActiveDay)}
-            caption="on active days"
-          />
+          <EntriesADayTile counter={counter} insights={s} />
         ) : (
           <BusiestDayTile counter={counter} insights={s} />
         )}
       </View>
     </Section>
+  );
+}
+
+function EntriesADayTile({
+  counter,
+  insights: s,
+}: {
+  counter: Counter;
+  insights: InsightsReadModel;
+}) {
+  return (
+    <StatTile
+      label={`${capitalized(entryNoun(counter).many)} a day`}
+      value={formatValue(s.entriesPerActiveDay)}
+      caption="on active days"
+    />
   );
 }
 
@@ -246,6 +359,16 @@ export function RhythmSection({
   );
 }
 
-const useStyles = createStyles(() => ({
+const useStyles = createStyles(({ color, progress, type }) => ({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  days: { gap: space.md },
+  day: { gap: 5 },
+  dayLine: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
+  dayName: { fontSize: 16, fontWeight: '500', flexShrink: 1 },
+  dayToday: { fontWeight: '700' },
+  daySum: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  dayDetail: { ...type.caption, fontWeight: '500' },
+  track: { height: 6, borderRadius: 3, backgroundColor: progress.track },
+  bar: { height: 6, borderRadius: 3, backgroundColor: progress.targetless },
+  barToday: { backgroundColor: color.accent },
 }));

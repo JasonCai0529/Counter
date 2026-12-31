@@ -1,5 +1,11 @@
-import { computeInsights, dayPartOf, RHYTHM_MIN_DAYS } from '../statistics/insights';
-import { periodBounds } from '../period/periods';
+import {
+  computeInsights as compute,
+  dayPartOf,
+  type HourAggregate,
+  RECENT_DAYS,
+  RHYTHM_MIN_DAYS,
+} from '../statistics/insights';
+import { periodBounds, type PeriodWindow } from '../period/periods';
 
 const row = (date: string, hour: number, values: number[], target: number | null = null) => ({
   date,
@@ -10,6 +16,8 @@ const row = (date: string, hour: number, values: number[], target: number | null
   hits: target == null ? 0 : values.filter((v) => v >= target).length,
 });
 const today = periodBounds('daily', '2026-10-01', 3); // Oct 4
+const computeInsights = (rows: HourAggregate[], window: PeriodWindow, hasTarget: boolean) =>
+  compute(rows, window, hasTarget, '2026-10-04');
 
 describe('entry insights', () => {
   it('counts every attempt of a one-go Counter, not only the best', () => {
@@ -26,6 +34,36 @@ describe('entry insights', () => {
     expect(s.average).toBeCloseTo(122 / 12);
     expect(s.largest).toEqual({ value: 21, date: '2026-10-04' });
     expect(s.reachedTarget).toBe(0);
+  });
+
+  it('gives each recent active day its attempts, their sum and its best, newest first', () => {
+    const s = computeInsights(
+      [
+        row('2026-10-01', 9, [8, 12]),
+        row('2026-10-03', 9, [10]),
+        row('2026-10-03', 20, [7, 14]), // another hour of the same day
+        row('2026-10-04', 18, [21]),
+      ],
+      periodBounds('weekly', '2026-10-01', 0),
+      false,
+    );
+    expect(s.recentDays).toEqual([
+      { date: '2026-10-04', entries: 1, sum: 21, best: 21 },
+      { date: '2026-10-03', entries: 3, sum: 31, best: 14 },
+      { date: '2026-10-01', entries: 2, sum: 20, best: 12 }, // Oct 2 had none: not listed
+    ]);
+    expect(s.today).toEqual({ entries: 1, sum: 21 }); // the day, not the week
+    expect(s.current).toEqual({ entries: 6, sum: 72 });
+  });
+
+  it('lists only the latest active days, and no entries today as zero', () => {
+    const rows = Array.from({ length: RECENT_DAYS + 3 }, (_, i) =>
+      row(`2026-09-${String(i + 10)}`, 9, [1]),
+    );
+    const s = computeInsights(rows, today, false);
+    expect(s.recentDays).toHaveLength(RECENT_DAYS);
+    expect(s.recentDays[0]!.date).toBe('2026-09-19');
+    expect(s.today).toEqual({ entries: 0, sum: 0 });
   });
 
   it('counts attempts that reached the target on their own', () => {

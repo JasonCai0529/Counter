@@ -694,3 +694,15 @@ The launch screen is now the plain background, because the build starts from not
 **Protected behaviour:** reward playback changed only in where a sound starts and ends and the fade on leaving; the ceremony sequence, its timing and video playback are untouched.
 
 **Status:** Accepted. Unit (limits, clip lengths and fitting, trim screen), integration (clip save and change, v12 → v13 migration) and Maestro 27 (new: pick a 3-minute sound, trim, save, switch to the whole sound, cancel, reward plays the part at the target). Release simulator: the reward played a 15 s part from 0:14 and left on its own (recorded). iPhone check pending.
+
+## D-058 — Attempts by day, and current figures that look current
+
+**Decision (extends D-056):**
+
+- **In-one-go Counters** get "Attempts by day": attempts per active day, the amount per active day, and the last 7 active days, newest first, each with its attempts, what they added up to, its best, and a bar comparing its sum with the other days. Days without attempts aren't listed: a day off is not a miss. The section appears once there is a day other than today. All-time attempts stay below it.
+- **"Today, attempts"** now always means today. Weekly and monthly Counters show it beside "This week, attempts"; lifetime Counters get it too.
+- **Current figures are live, on every kind of Counter:** the current period's total or best, and today's attempts, are coloured and count up when Statistics opens (0.7 s). The colour is the one the Dashboard uses toward a target, and the accent without one. Everything about the past stays in plain text, so colour means "still moving". With nothing recorded yet the number is plain. Reduce Motion shows the number at once; VoiceOver always reads the real one.
+
+**How:** `insights.ts` gains `today` and `recentDays` from the hourly rows already loaded (no new query or column). `LiveStatTile` and `useCountUp` are new.
+
+**Status:** Accepted. Unit, component and integration tests; Maestro 26; Release simulator with 8 active days.

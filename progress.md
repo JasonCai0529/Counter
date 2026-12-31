@@ -219,3 +219,8 @@
 - Picking a sound over 15 s stages it (`StagedSound`) and opens `reward-trim` (`RewardTrimScreen`, `AudioTrimmer`); Reward shows "Plays 1:24 – 1:54" and "Choose the part that plays".
 - `AudioReward` starts at the part, leaves at its end, fades out.
 - Tests: reward domain (6), trimmer (7), clip and migration integration (6). 259 unit, 136 integration pass. Maestro 27 (new), 01, 06, 07, 09, 10 pass; 05 stops in the system share sheet before Save (backup itself is made; backup code unchanged).
+
+## 2026-12-31: Attempts by day and live current figures (D-058)
+- `insights.ts`: `today`, `recentDays` (last 7 active days). `EntryInsights.tsx`: `AttemptsByDaySection`; `CurrentAttemptsTiles` shows today for every period.
+- `LiveStatTile`, `useCountUp`: coloured, counting numbers for the current period and today only. `StatTile` gains `tint` and `spokenValue`.
+- Tests: insights (2 new), statistics components (4 new), one-go integration extended. 265 unit, 136 integration pass.

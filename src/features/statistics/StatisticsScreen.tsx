@@ -3,6 +3,7 @@ import { Text } from '../../shared/components/Text';
 
 import type { CounterReadModel } from '../../data/queries/readModels';
 import { mediumDate, PERIOD_THIS, periodNoun, windowRange } from '../../domain/period/format';
+import { progressFraction } from '../../domain/progress/rules';
 import { useStatistics } from '../../services/queries';
 import {
   Card,
@@ -16,13 +17,20 @@ import {
 import { userMessageOf } from '../../shared/errors/AppError';
 import { displayUnit, doneText, numberFormat, spokenAmount } from '../../shared/formatting/measure';
 import { formatPercent, plural } from '../../shared/formatting/numbers';
-import { createStyles, SCREEN_PADDING, space } from '../../shared/theme';
-import { CurrentAttemptsTile, EntrySection, RhythmSection } from './EntryInsights';
+import { createStyles, SCREEN_PADDING, space, useTheme } from '../../shared/theme';
+import {
+  AttemptsByDaySection,
+  CurrentAttemptsTiles,
+  EntrySection,
+  RhythmSection,
+} from './EntryInsights';
+import { LiveStatTile } from './LiveStatTile';
 import { PeriodBarChart } from './PeriodBarChart';
 
 /** Statistics answers "what has all of this become?" (docs/03). */
 export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
   const styles = useStyles();
+  const { color, progress } = useTheme();
   const { counter } = detail;
   const q = useStatistics(counter);
   const { width } = useWindowDimensions();
@@ -52,6 +60,7 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
   }
 
   const repeating = counter.period !== 'lifetime';
+  const fraction = progressFraction(s.currentTotal, counter.target, counter.goal);
   /** In one go: every figure is an attempt, never a sum of attempts. */
   const oneGo = counter.goal === 'single';
   const heroLabel = check
@@ -96,21 +105,22 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
 
       <Section title="Current progress">
         <View style={styles.tiles}>
-          <StatTile
+          <LiveStatTile
             label={oneGo ? `${PERIOD_THIS[counter.period]}, best` : PERIOD_THIS[counter.period]}
-            value={
+            value={s.currentTotal}
+            format={(n) =>
               check
                 ? doneText(s.currentTotal)
                 : counter.target != null
-                  ? `${fmt(s.currentTotal)} / ${fmt(counter.target)}`
-                  : fmt(s.currentTotal)
+                  ? `${fmt(n)} / ${fmt(counter.target)}`
+                  : fmt(n)
             }
+            // The Dashboard's colours: the ramp toward a target, the accent without one.
+            tint={fraction != null ? progress.textAt(Math.min(1, fraction)) : color.accent}
             unit={unit || undefined}
             caption={repeating ? windowRange(s.currentWindow) : undefined}
           />
-          {oneGo && repeating ? (
-            <CurrentAttemptsTile counter={counter} insights={s.insights} />
-          ) : null}
+          <CurrentAttemptsTiles counter={counter} insights={s.insights} />
           <StatTile
             label="Active days, last 30"
             value={String(s.activeDaysLast30)}
@@ -118,6 +128,8 @@ export function StatisticsScreen({ detail }: { detail: CounterReadModel }) {
           />
         </View>
       </Section>
+
+      <AttemptsByDaySection counter={counter} insights={s.insights} today={detail.today} />
 
       <EntrySection counter={counter} insights={s.insights} />
 

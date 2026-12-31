@@ -166,6 +166,11 @@ describe('statistics of single entries', () => {
     await recordProgress(db, { counterId: c.id, value: 30 }, T0 + DAY + DAY / 4);
     const s = (await getStatistics(db.read, c, '2026-10-12')).insights;
     expect(s.current).toEqual({ entries: 11, sum: 132 });
+    expect(s.today).toEqual({ entries: 11, sum: 132 });
+    expect(s.recentDays).toEqual([
+      { date: '2026-10-12', entries: 11, sum: 132, best: 30 },
+      { date: '2026-10-11', entries: 2, sum: 20, best: 12 },
+    ]);
     expect(s.entries).toBe(13);
     expect(s.sum).toBe(152);
     expect(s.reachedTarget).toBe(1);

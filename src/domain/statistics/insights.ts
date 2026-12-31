@@ -44,6 +44,12 @@ export const RHYTHM_MIN_DAYS = 5;
 /** The weekday or part of the day that stands out, with how many active days fell in it. */
 export type Standout<K> = { key: K; days: number } | null;
 
+/** How many active days "by day" lists. */
+export const RECENT_DAYS = 7;
+
+/** One day's entries: how many, what they add up to, and the largest. */
+export type DayEntries = { date: CalendarDate; entries: number; sum: number; best: number };
+
 export type InsightsReadModel = {
   entries: number;
   /** Everything recorded added up, even for one-go Counters. */
@@ -59,6 +65,10 @@ export type InsightsReadModel = {
   busiestDay: { total: number; date: CalendarDate } | null;
   /** Entries in the current period. */
   current: { entries: number; sum: number };
+  /** Entries recorded today, whatever the period. */
+  today: { entries: number; sum: number };
+  /** The latest active days, newest first, at most RECENT_DAYS. */
+  recentDays: DayEntries[];
   /** Entries that reached the target on their own; null without a target. */
   reachedTarget: number | null;
   /** One-go progress: the first day's best, then each day that beat the best so far. */
@@ -103,13 +113,14 @@ export function computeInsights(
   rows: readonly HourAggregate[],
   currentWindow: PeriodWindow,
   hasTarget: boolean,
+  today: CalendarDate,
 ): InsightsReadModel {
   let entries = 0;
   let sum = 0;
   let hits = 0;
   let largest: InsightsReadModel['largest'] = null;
   const current = { entries: 0, sum: 0 };
-  const days: { date: CalendarDate; sum: number; best: number }[] = [];
+  const days: DayEntries[] = [];
   const weekdays = new Map<number, number>();
   const parts = new Map<DayPart, Set<CalendarDate>>();
 
@@ -124,10 +135,11 @@ export function computeInsights(
     }
     const last = days[days.length - 1];
     if (last?.date === r.date) {
+      last.entries += r.count;
       last.sum += r.sum;
       last.best = Math.max(last.best, r.best);
     } else {
-      days.push({ date: r.date, sum: r.sum, best: r.best });
+      days.push({ date: r.date, entries: r.count, sum: r.sum, best: r.best });
       const wd = weekdayOf(r.date);
       weekdays.set(wd, (weekdays.get(wd) ?? 0) + 1);
     }
@@ -153,6 +165,7 @@ export function computeInsights(
   }
 
   const activeDays = days.length;
+  const todays = days.find((d) => d.date === today);
   const partDays = new Map<DayPart, number>();
   for (const [part, dates] of parts) partDays.set(part, dates.size);
 
@@ -166,6 +179,8 @@ export function computeInsights(
     entriesPerActiveDay: activeDays > 0 ? entries / activeDays : 0,
     busiestDay,
     current,
+    today: { entries: todays?.entries ?? 0, sum: todays?.sum ?? 0 },
+    recentDays: days.slice(-RECENT_DAYS).reverse(),
     reachedTarget: hasTarget ? hits : null,
     bests,
     rhythm:

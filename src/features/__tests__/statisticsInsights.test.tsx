@@ -1,10 +1,16 @@
-import { screen } from '@testing-library/react-native';
+import { act, screen } from '@testing-library/react-native';
 
 import type { Counter } from '../../domain/counter/types';
 import { periodBounds } from '../../domain/period/periods';
 import { computeInsights, type HourAggregate } from '../../domain/statistics/insights';
 import { renderWithProviders } from '../../../test/renderHelpers';
-import { CurrentAttemptsTile, EntrySection, RhythmSection } from '../statistics/EntryInsights';
+import {
+  AttemptsByDaySection,
+  CurrentAttemptsTiles,
+  EntrySection,
+  RhythmSection,
+} from '../statistics/EntryInsights';
+import { LiveStatTile } from '../statistics/LiveStatTile';
 
 const counter = (over: Partial<Counter> = {}): Counter => ({
   id: 'c',
@@ -46,11 +52,12 @@ const rows = [
   row('2026-10-05', 20, [8, 9, 10, 10, 11, 12, 6, 7, 8, 21]),
 ];
 
-const render = (c: Counter, r: HourAggregate[] = rows) => {
-  const insights = computeInsights(r, today, c.target != null);
+const render = (c: Counter, r: HourAggregate[] = rows, window = today) => {
+  const insights = computeInsights(r, window, c.target != null, '2026-10-05');
   return renderWithProviders(
     <>
-      <CurrentAttemptsTile counter={c} insights={insights} />
+      <CurrentAttemptsTiles counter={c} insights={insights} />
+      <AttemptsByDaySection counter={c} insights={insights} today="2026-10-05" />
       <EntrySection counter={c} insights={insights} />
       <RhythmSection counter={c} insights={insights} />
     </>,
@@ -72,6 +79,42 @@ describe('statistics for what a Counter measures', () => {
     ).toBeTruthy();
     expect(screen.getByLabelText('Most active time: Evening. 5 – 9 PM, 4 of 5 days')).toBeTruthy();
     expect(screen.getByLabelText('Most active on: Any day. No day stands out yet')).toBeTruthy();
+  });
+
+  it('breaks attempts down by day', async () => {
+    await render(counter());
+    expect(screen.getByText('Attempts by day')).toBeTruthy();
+    expect(
+      screen.getByLabelText('Today: 10 attempts, 102 push-ups in all, best 21 push-ups'),
+    ).toBeTruthy();
+    expect(
+      screen.getByLabelText('Thu, Oct 1: 2 attempts, 20 push-ups in all, best 12 push-ups'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Attempts a day: 3. on active days')).toBeTruthy();
+    expect(screen.getByLabelText('Per active day: 32.4 push-ups. on 5 active days')).toBeTruthy();
+  });
+
+  it('shows today beside the week for a weekly one-go Counter', async () => {
+    await render(counter({ period: 'weekly' }), rows, periodBounds('weekly', '2026-10-01', 0));
+    expect(screen.getByLabelText('Today, attempts: 10. 102 push-ups in all')).toBeTruthy();
+    expect(screen.getByLabelText('This week, attempts: 15. 162 push-ups in all')).toBeTruthy();
+  });
+
+  it('keeps the day list away on the first day and from Counters that add up', async () => {
+    await render(counter(), rows.slice(-1));
+    expect(screen.queryByText('Attempts by day')).toBeNull();
+    await render(counter({ goal: 'total' }));
+    expect(screen.queryByText('Entries by day')).toBeNull();
+  });
+
+  it('counts a live number up, while VoiceOver always has the real one', async () => {
+    await renderWithProviders(<LiveStatTile label="Today" value={12} tint="#1A5B3C" />);
+    expect(screen.getByLabelText('Today: 12')).toBeTruthy();
+    expect(screen.queryByText('12')).toBeNull();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 1300));
+    });
+    expect(screen.getByText('12')).toBeTruthy();
   });
 
   it('calls a timer’s entries sessions and shows them as time', async () => {

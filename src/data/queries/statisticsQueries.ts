@@ -41,6 +41,6 @@ export async function getStatistics(
   const stats = computeStatistics(counter, daily, today);
   return {
     ...stats,
-    insights: computeInsights(hourly, stats.currentWindow, counter.target != null),
+    insights: computeInsights(hourly, stats.currentWindow, counter.target != null, today),
   };
 }

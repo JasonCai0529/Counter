@@ -222,12 +222,18 @@ export function StatTile({
   value,
   unit,
   caption,
+  tint,
+  spokenValue = value,
   style,
 }: {
   label: string;
   value: string;
   unit?: string;
   caption?: string;
+  /** Colours the value; plain text colour without it. */
+  tint?: string;
+  /** What VoiceOver reads for the value, when `value` is still counting up. */
+  spokenValue?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const styles = useStyles();
@@ -235,10 +241,14 @@ export function StatTile({
     <View
       style={[styles.stat, style]}
       accessible
-      accessibilityLabel={`${label}: ${value}${unit ? ` ${unit}` : ''}${caption ? `. ${caption}` : ''}`}
+      accessibilityLabel={`${label}: ${spokenValue}${unit ? ` ${unit}` : ''}${caption ? `. ${caption}` : ''}`}
     >
       <Text style={styles.statLabel}>{label}</Text>
-      <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
+      <Text
+        style={[styles.statValue, tint != null && { color: tint }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
         {value}
         {unit ? <Text style={styles.statUnit}> {unit}</Text> : null}
       </Text>
