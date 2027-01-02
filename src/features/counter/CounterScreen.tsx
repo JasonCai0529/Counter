@@ -21,7 +21,7 @@ import { preferences } from '../../platform/preferences/preferences';
 import { reconcileRemindersSoon } from '../../platform/notifications/notifications';
 import { useDb } from '../../services/DatabaseProvider';
 import { invalidateCounter, refreshAfterWrites, useCounterServices } from '../../services/useCounterServices';
-import { confirm, Icon, IconButton, TextButton } from '../../shared/components';
+import { BarLink, BottomBar, confirm, Icon, IconButton, TextButton, Toast, type ToastHandle, UndoBar, type UndoBarHandle } from '../../shared/components';
 import { formatDuration } from '../../shared/formatting/duration';
 import { amountText, entryText, spokenAmount } from '../../shared/formatting/measure';
 import { formatClock } from '../../shared/formatting/time';
@@ -29,7 +29,7 @@ import { formatDelta, formatValue } from '../../shared/formatting/numbers';
 import { useNow } from '../../shared/hooks/useNow';
 import { useReduceMotion } from '../../shared/hooks/useReduceMotion';
 import { AppError, userMessageOf } from '../../shared/errors/AppError';
-import { createStyles, FONT, SCRIM_MAX, space, useTheme } from '../../shared/theme';
+import { createStyles, SCRIM_MAX, space, useTheme } from '../../shared/theme';
 import { AmountEntrySheet, type AmountSubmission } from './amount/AmountEntrySheet';
 import { CounterRecentPeriods } from './CounterRecentPeriods';
 import { AnimatedProgressNumber, formatWorklet } from './interaction/AnimatedProgressNumber';
@@ -47,7 +47,6 @@ import { type CeremonyReward, useCeremonyController } from './interaction/useCer
 import { type LastAdd, useCounterInteractionController } from './interaction/useCounterInteractionController';
 import { RewardNudge, type RewardNudgeHandle } from './RewardNudge';
 import { TimerReadout } from './timer/TimerReadout';
-import { Toast, type ToastHandle, UndoBar, type UndoBarHandle } from './UndoBar';
 
 const CARD_PAD = 16;
 const CARD_SIZE = RING_SIZE + CARD_PAD * 2;
@@ -662,33 +661,22 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
         {left ? <Text style={styles.periodDim}>{left}</Text> : null}
       </Pressable>
 
-      <View style={styles.bar}>
-        <Pressable style={({ pressed }) => [styles.barItem, pressed && styles.barPressed]} onPress={() => router.push(`/counter/${counter.id}/history`)} accessibilityRole="button" accessibilityLabel="History">
-          <Icon name="history" size={19} tint={color.accent} strokeWidth={2} />
-          <Text style={styles.barText} maxFontSizeMultiplier={1.1}>History</Text>
-        </Pressable>
-        <Pressable style={({ pressed }) => [styles.barItem, pressed && styles.barPressed]} onPress={() => router.push(`/counter/${counter.id}/statistics`)} accessibilityRole="button" accessibilityLabel="Statistics">
-          <Icon name="chart" size={19} tint={color.accent} strokeWidth={2} />
-          <Text style={styles.barText} maxFontSizeMultiplier={1.1}>Statistics</Text>
-        </Pressable>
+      <BottomBar style={styles.bar}>
+        <BarLink icon="history" label="History" onPress={() => router.push(`/counter/${counter.id}/history`)} />
+        <BarLink icon="chart" label="Statistics" onPress={() => router.push(`/counter/${counter.id}/statistics`)} />
         {targeted ? (
           // Rewards only play on a target crossing, so the entry point lives with targeted Counters.
-          <Pressable
-            style={({ pressed }) => [styles.barItem, pressed && styles.barPressed]}
+          <BarLink
+            icon="gift"
+            label={detail.reward ? 'Reward' : 'Add reward'}
+            dot={detail.reward != null}
             onPress={() => router.push(`/counter/${counter.id}/reward`)}
-            accessibilityRole="button"
             accessibilityLabel={detail.reward ? 'Reward clip' : 'Add a reward clip'}
             accessibilityHint="A video or sound that plays when you reach your target"
             testID="reward-link"
-          >
-            <View>
-              <Icon name="gift" size={19} tint={color.accent} strokeWidth={2} />
-              {detail.reward ? <View style={styles.rewardDot} /> : null}
-            </View>
-            <Text style={styles.barText} maxFontSizeMultiplier={1.1}>{detail.reward ? 'Reward' : 'Add reward'}</Text>
-          </Pressable>
+          />
         ) : null}
-      </View>
+      </BottomBar>
 
       {ceremony.reward?.kind === 'audio' ? (
         <AudioReward uri={ceremony.reward.uri} name={ceremony.reward.name} startMs={ceremony.reward.startMs} endMs={ceremony.reward.endMs} onDone={ceremony.dismiss} reduceMotion={reduceMotion} />
@@ -709,7 +697,6 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
         />
       ) : null}
 
-
       {counter.mode === 'amount' ? (
         <AmountEntrySheet key={amountSession} visible={amountOpen} counter={counter} onCancel={() => setAmountOpen(false)} onSubmit={submitAmount} />
       ) : null}
@@ -717,7 +704,7 @@ export function CounterScreen({ detail }: { detail: CounterReadModel }) {
   );
 }
 
-const useStyles = createStyles(({ color, progress: ramps }) => ({
+const useStyles = createStyles(({ color, type, progress: ramps }) => ({
   root: { flex: 1, backgroundColor: color.background, alignItems: 'center' },
   dimLayer: { ...StyleSheet.absoluteFill, backgroundColor: color.scrim, zIndex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch', paddingHorizontal: space.sm, height: HEADER_H },
@@ -731,7 +718,7 @@ const useStyles = createStyles(({ color, progress: ramps }) => ({
   card: { backfaceVisibility: 'hidden', alignItems: 'center', padding: CARD_PAD, borderRadius: 40, backgroundColor: color.background },
   cardVeil: { ...StyleSheet.absoluteFill, borderRadius: 40, backgroundColor: color.scrim },
   readout: { alignItems: 'center' },
-  bigNumber: { fontFamily: FONT.display, color: ramps.textRamp[0], fontSize: 78, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'center', width: RING_HOLE, padding: 0 },
+  bigNumber: { ...type.displayNumber, color: ramps.textRamp[0], textAlign: 'center', width: RING_HOLE, padding: 0 },
   unit: { marginTop: -6, maxWidth: RING_HOLE, color: color.textSecondary, fontSize: 15, fontWeight: '600', letterSpacing: 0.6 },
   targetValue: { color: ramps.textRamp[ramps.textRamp.length - 1], fontSize: 26, fontWeight: '700', fontVariant: ['tabular-nums'], letterSpacing: 0.2 },
   oneGoFooter: { alignItems: 'center', marginTop: 6 },
@@ -749,11 +736,7 @@ const useStyles = createStyles(({ color, progress: ramps }) => ({
   periodBar: { marginTop: 10, alignItems: 'center', gap: 2, paddingVertical: 4, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
   periodText: { color: color.textPrimary, fontSize: 13.5, fontWeight: '600' },
   periodDim: { color: color.textSecondary, fontSize: 12 },
-  bar: { flexDirection: 'row', alignSelf: 'stretch', marginHorizontal: space.lg, marginTop: space.xs, padding: 4, borderRadius: 18, backgroundColor: color.white },
-  barItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 48, paddingVertical: 5, borderRadius: 14 },
-  barPressed: { backgroundColor: color.pressed },
-  barText: { color: color.accent, fontSize: 13, fontWeight: '700' },
-  rewardDot: { position: 'absolute', top: -1, right: -4, width: 7, height: 7, borderRadius: 4, backgroundColor: ramps.textRamp[ramps.textRamp.length - 1] },
+  bar: { alignSelf: 'stretch', marginHorizontal: space.lg, marginTop: space.xs },
   remaining: { fontSize: 13, fontWeight: '700', textAlign: 'center', width: 180, padding: 0 },
   dismissCatcher: { ...StyleSheet.absoluteFill, zIndex: 4 },
 }));

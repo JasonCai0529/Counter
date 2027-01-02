@@ -15,44 +15,39 @@ type ButtonProps = {
   testID?: string;
 };
 
-export function PrimaryButton({
-  label,
-  onPress,
-  disabled,
-  busy,
-  accessibilityHint,
-  style,
-  testID,
-}: ButtonProps) {
+/** A screen's main action. */
+export function PrimaryButton(props: ButtonProps) {
   const styles = useStyles();
   const { color } = useTheme();
-  const off = disabled || busy;
   return (
-    <Pressable
-      testID={testID}
-      onPress={onPress}
-      disabled={off}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: !!off, busy: !!busy }}
-      style={({ pressed }) => [
-        styles.primary,
-        off && styles.disabled,
-        pressed && styles.primaryPressed,
-        style,
-      ]}
-    >
-      {busy ? (
-        <ActivityIndicator color={color.onAccent} />
-      ) : (
-        <Text style={styles.primaryText}>{label}</Text>
-      )}
-    </Pressable>
+    <BlockButton
+      {...props}
+      face={styles.primary}
+      pressedFace={styles.primaryPressed}
+      tint={color.onAccent}
+    />
   );
 }
 
+/** Any other full-width action; destructive ones are written in red. */
 export function SecondaryButton({
+  tone = 'default',
+  ...props
+}: ButtonProps & { tone?: 'default' | 'destructive' }) {
+  const styles = useStyles();
+  const { color } = useTheme();
+  return (
+    <BlockButton
+      {...props}
+      face={styles.secondary}
+      pressedFace={styles.secondaryPressed}
+      tint={tone === 'destructive' ? color.destructive : color.accent}
+    />
+  );
+}
+
+/** The shared body of both: a full-width button with a busy state. */
+function BlockButton({
   label,
   onPress,
   disabled,
@@ -60,10 +55,11 @@ export function SecondaryButton({
   accessibilityHint,
   style,
   testID,
-  tone = 'default',
-}: ButtonProps & { tone?: 'default' | 'destructive' }) {
+  face,
+  pressedFace,
+  tint,
+}: ButtonProps & { face: ViewStyle; pressedFace: ViewStyle; tint: string }) {
   const styles = useStyles();
-  const { color } = useTheme();
   const off = disabled || busy;
   return (
     <Pressable
@@ -75,20 +71,17 @@ export function SecondaryButton({
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!off, busy: !!busy }}
       style={({ pressed }) => [
-        styles.secondary,
+        styles.block,
+        face,
         off && styles.disabled,
-        pressed && styles.secondaryPressed,
+        pressed && pressedFace,
         style,
       ]}
     >
       {busy ? (
-        <ActivityIndicator color={color.accent} />
+        <ActivityIndicator color={tint} />
       ) : (
-        <Text
-          style={[styles.secondaryText, tone === 'destructive' && { color: color.destructive }]}
-        >
-          {label}
-        </Text>
+        <Text style={[styles.blockText, { color: tint }]}>{label}</Text>
       )}
     </Pressable>
   );
@@ -183,26 +176,17 @@ export function IconButton({
 }
 
 const useStyles = createStyles(({ color, type }) => ({
-  primary: {
-    minHeight: 54,
+  block: {
     borderRadius: radius.control,
-    backgroundColor: color.accent,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space.lg,
   },
+  blockText: { ...type.button },
+  primary: { minHeight: 54, backgroundColor: color.accent },
   primaryPressed: { opacity: 0.85 },
-  primaryText: { ...type.button, color: color.onAccent },
-  secondary: {
-    minHeight: 50,
-    borderRadius: radius.control,
-    backgroundColor: color.field,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: space.lg,
-  },
+  secondary: { minHeight: 50, backgroundColor: color.field },
   secondaryPressed: { backgroundColor: color.surface },
-  secondaryText: { ...type.button, color: color.accent },
   disabled: { opacity: 0.4 },
   text: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.xxs },
   textLabel: { fontSize: 17, fontWeight: '600' },

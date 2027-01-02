@@ -2,11 +2,11 @@ import { useId } from 'react';
 import { StyleSheet } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { useTheme } from '../../shared/theme';
+import { useTheme } from '../theme';
 
 export const FADE_H = 16;
 
-/** Softens the edge where the Counters scroll under the Dashboard's fixed parts. */
+/** Softens the edge where content scrolls under a screen's fixed parts. */
 export function EdgeFade({ edge }: { edge: 'top' | 'bottom' }) {
   const { color } = useTheme();
   const id = useId();

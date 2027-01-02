@@ -3,7 +3,7 @@ import { Text } from '../../shared/components/Text';
 
 import { Icon } from '../../shared/components';
 import { createStyles, useTheme } from '../../shared/theme';
-import type { CountStyle } from './CreateCounterScreen';
+import { COUNT_STYLE_LABEL, type CountStyle } from './countStyles';
 
 /**
  * A small picture of what each counting style does, so the words can stay
@@ -18,7 +18,7 @@ const LOOK: Record<CountStyle, { glyph: string | 'play' | 'check'; step: number 
   complete: { glyph: 'check', step: 6 },
 };
 
-export function CountStyleBadge({ style, selected }: { style: CountStyle; selected: boolean }) {
+function CountStyleBadge({ style, selected }: { style: CountStyle; selected: boolean }) {
   const styles = useStyles();
   const { color, progress: ramps } = useTheme();
   const { glyph, step } = LOOK[style];
@@ -35,6 +35,22 @@ export function CountStyleBadge({ style, selected }: { style: CountStyle; select
     </View>
   );
 }
+
+const option = (value: CountStyle, detail: string) => ({
+  value,
+  title: COUNT_STYLE_LABEL[value],
+  detail,
+  leading: (selected: boolean) => <CountStyleBadge style={value} selected={selected} />,
+});
+
+/** The badge shows how each style counts; the words only say what it suits. */
+export const COUNT_STYLE_OPTIONS = [
+  option('tap', 'Sessions, workouts, applications'),
+  option('amount', 'Pages, miles, reps'),
+  option('timer', 'Study, practice, reading'),
+  option('single', 'Your best single try counts'),
+  option('complete', 'Finish the paper, call home'),
+];
 
 const useStyles = createStyles(({ color }) => ({
   badge: {

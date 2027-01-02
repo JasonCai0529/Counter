@@ -88,7 +88,7 @@ export function planReminders(
 }
 
 /** Neutral, supportive copy. Never streak-threatening (docs/02). */
-export function reminderCopy(titles: readonly string[]): { title: string; body: string } {
+function reminderCopy(titles: readonly string[]): { title: string; body: string } {
   if (titles.length === 1) {
     return {
       title: titles[0]!,

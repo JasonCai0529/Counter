@@ -9,9 +9,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Line, Path } from 'react-native-svg';
 
-import { useIntroRevealed } from '../intro/introGate';
-import { useReduceMotion } from '../../shared/hooks/useReduceMotion';
-import { useTheme } from '../../shared/theme';
+import { useReduceMotion } from '../hooks/useReduceMotion';
+import { useTheme } from '../theme';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -25,6 +24,7 @@ export function MiniGauge({
   fraction,
   solid,
   sweepIn = false,
+  hold = false,
   tickColor = '#FFFFFF',
   children,
 }: {
@@ -32,24 +32,23 @@ export function MiniGauge({
   fraction: number | null;
   /** No section ticks: the in-one-go band is empty or full. */
   solid?: boolean;
-  /**
-   * The Dashboard's one entrance: the fill sweeps up from empty as the intro
-   * fades (once per launch; the caller decides). Reduce Motion: drawn full.
-   */
+  /** An entrance: the fill sweeps up from empty once. Reduce Motion: drawn full. */
   sweepIn?: boolean;
+  /** Keeps that entrance waiting at empty until it can be seen. */
+  hold?: boolean;
   /** The surface behind the gauge, so ticks read as cuts in the band. */
   tickColor?: string;
   children?: React.ReactNode;
 }) {
   const { progress } = useTheme();
-  const reduceMotion = useReduceMotion();
-  const revealed = useIntroRevealed();
-  const play = sweepIn && !reduceMotion;
-  const shown = useSharedValue(play ? 0 : 1);
+  const { reduceMotion } = useReduceMotion();
+  const shown = useSharedValue(sweepIn ? 0 : 1);
   useEffect(() => {
-    if (!play || !revealed) return;
-    shown.set(withDelay(60, withTiming(1, { duration: 620, easing: Easing.out(Easing.cubic) })));
-  }, [play, revealed, shown]);
+    if (!sweepIn) return;
+    if (reduceMotion) shown.set(1);
+    else if (!hold)
+      shown.set(withDelay(60, withTiming(1, { duration: 620, easing: Easing.out(Easing.cubic) })));
+  }, [sweepIn, hold, reduceMotion, shown]);
   const stroke = Math.round(size * 0.1);
   const r = (size - stroke) / 2;
   const c = size / 2;

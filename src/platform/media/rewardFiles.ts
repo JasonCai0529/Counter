@@ -75,11 +75,11 @@ export async function installStagedSound(
   }
 }
 
-export function rewardFile(relativePath: string): File {
+function rewardFile(relativePath: string): File {
   return new File(Paths.document, relativePath);
 }
 
-export function counterRewardDirectory(counterId: string): Directory {
+function counterRewardDirectory(counterId: string): Directory {
   return new Directory(Paths.document, rewardDirectory(counterId));
 }
 
@@ -105,7 +105,7 @@ function deleteQuietly(file: File, event: string) {
 }
 
 /** Loads the file just far enough to read its duration, then discards it. */
-export async function probeAudioDurationMs(uri: string): Promise<number | null> {
+async function probeAudioDurationMs(uri: string): Promise<number | null> {
   const probe = createAudioPlayer({ uri });
   try {
     for (let i = 0; i < 40; i++) {

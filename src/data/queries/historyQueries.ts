@@ -6,8 +6,8 @@ import type { SqlExecutor, SqlValue } from '../database/types';
 import { ENTRY_COLUMNS, type EntryRow, measureAggregate, toEntry } from '../mappers';
 import type { EntriesPage, EntryCursor, HistoryPage } from './readModels';
 
-export const PERIOD_PAGE_SIZE = 30;
-export const ENTRY_PAGE_SIZE = 50;
+const PERIOD_PAGE_SIZE = 30;
+const ENTRY_PAGE_SIZE = 50;
 
 /**
  * Compact per-day aggregation; SQLite does the summing (docs/06). For one-go

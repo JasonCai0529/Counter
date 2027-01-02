@@ -10,8 +10,8 @@ const FACE_H = 76;
 const GAP = 6;
 const COLLAR_W = 4;
 const RIM = GAP + COLLAR_W;
-export const COMPLETE_BUTTON_W = FACE_W + RIM * 2;
-export const COMPLETE_BUTTON_H = FACE_H + RIM * 2;
+const COMPLETE_BUTTON_W = FACE_W + RIM * 2;
+const COMPLETE_BUTTON_H = FACE_H + RIM * 2;
 /** Same travel as the round Add button, so the press feels the same. */
 const DEPTH = 6;
 const RADIUS = 26;

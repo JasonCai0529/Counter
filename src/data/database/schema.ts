@@ -189,7 +189,7 @@ ALTER TABLE counter_rewards ADD COLUMN clip_start_ms INTEGER CHECK (clip_start_m
 ALTER TABLE counter_rewards ADD COLUMN clip_ms INTEGER CHECK (clip_ms IS NULL OR clip_ms > 0);
 `;
 
-export const V4_TABLES = ['counters', 'entries', 'counter_rewards', 'counter_reminders'] as const;
+const V4_TABLES = ['counters', 'entries', 'counter_rewards', 'counter_reminders'] as const;
 export const REQUIRED_TABLES = [
   ...V4_TABLES,
   'day_tasks',

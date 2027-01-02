@@ -71,6 +71,5 @@ export function makeType(color: { textPrimary: string; textSecondary: string }) 
       fontWeight: '800',
       fontVariant: ['tabular-nums'],
     },
-    tabular: { fontVariant: ['tabular-nums'] },
   } satisfies Record<string, TextStyle>;
 }

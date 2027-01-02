@@ -77,7 +77,7 @@ export function invalidateCounter(
 }
 
 /** invalidateCounter that resolves when the screens on show have re-read. */
-export function refreshCounter(qc: QueryClient, counterId: string): Promise<unknown> {
+function refreshCounter(qc: QueryClient, counterId: string): Promise<unknown> {
   return Promise.all(
     [
       queryKeys.dashboardAll,
@@ -125,7 +125,7 @@ export type ReminderChange =
   | { status: 'saved'; permission: 'granted' }
   | { status: 'saved-without-permission'; permission: 'denied' | 'undetermined' };
 
-export function makeCounterServices(db: AppDatabase, qc: QueryClient) {
+function makeCounterServices(db: AppDatabase, qc: QueryClient) {
   return {
     async createCounter(draft: CounterDraft) {
       const counter = await createCounter(db, draft);

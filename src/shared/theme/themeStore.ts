@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
-import { DEFAULT_THEME_ID, type Theme, type ThemeId, themeById } from './theme';
+import type { ThemeId } from './palettes';
+import { DEFAULT_THEME_ID, type Theme, themeById } from './theme';
 
 /**
  * The theme in use. One store, read with useTheme(); choosing a theme swaps

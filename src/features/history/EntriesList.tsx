@@ -15,13 +15,14 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  Toast,
+  type ToastHandle,
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { entryParts, entryText } from '../../shared/formatting/measure';
 import { formatClock } from '../../shared/formatting/time';
 import { useToday } from '../../shared/hooks/useToday';
 import { createStyles, radius, SCREEN_PADDING, space, useTheme } from '../../shared/theme';
-import { Toast, type ToastHandle } from '../counter/UndoBar';
 import { type EntryChanges, EntrySheet } from './EntrySheet';
 
 /**

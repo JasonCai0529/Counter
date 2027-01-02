@@ -9,7 +9,7 @@ export function formatValue(v: number): string {
 }
 
 /** "10 reps" — an in-one-go attempt stands alone, it doesn't add. */
-export function formatAttempt(value: number, unit: string): string {
+function formatAttempt(value: number, unit: string): string {
   return unit ? `${formatValue(value)} ${unit}` : formatValue(value);
 }
 

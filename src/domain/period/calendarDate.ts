@@ -17,7 +17,7 @@ const MS_PER_DAY = 86_400_000;
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
-export function formatYMD({ y, m, d }: YMD): CalendarDate {
+function formatYMD({ y, m, d }: YMD): CalendarDate {
   return `${String(y).padStart(4, '0')}-${pad2(m)}-${pad2(d)}`;
 }
 
@@ -37,7 +37,7 @@ export function parseYMD(date: CalendarDate): YMD {
   return { y: Number(match[1]), m: Number(match[2]), d: Number(match[3]) };
 }
 
-export function daysInMonth(y: number, m: number): number {
+function daysInMonth(y: number, m: number): number {
   return new Date(Date.UTC(y, m, 0)).getUTCDate();
 }
 

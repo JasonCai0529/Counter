@@ -22,7 +22,7 @@ import { invalidateTasks } from './useCounterServices';
  * refetched, so a screen holding an optimistic offset can drop it without
  * the number stepping back. Lists are small; the re-read is cheap.
  */
-export function makeTaskServices(db: AppDatabase, qc: QueryClient) {
+function makeTaskServices(db: AppDatabase, qc: QueryClient) {
   const settle = async <T>(p: Promise<T>) => {
     const v = await p;
     await invalidateTasks(qc);

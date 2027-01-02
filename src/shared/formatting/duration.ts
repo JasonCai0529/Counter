@@ -1,9 +1,11 @@
 /**
  * Time as people say it: "45s", "25m", "1h 5m", "2h". Seconds only show
  * under a minute; above that, minutes are floored so a running total never
- * claims time that hasn't passed.
+ * claims time that hasn't passed. Also runs on the UI thread, for the
+ * Counter's animated readout.
  */
 export function formatDuration(minutes: number): string {
+  'worklet';
   const s = Math.max(0, Math.floor(minutes * 60 + 1e-6));
   // Nothing yet reads as "0m"; seconds only show for a session under a minute.
   if (s === 0) return '0m';
@@ -35,19 +37,6 @@ export function formatStopwatch(seconds: number): string {
   const ss = s < 10 ? `0${s}` : `${s}`;
   if (h === 0) return `${m}:${ss}`;
   return `${h}:${m < 10 ? `0${m}` : m}:${ss}`;
-}
-
-/** formatDuration for the UI thread (the Counter's animated readout). */
-export function formatDurationWorklet(minutes: number): string {
-  'worklet';
-  const s = Math.max(0, Math.floor(minutes * 60 + 1e-6));
-  // Nothing yet reads as "0m"; seconds only show for a session under a minute.
-  if (s === 0) return '0m';
-  if (s < 60) return `${s}s`;
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  if (h === 0) return `${m}m`;
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
 /** Hours and minutes typed into two fields, as minutes; null when nothing usable. */

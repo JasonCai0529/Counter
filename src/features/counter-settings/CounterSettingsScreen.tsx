@@ -30,16 +30,16 @@ import { amountText } from '../../shared/formatting/measure';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { plural } from '../../shared/formatting/numbers';
 import { createStyles, space } from '../../shared/theme';
+import { COUNT_STYLE_OPTIONS } from '../create-counter/CountStyleBadge';
 import {
   COUNT_STYLE_LABEL,
   type CountStyle,
   countStyleOf,
   fromCountStyle,
-  MODE_OPTIONS,
   PERIOD_OPTIONS,
   REPEAT_OPTIONS,
   timeTarget,
-} from '../create-counter/CreateCounterScreen';
+} from '../create-counter/countStyles';
 
 export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) {
   const styles = useStyles();
@@ -269,7 +269,7 @@ export function CounterSettingsScreen({ detail }: { detail: CounterReadModel }) 
           </Group>
         ) : (
           <ChoiceList
-            options={MODE_OPTIONS}
+            options={COUNT_STYLE_OPTIONS}
             value={style}
             onChange={setStyle}
             accessibilityLabel="Counting mode"

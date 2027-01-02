@@ -1,51 +1,6 @@
-import type { TextStyle } from 'react-native';
-
-import { PALETTES } from './palettes';
+import { type Palette, PALETTES, type ThemeId } from './palettes';
 import { rampColorAt } from './progress';
 import { makeType } from './typography';
-
-/** 'evergreen' is the theme shown as "Original"; the id is already stored on devices. */
-export type ThemeId = 'evergreen' | 'patina' | 'blueprint' | 'fig' | 'dawn' | 'tea' | 'ink';
-
-/** Seven stops from an empty ring to a full one. */
-type Ramp = readonly [string, string, string, string, string, string, string];
-
-/** A theme as authored in palettes.ts: its hues, before the shared rules apply. */
-export type Palette = {
-  id: ThemeId;
-  name: string;
-  /** The change its ring runs through, from empty to full, in words. */
-  change: string;
-  /** Progress fills: ring, bars, mini gauges. */
-  ramp: Ramp;
-  /** Progress as text; clears 3.5:1 on cards (4.5:1 in the newer themes). */
-  textRamp: Ramp;
-  /** The Add button's face, and its base (the edge that shows below it). */
-  faceRamp: Ramp;
-  baseRamp: Ramp;
-  tones: {
-    background: string;
-    surface: string;
-    card: string;
-    field: string;
-    textSecondary: string;
-    textMuted: string;
-    accent: string;
-    scrim: string;
-    mediaScrim: string;
-    track: string;
-    targetless: string;
-    accentSoft: string;
-    accentSelected: string;
-    tick: string;
-    gaugeEmpty: string;
-    gaugeDark: string;
-    gaugeLight: string;
-    pageUnder: string;
-    statusHit: string;
-    backPanel: string;
-  };
-};
 
 /**
  * Text on the Add button's face. One value for every theme: each face ramp
@@ -75,7 +30,6 @@ function buildColor(p: Palette) {
     textMuted: t.textMuted,
     accent: t.accent,
     onAccent: t.background,
-    onProgress: ON_PROGRESS,
     /** A quiet wash of the accent: chips and badges. */
     accentSoft: t.accentSoft,
     /** The fill behind a chosen option. */
@@ -175,6 +129,3 @@ export function storedThemeId(v: unknown): ThemeId {
 export function themeById(id: ThemeId): Theme {
   return THEMES.find((t) => t.id === id) ?? THEMES[0]!;
 }
-
-/** Keeps `TextStyle` checking on the type roles without widening them. */
-export type TypeRoles = Record<string, TextStyle>;

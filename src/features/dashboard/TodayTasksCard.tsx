@@ -1,10 +1,9 @@
-import { Pressable, View } from 'react-native';
-import { Text } from '../../shared/components/Text';
+import { StyleSheet, View } from 'react-native';
 
 import type { TaskDayReadModel } from '../../data/queries/readModels';
-import { Icon, ScalePressable } from '../../shared/components';
-import { createStyles, radius, space, useTheme } from '../../shared/theme';
+import { useTheme } from '../../shared/theme';
 import { daySummaryLine, taskProgressLabel } from '../tasks/TaskVisuals';
+import { DockCard, DockIcon } from './DockCard';
 
 /**
  * Today's plan on the Dashboard, in one line: a mark per task, how many are
@@ -12,60 +11,43 @@ import { daySummaryLine, taskProgressLabel } from '../tasks/TaskVisuals';
  * a quiet invitation, never a nag.
  */
 export function TodayTasksCard({ day, onPress }: { day: TaskDayReadModel; onPress: () => void }) {
-  const styles = useStyles();
-  const { color } = useTheme();
   const { tasks, summary } = day;
   if (tasks.length === 0) {
     return (
-      <Pressable
+      <DockCard
         testID="today-tasks-card"
+        leading={<DockIcon name="plus" />}
+        title="Plan your day"
+        line={
+          day.previous ? 'Add tasks or repeat an earlier list' : 'Set targets. Make things happen.'
+        }
         onPress={onPress}
-        accessibilityRole="button"
         accessibilityLabel="Plan your day"
         accessibilityHint={
           day.previous ? 'Add tasks or repeat an earlier list' : 'Add a few numbers to reach today'
         }
-        style={({ pressed }) => [styles.invite, pressed && styles.pressed]}
-      >
-        <View style={styles.plus}>
-          <Icon name="plus" size={18} tint={color.accent} />
-        </View>
-        <View style={styles.inviteText}>
-          <Text style={styles.title}>Plan your day</Text>
-          <Text style={styles.meta}>
-            {day.previous
-              ? 'Add tasks or repeat an earlier list'
-              : 'Set targets. Make things happen.'}
-          </Text>
-        </View>
-        <Icon name="chevronRight" size={18} tint={color.textMuted} />
-      </Pressable>
+      />
     );
   }
 
   const next = tasks.find((t) => !t.done);
   return (
-    <ScalePressable
+    <DockCard
       testID="today-tasks-card"
+      leading={<TaskMarks tasks={tasks} />}
+      title="Today’s tasks"
+      line={
+        summary.allDone || !next
+          ? daySummaryLine(summary)
+          : `${daySummaryLine(summary)}. Next: ${next.task.title}`
+      }
+      highlight={summary.allDone}
       onPress={onPress}
-      accessibilityRole="button"
       accessibilityLabel={`Today’s tasks, ${daySummaryLine(summary)}. ${tasks
         .map((t) => `${t.task.title} ${taskProgressLabel(t)}${t.done ? ', done' : ''}`)
         .join('. ')}`}
       accessibilityHint="Opens today’s tasks"
-      style={styles.row}
-    >
-      <TaskMarks tasks={tasks} />
-      <View style={styles.rowText}>
-        <Text style={styles.title}>Today’s tasks</Text>
-        <Text style={[styles.meta, summary.allDone && styles.metaDone]} numberOfLines={1}>
-          {summary.allDone || !next
-            ? daySummaryLine(summary)
-            : `${daySummaryLine(summary)}. Next: ${next.task.title}`}
-        </Text>
-      </View>
-      <Icon name="chevronRight" size={18} tint={color.textMuted} />
-    </ScalePressable>
+    />
   );
 }
 
@@ -77,14 +59,13 @@ const MAX_MARKS = 12;
  * full height in its place on the progress colours, a started one partly,
  * an untouched one is a short grey stub.
  */
-export function TaskMarks({
+function TaskMarks({
   tasks,
   height = MARK_H,
 }: {
   tasks: readonly Pick<TaskDayReadModel['tasks'][number], 'done' | 'fraction'>[];
   height?: number;
 }) {
-  const styles = useStyles();
   const { progress: ramps } = useTheme();
   const shown = tasks.slice(0, MAX_MARKS);
   const n = shown.length;
@@ -115,39 +96,7 @@ export function TaskMarks({
   );
 }
 
-const useStyles = createStyles(({ color, type }) => ({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    minHeight: 64,
-    paddingHorizontal: space.md,
-    borderRadius: radius.card,
-    backgroundColor: color.white,
-  },
-  rowText: { flex: 1, minWidth: 0, gap: 1 },
+const styles = StyleSheet.create({
   marks: { flexDirection: 'row', alignItems: 'flex-end', gap: 5 },
   mark: { width: 6, borderRadius: 3 },
-  title: { ...type.counterTitle },
-  meta: { ...type.caption },
-  metaDone: { color: color.accent, fontWeight: '800' },
-  invite: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    minHeight: 64,
-    paddingHorizontal: space.md,
-    borderRadius: radius.card,
-    backgroundColor: color.white,
-  },
-  pressed: { opacity: 0.7 },
-  plus: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: color.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  inviteText: { flex: 1, gap: 2 },
-}));
+});

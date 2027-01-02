@@ -28,11 +28,11 @@ import {
   Screen,
   Section,
   SecondaryButton,
+  MiniGauge,
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { numberFormat } from '../../shared/formatting/measure';
-import { createStyles, radius, space, useTheme } from '../../shared/theme';
-import { MiniGauge } from '../dashboard/MiniGauge';
+import { CONFETTI, createStyles, radius, space, useTheme } from '../../shared/theme';
 
 /** The sequence the reward joins, shown before anything is chosen. */
 function HowItWorks({ target }: { target: string | null }) {
@@ -52,20 +52,13 @@ function HowItWorks({ target }: { target: string | null }) {
       key: 'celebrate',
       visual: (
         <View style={styles.burst}>
-          {[0, 1, 2, 3, 4, 5].map((i) => (
+          {CONFETTI.map((tint, i) => (
             <View
               key={i}
               style={[
                 styles.spark,
                 {
-                  backgroundColor: [
-                    '#FFC93C',
-                    '#FF6B6B',
-                    '#5CC8FF',
-                    '#8DEE99',
-                    '#D89AFF',
-                    '#2985D3',
-                  ][i],
+                  backgroundColor: tint,
                   transform: [{ rotate: `${i * 60}deg` }, { translateY: -15 }],
                 },
               ]}

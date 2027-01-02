@@ -21,6 +21,10 @@ import {
   SecondaryButton,
   Section,
   TextButton,
+  Toast,
+  type ToastHandle,
+  UndoBar,
+  type UndoBarHandle,
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { formatDelta, formatPercent, plural } from '../../shared/formatting/numbers';
@@ -28,7 +32,6 @@ import { formatLongDate } from '../../shared/formatting/time';
 import { useNow } from '../../shared/hooks/useNow';
 import { useToday } from '../../shared/hooks/useToday';
 import { createStyles, space } from '../../shared/theme';
-import { Toast, type ToastHandle, UndoBar, type UndoBarHandle } from '../counter/UndoBar';
 import { askRemoveTask } from './removeTask';
 import { PastDayRow } from './PastDayRow';
 import { SwipeToDelete } from './SwipeToDelete';

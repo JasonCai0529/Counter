@@ -13,7 +13,7 @@ import { crc32Final, crc32Init, crc32Update } from './crc32';
  * No ZIP64: archives and entries are limited to 4 GiB, far above V1 limits.
  */
 
-export const CHUNK_SIZE = 256 * 1024;
+const CHUNK_SIZE = 256 * 1024;
 
 export interface ByteSink {
   write(bytes: Uint8Array): void;

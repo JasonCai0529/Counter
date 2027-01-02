@@ -4,7 +4,7 @@ import type { ReminderCandidate } from '../../domain/reminder/planner';
 import { AppError } from '../../shared/errors/AppError';
 import type { SqlExecutor } from '../database/types';
 import { type AppDatabase, writeTransaction } from '../database/writeQueue';
-import { loadCounter } from './counterRepository';
+import { loadCounter } from './loadCounter';
 
 export function saveReminder(
   db: AppDatabase,

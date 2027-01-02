@@ -7,12 +7,12 @@ import { PERIOD_THIS } from '../../domain/period/format';
 import { progressFraction } from '../../domain/progress/rules';
 import { liveMinutes } from '../../domain/timer/session';
 import { formatStopwatch } from '../../shared/formatting/duration';
-import { Icon, ScalePressable } from '../../shared/components';
+import { Icon, ScalePressable, MiniBars, MiniGauge } from '../../shared/components';
 import { amountOfTarget, doneText, numberFormat } from '../../shared/formatting/measure';
 import { formatValue } from '../../shared/formatting/numbers';
 import { useTicker } from '../../shared/hooks/useTicker';
 import { createStyles, FONT, radius, space, useTheme } from '../../shared/theme';
-import { MiniBars, MiniGauge } from './MiniGauge';
+import { useIntroRevealed } from '../intro/introGate';
 
 /**
  * A Counter on the Dashboard: its gauge with today's number inside, then the
@@ -40,6 +40,7 @@ export function CounterTile({
   const styles = useStyles();
   const { color, progress } = useTheme();
   const { counter } = item;
+  const revealed = useIntroRevealed();
   const oneGo = counter.goal === 'single';
   const timed = counter.measure === 'time';
   /** Done or not (D-041): a check in the gauge, never "1 of 1". */
@@ -96,7 +97,7 @@ export function CounterTile({
 
   const gaugeSize = hero ? 104 : 64;
   const gauge = check ? (
-    <MiniGauge size={gaugeSize} fraction={fraction} solid sweepIn={sweep}>
+    <MiniGauge size={gaugeSize} fraction={fraction} solid sweepIn={sweep} hold={!revealed}>
       {targetReached ? (
         <Icon name="check" size={hero ? 38 : 26} tint={progress.textAt(1)} strokeWidth={2.8} />
       ) : (
@@ -106,7 +107,7 @@ export function CounterTile({
       )}
     </MiniGauge>
   ) : counter.target != null ? (
-    <MiniGauge size={gaugeSize} fraction={fraction} solid={oneGo} sweepIn={sweep}>
+    <MiniGauge size={gaugeSize} fraction={fraction} solid={oneGo} sweepIn={sweep} hold={!revealed}>
       <Text
         style={[hero ? styles.heroValue : styles.value, { color: valueColor }]}
         numberOfLines={1}
@@ -242,7 +243,7 @@ const useStyles = createStyles(({ color, type }) => ({
     gap: 5,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     backgroundColor: color.accent,
   },
   runningDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.onAccent },

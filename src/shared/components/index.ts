@@ -1,3 +1,4 @@
+export * from './BottomBar';
 export * from './BottomSheet';
 export * from './Buttons';
 export * from './Choice';
@@ -7,6 +8,10 @@ export * from './Icon';
 export * from './Layout';
 export * from './SafeArea';
 export * from './DayField';
+export * from './EdgeFade';
+export * from './MiniGauge';
+export * from './Toast';
+export * from './UndoBar';
 export * from './DurationField';
 export * from './CalendarLeaf';
 export * from './ScalePressable';

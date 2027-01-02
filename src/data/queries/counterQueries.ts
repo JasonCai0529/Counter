@@ -16,14 +16,14 @@ import { combineMeasure, type Counter, type CounterGoal } from '../../domain/cou
 import type { CalendarDate } from '../../domain/period/calendarDate';
 
 /** Mini-ring strip span by cadence; Lifetime shows the last seven days. */
-export const STRIP_SPAN: Record<Counter['period'], number> = {
+const STRIP_SPAN: Record<Counter['period'], number> = {
   daily: 7,
   weekly: 6,
   monthly: 6,
   lifetime: 7,
 };
 
-export async function getCounter(db: SqlExecutor, id: string): Promise<Counter | null> {
+async function getCounter(db: SqlExecutor, id: string): Promise<Counter | null> {
   const row = await db.get<CounterRow>(`SELECT ${COUNTER_COLUMNS} FROM counters WHERE id = ?`, [
     id,
   ]);

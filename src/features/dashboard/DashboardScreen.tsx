@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,31 +13,31 @@ import { useDashboard, useTaskDay } from '../../services/queries';
 import { useDb } from '../../services/DatabaseProvider';
 import { refreshAfterWrites, useCounterServices } from '../../services/useCounterServices';
 import {
+  BarLink,
+  BottomBar,
   CalendarLeaf,
   ErrorState,
-  Icon,
   IconButton,
-  type IconName,
   LoadingState,
   SafeArea,
   TextButton,
+  EdgeFade,
 } from '../../shared/components';
 import { amountOfTarget } from '../../shared/formatting/measure';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { useToday } from '../../shared/hooks/useToday';
 import { createStyles, SCREEN_PADDING, space, useTheme } from '../../shared/theme';
 import { ActivityCard } from './ActivityCard';
+import { useIntroRevealed } from '../intro/introGate';
 import { DashboardGrid } from './DashboardGrid';
-import { EdgeFade } from './EdgeFade';
 import { EmptyDashboard } from './EmptyDashboard';
 import { ReorderList } from './ReorderList';
 import { TodayTasksCard } from './TodayTasksCard';
 import { summarySentence } from './summary';
 
-export { summarySentence } from './summary';
-
 /** The gauges sweep in once per launch, as the intro fades; not on every return. */
 let sweptThisLaunch = false;
+const SWEEP_DONE_MS = 1000;
 
 export function DashboardScreen() {
   const styles = useStyles();
@@ -66,10 +66,16 @@ export function DashboardScreen() {
   const data = query.data;
   const today = useToday();
   const insets = useSafeAreaInsets();
-  const [sweep] = useState(() => !sweptThisLaunch);
+  const [sweep, setSweep] = useState(() => !sweptThisLaunch);
+  const revealed = useIntroRevealed();
+  const loaded = data != null;
+  // Tiles that appear later (a new Counter, leaving Edit order) are drawn full.
   useEffect(() => {
+    if (!sweep || !revealed || !loaded) return;
     sweptThisLaunch = true;
-  }, []);
+    const timer = setTimeout(() => setSweep(false), SWEEP_DONE_MS);
+    return () => clearTimeout(timer);
+  }, [sweep, revealed, loaded]);
 
   // Snapshot the current order on the way in; save it on the way out.
   const startReorder = () => {
@@ -228,7 +234,7 @@ export function DashboardScreen() {
               onPress={() => router.push('/activity')}
             />
           ) : null}
-          <View style={styles.bar}>
+          <BottomBar>
             {data.counters.length > 1 ? (
               <BarLink
                 icon="order"
@@ -250,7 +256,7 @@ export function DashboardScreen() {
               onPress={() => router.push('/settings')}
               testID="settings-link"
             />
-          </View>
+          </BottomBar>
         </View>
       ) : null}
     </SafeArea>
@@ -261,48 +267,6 @@ export function DashboardScreen() {
 function reorderDetail({ counter, currentTotal }: DashboardReadModel['counters'][number]): string {
   const running = counter.timerStartedAt != null ? ', timer running' : '';
   return `${amountOfTarget(counter, currentTotal)}, ${PERIOD_THIS[counter.period].toLowerCase()}${running}`;
-}
-
-/** One item of the bottom bar, styled like the Counter screen's History/Statistics bar. */
-function BarLink({
-  icon,
-  label,
-  count = 0,
-  onPress,
-  testID,
-}: {
-  icon: IconName;
-  label: string;
-  /** Shown as a small badge on the icon when there is something inside. */
-  count?: number;
-  onPress: () => void;
-  testID: string;
-}) {
-  const styles = useStyles();
-  const { color } = useTheme();
-  return (
-    <Pressable
-      style={({ pressed }) => [styles.barItem, pressed && styles.barPressed]}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={count > 0 ? `${label}, ${count}` : label}
-      testID={testID}
-    >
-      <View>
-        <Icon name={icon} size={19} tint={color.accent} strokeWidth={2} />
-        {count > 0 ? (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText} maxFontSizeMultiplier={1}>
-              {count > 99 ? '99+' : count}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      <Text style={styles.barText} maxFontSizeMultiplier={1.1}>
-        {label}
-      </Text>
-    </Pressable>
-  );
 }
 
 const useStyles = createStyles(({ color, type }) => ({
@@ -323,29 +287,4 @@ const useStyles = createStyles(({ color, type }) => ({
   date: { ...type.secondary },
   reorderHint: { ...type.secondary, paddingHorizontal: SCREEN_PADDING, marginTop: -space.xs },
   pad: { paddingHorizontal: SCREEN_PADDING },
-  bar: { flexDirection: 'row', padding: 4, borderRadius: 18, backgroundColor: color.white },
-  barItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-    minHeight: 48,
-    paddingVertical: 5,
-    borderRadius: 14,
-  },
-  barPressed: { backgroundColor: color.pressed },
-  barText: { color: color.accent, fontSize: 13, fontWeight: '700' },
-  badge: {
-    position: 'absolute',
-    top: -5,
-    left: 13,
-    minWidth: 16,
-    height: 16,
-    paddingHorizontal: 4,
-    borderRadius: 8,
-    backgroundColor: color.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: { color: color.onAccent, fontSize: 10, fontWeight: '800' },
 }));

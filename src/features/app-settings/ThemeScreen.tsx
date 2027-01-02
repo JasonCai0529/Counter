@@ -12,13 +12,12 @@ import Svg, { Defs, Line, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { haptics } from '../../platform/haptics/haptics';
 import { preferences } from '../../platform/preferences/preferences';
-import { Icon } from '../../shared/components';
+import { Icon, EdgeFade, FADE_H } from '../../shared/components';
 import { SafeArea } from '../../shared/components/SafeArea';
 import { Text } from '../../shared/components/Text';
 import { useReduceMotion } from '../../shared/hooks/useReduceMotion';
 import {
   createStyles,
-  FONT,
   SCREEN_PADDING,
   setTheme,
   space,
@@ -33,7 +32,6 @@ import {
   RING_HOLE,
   RING_SIZE,
 } from '../counter/interaction/CounterProgressRing';
-import { EdgeFade, FADE_H } from '../dashboard/EdgeFade';
 
 /** The Counter's dial has twelve sections, so the sample counts to twelve. */
 const SECTIONS = 12;
@@ -237,10 +235,7 @@ const useStyles = createStyles(({ color, type }) => ({
   },
   ringScale: { transform: [{ scale: RING_SCALE }] },
   number: {
-    fontFamily: FONT.display,
-    fontSize: 78,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+    ...type.displayNumber,
     textAlign: 'center',
     width: RING_HOLE,
     padding: 0,

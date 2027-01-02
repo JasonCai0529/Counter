@@ -1,3 +1,4 @@
+import { Toast, type ToastHandle, UndoBar, type UndoBarHandle } from '../../../shared/components';
 import { useCallback, useRef, useState } from 'react';
 
 import type { PastOutcome } from '../../../data/repositories/progressRepository';
@@ -10,12 +11,11 @@ import { useCounterServices } from '../../../services/useCounterServices';
 import { userMessageOf } from '../../../shared/errors/AppError';
 import { formatDelta, formatValue } from '../../../shared/formatting/numbers';
 import { useToday } from '../../../shared/hooks/useToday';
-import { Toast, type ToastHandle, UndoBar, type UndoBarHandle } from '../UndoBar';
 import { PastEntrySheet, type PastSubmission } from './PastEntrySheet';
 import { amountText, entryText } from '../../../shared/formatting/measure';
 
 /** Beside Undo, short enough to fit: the day is the news. */
-export function pastAddedLabel(counter: Counter, s: PastSubmission, today: CalendarDate): string {
+function pastAddedLabel(counter: Counter, s: PastSubmission, today: CalendarDate): string {
   if (counter.measure === 'check') return `Marked done: ${dayHeading(s.localDate, today)}`;
   const what =
     counter.measure === 'time'

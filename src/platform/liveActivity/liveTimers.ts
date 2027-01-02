@@ -52,7 +52,7 @@ export function createLiveTimerSync(native: Native | null) {
   };
 }
 
-export const syncLiveTimers = createLiveTimerSync(LiveTimerNative);
+const syncLiveTimers = createLiveTimerSync(LiveTimerNative);
 
 /** Fire-and-forget, like reconcileRemindersSoon. */
 export function syncLiveTimersSoon(read: SqlExecutor, reason: string): void {

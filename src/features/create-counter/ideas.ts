@@ -1,5 +1,5 @@
 import type { IconName } from '../../shared/components';
-import type { CountStyle } from './CreateCounterScreen';
+import type { CountStyle } from './countStyles';
 
 export type CounterIdea = {
   key: string;

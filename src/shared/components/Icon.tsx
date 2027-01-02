@@ -15,12 +15,10 @@ export type IconName =
   | 'arrowDown'
   | 'history'
   | 'chart'
-  | 'bell'
   | 'gift'
   | 'play'
   | 'pause'
   | 'stop'
-  | 'trash'
   | 'book'
   | 'dumbbell'
   | 'stopwatch'
@@ -89,18 +87,6 @@ export function Icon({
       )}
       {name === 'chart' && (
         <Path d="M5 19 V12 M10 19 V6 M15 19 V10 M20 19 V4" {...common} strokeWidth={2.6} />
-      )}
-      {name === 'bell' && (
-        <Path
-          d="M6 16 V11 A6 6 0 0 1 18 11 V16 L19.5 18 H4.5 Z M10 20.5 A2 2 0 0 0 14 20.5"
-          {...common}
-        />
-      )}
-      {name === 'trash' && (
-        <Path
-          d="M4.5 6.5 H19.5 M9.5 6.5 V4.5 H14.5 V6.5 M6.5 6.5 L7.5 19.5 A1 1 0 0 0 8.5 20.5 H15.5 A1 1 0 0 0 16.5 19.5 L17.5 6.5 M10.5 10.5 V16.5 M13.5 10.5 V16.5"
-          {...common}
-        />
       )}
       {name === 'play' && <Path d="M8 5.5 L19 12 L8 18.5 Z" {...common} fill={tint} />}
       {name === 'stop' && <Path d="M7 7 H17 V17 H7 Z" {...common} fill={tint} />}

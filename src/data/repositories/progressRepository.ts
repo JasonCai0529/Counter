@@ -25,7 +25,7 @@ import { AppError } from '../../shared/errors/AppError';
 import type { SqlExecutor } from '../database/types';
 import { type AppDatabase, writeTransaction } from '../database/writeQueue';
 import { measureAggregate } from '../mappers';
-import { loadCounter } from './counterRepository';
+import { loadCounter } from './loadCounter';
 
 export type RecordInput = {
   counterId: string;

@@ -14,7 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Icon } from '../../shared/components';
-import { createStyles, space, useTheme } from '../../shared/theme';
+import { createStyles, space, useTheme, radius } from '../../shared/theme';
 
 /** Sits above the History/Statistics/Reward links so they stay reachable. */
 const LINKS_CLEARANCE = 52;
@@ -151,7 +151,7 @@ const useStyles = createStyles(({ color }) => ({
     marginTop: space.xs,
     minHeight: 36,
     paddingHorizontal: space.md,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     backgroundColor: color.accent,
     justifyContent: 'center',
   },

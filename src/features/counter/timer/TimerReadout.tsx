@@ -4,7 +4,7 @@ import { Text } from '../../../shared/components/Text';
 import Animated, { type AnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { liveMinutes } from '../../../domain/timer/session';
-import { formatDuration, formatDurationWorklet, formatStopwatch } from '../../../shared/formatting/duration';
+import { formatDuration, formatStopwatch } from '../../../shared/formatting/duration';
 import { useTicker } from '../../../shared/hooks/useTicker';
 import { createStyles, FONT } from '../../../shared/theme';
 import { AnimatedProgressNumber } from '../interaction/AnimatedProgressNumber';
@@ -52,7 +52,7 @@ export function TimerReadout({ runningSince, windowStartMs, base, oneSitting, ta
   }, [oneSitting, ringTarget, running, target, total]);
 
   if (!running) {
-    return <AnimatedProgressNumber value={displayed} initial={initial} format={formatDurationWorklet} style={[styles.big, styles.idle, numberStyle]} />;
+    return <AnimatedProgressNumber value={displayed} initial={initial} format={formatDuration} style={[styles.big, styles.idle, numberStyle]} />;
   }
   const clock = formatStopwatch(session * 60);
   return (

@@ -3,7 +3,8 @@ import { fireEvent, screen, within } from '@testing-library/react-native';
 import type { DashboardReadModel, TaskDayReadModel } from '../../data/queries/readModels';
 import type { Counter } from '../../domain/counter/types';
 import { renderWithProviders } from '../../../test/renderHelpers';
-import { DashboardScreen, summarySentence } from '../dashboard/DashboardScreen';
+import { DashboardScreen } from '../dashboard/DashboardScreen';
+import { summarySentence } from '../dashboard/summary';
 
 let mockState: { isPending: boolean; isError: boolean; data?: DashboardReadModel; error?: unknown };
 const mockRefresh = jest.fn(() => Promise.resolve());

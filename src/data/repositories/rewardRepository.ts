@@ -3,7 +3,7 @@ import { AppError } from '../../shared/errors/AppError';
 import type { SqlExecutor } from '../database/types';
 import { type AppDatabase, writeTransaction } from '../database/writeQueue';
 import { REWARD_COLUMNS, type RewardRow, toReward } from '../mappers';
-import { loadCounter } from './counterRepository';
+import { loadCounter } from './loadCounter';
 
 export async function getRewardTx(
   tx: SqlExecutor,

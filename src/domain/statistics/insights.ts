@@ -22,7 +22,7 @@ export type HourAggregate = {
 export type DayPart = 'early' | 'morning' | 'afternoon' | 'evening' | 'night';
 
 /** The local hour each part of the day starts at. */
-export const DAY_PART_STARTS: Record<DayPart, number> = {
+const DAY_PART_STARTS: Record<DayPart, number> = {
   early: 5,
   morning: 8,
   afternoon: 12,

@@ -3,18 +3,10 @@ import { validateDraft } from '../../domain/counter/validation';
 import { localDateOf } from '../../domain/period/calendarDate';
 import { newId } from '../../domain/progress/ids';
 import { AppError } from '../../shared/errors/AppError';
-import type { SqlExecutor } from '../database/types';
 import { type AppDatabase, writeTransaction } from '../database/writeQueue';
-import { COUNTER_COLUMNS, type CounterRow, measureColumns, toCounter } from '../mappers';
+import { measureColumns } from '../mappers';
+import { loadCounter } from './loadCounter';
 import { stopTimerTx } from './timerRepository';
-
-export async function loadCounter(tx: SqlExecutor, id: string): Promise<Counter> {
-  const row = await tx.get<CounterRow>(`SELECT ${COUNTER_COLUMNS} FROM counters WHERE id = ?`, [
-    id,
-  ]);
-  if (!row) throw new AppError('counter_not_found', { detail: id });
-  return toCounter(row);
-}
 
 /**
  * New Counters go to the top of the active order so the one just created is

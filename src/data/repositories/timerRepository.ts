@@ -8,7 +8,7 @@ import { MIN_SESSION_MS, splitSession } from '../../domain/timer/session';
 import { AppError } from '../../shared/errors/AppError';
 import type { SqlExecutor } from '../database/types';
 import { type AppDatabase, writeTransaction } from '../database/writeQueue';
-import { loadCounter } from './counterRepository';
+import { loadCounter } from './loadCounter';
 import { windowTotal } from './progressRepository';
 
 /** A stopped session: the add it became, and what Undo needs to resume it. */

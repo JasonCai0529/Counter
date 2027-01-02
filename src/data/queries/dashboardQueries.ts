@@ -13,7 +13,7 @@ import {
 import { bucketRecent, stripWindows } from './counterQueries';
 import type { ActivityPage, DashboardCounter, DashboardReadModel, EntryCursor } from './readModels';
 
-export const ACTIVITY_PAGE_SIZE = 30;
+const ACTIVITY_PAGE_SIZE = 30;
 
 /**
  * The Dashboard read model in a fixed number of queries, whatever the number

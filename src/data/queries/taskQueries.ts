@@ -199,7 +199,7 @@ export async function getTaskDay(
   };
 }
 
-export const TASK_HISTORY_DAYS = 14;
+const TASK_HISTORY_DAYS = 14;
 
 /**
  * Earlier days that had a list, newest first, each with how it went. A
@@ -236,7 +236,7 @@ export async function getTaskHistory(
   });
 }
 
-export const UPCOMING_DAYS = 14;
+const UPCOMING_DAYS = 14;
 
 /**
  * The days ahead (D-051): tomorrow always, then each later day where a task

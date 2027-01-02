@@ -8,9 +8,9 @@ import { CONNECTION_PRAGMAS } from './schema';
 import { type ExpoConnection, wrapExpoDatabase } from './expoConnection';
 import { type AppDatabase, WriteQueue } from './writeQueue';
 
-export const DB_NAME = 'counter.db';
+const DB_NAME = 'counter.db';
 /** The prototype's database file, imported once if present. */
-export const LEGACY_DB_NAME = 'reward-proto.db';
+const LEGACY_DB_NAME = 'reward-proto.db';
 const IMPORT_TEMP_NAME = 'counter.importing.db';
 
 export type ExpoAppDatabase = AppDatabase & {

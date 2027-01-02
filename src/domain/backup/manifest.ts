@@ -1,5 +1,5 @@
 export const BACKUP_FORMAT_VERSION = 1;
-export const BACKUP_EXTENSION = 'counterbackup';
+const BACKUP_EXTENSION = 'counterbackup';
 export const BACKUP_DB_NAME = 'counter.db';
 export const BACKUP_MANIFEST_NAME = 'manifest.json';
 

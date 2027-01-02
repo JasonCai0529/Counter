@@ -200,7 +200,7 @@ const useStyles = createStyles(({ color, type }) => ({
   restore: {
     minHeight: 40,
     paddingHorizontal: space.md,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     backgroundColor: color.field,
     justifyContent: 'center',
   },

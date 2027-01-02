@@ -14,7 +14,7 @@ export function markAppReady(): void {
   listeners.forEach((l) => l());
 }
 
-export function isAppReady(): boolean {
+function isAppReady(): boolean {
   return ready;
 }
 

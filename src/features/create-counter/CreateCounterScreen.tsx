@@ -5,22 +5,9 @@ import { Text, TextInput } from '../../shared/components/Text';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeArea } from '../../shared/components/SafeArea';
 
-import type {
-  CounterGoal,
-  CounterMeasure,
-  CounterMode,
-  CounterPeriod,
-} from '../../domain/counter/types';
-import { COUNTER_PERIODS } from '../../domain/counter/types';
+import type { CounterPeriod } from '../../domain/counter/types';
 import { parseTarget, TITLE_MAX, UNIT_MAX, validateTitle } from '../../domain/counter/validation';
-import {
-  PERIOD_DESCRIPTION,
-  PERIOD_LABEL,
-  REPEAT_DESCRIPTION,
-  REPEAT_LABEL,
-} from '../../domain/period/format';
 import { haptics } from '../../platform/haptics/haptics';
-import { minutesFromParts } from '../../shared/formatting/duration';
 import { useCounterServices } from '../../services/useCounterServices';
 import {
   ChoiceList,
@@ -36,89 +23,17 @@ import {
 } from '../../shared/components';
 import { userMessageOf } from '../../shared/errors/AppError';
 import { createStyles, SCREEN_PADDING, space, useTheme } from '../../shared/theme';
-import { CountStyleBadge } from './CountStyleBadge';
+import { COUNT_STYLE_OPTIONS } from './CountStyleBadge';
+import {
+  type CountStyle,
+  fromCountStyle,
+  PERIOD_OPTIONS,
+  REPEAT_OPTIONS,
+  timeTarget,
+} from './countStyles';
 import type { CounterIdea } from './ideas';
 
 const STEPS = 5;
-
-/** What the "How do you want to count?" question chooses: a mode, a goal and a measure. */
-export type CountStyle = 'tap' | 'amount' | 'timer' | 'single' | 'complete';
-
-const option = (value: CountStyle, title: string, detail: string) => ({
-  value,
-  title,
-  detail,
-  leading: (selected: boolean) => <CountStyleBadge style={value} selected={selected} />,
-});
-
-/** The badge shows how each style counts; the words only say what it suits. */
-export const MODE_OPTIONS = [
-  option('tap', 'One tap at a time', 'Sessions, workouts, applications'),
-  option('amount', 'Enter an amount', 'Pages, miles, reps'),
-  option('timer', 'Time it', 'Study, practice, reading'),
-  option('single', 'In one go', 'Your best single try counts'),
-  option('complete', 'Just complete it', 'Finish the paper, call home'),
-];
-
-export const COUNT_STYLE_LABEL: Record<CountStyle, string> = {
-  tap: 'One tap at a time',
-  amount: 'Enter an amount',
-  timer: 'Time it',
-  single: 'In one go',
-  complete: 'Just complete it',
-};
-
-/** A timer may also be "in one sitting": its goal, not its style. */
-export function countStyleOf(c: {
-  mode: CounterMode;
-  goal: CounterGoal;
-  measure?: CounterMeasure;
-}): CountStyle {
-  if (c.measure === 'time') return 'timer';
-  if (c.measure === 'check') return 'complete';
-  return c.goal === 'single' ? 'single' : c.mode;
-}
-
-export function fromCountStyle(
-  style: CountStyle,
-  oneSitting = false,
-): { mode: CounterMode; goal: CounterGoal; measure: CounterMeasure } {
-  if (style === 'timer')
-    return { mode: 'amount', goal: oneSitting ? 'single' : 'total', measure: 'time' };
-  if (style === 'complete') return { mode: 'tap', goal: 'total', measure: 'check' };
-  return style === 'single'
-    ? { mode: 'amount', goal: 'single', measure: 'count' }
-    : { mode: style, goal: 'total', measure: 'count' };
-}
-
-/**
- * A timer's target, typed as hours and minutes; empty means no target. In
- * one sitting needs one.
- */
-export function timeTarget(
-  parts: DurationParts,
-  oneSitting: boolean,
-): { ok: true; value: number | null } | { ok: false; error: string } {
-  const minutes = minutesFromParts(parts.hours, parts.minutes);
-  if (minutes == null && (parts.hours + parts.minutes).replace(/0/g, '') !== '')
-    return { ok: false, error: 'Enter whole hours and minutes.' };
-  if (minutes == null && oneSitting)
-    return { ok: false, error: 'Set how long one sitting should be.' };
-  return { ok: true, value: minutes };
-}
-
-export const PERIOD_OPTIONS = COUNTER_PERIODS.map((p) => ({
-  value: p,
-  title: PERIOD_LABEL[p],
-  detail: PERIOD_DESCRIPTION[p],
-}));
-
-/** Something you just complete repeats — or happens once (D-041). */
-export const REPEAT_OPTIONS = COUNTER_PERIODS.map((p) => ({
-  value: p,
-  title: REPEAT_LABEL[p],
-  detail: REPEAT_DESCRIPTION[p],
-}));
 
 /**
  * One question at a time (docs/03). Reward and reminder are deliberately
@@ -268,7 +183,7 @@ export function CreateCounterScreen({ idea }: { idea?: CounterIdea } = {}) {
                   How do you want to count?
                 </Text>
                 <ChoiceList
-                  options={MODE_OPTIONS}
+                  options={COUNT_STYLE_OPTIONS}
                   value={style}
                   onChange={(m) => (haptics.selection(), setStyle(m))}
                   accessibilityLabel="Counting mode"

@@ -1,13 +1,14 @@
 import { StyleSheet, View } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
+import { CONFETTI } from '../../../shared/theme';
+
 /**
  * Sixteen pre-mounted discs. The prototype ran thirty 80 pt discs; on a
  * physical iPhone that overdraw made fast tapping feel laggy, so the burst
  * was lightened (fewer, smaller particles, same spread and motion).
  */
 const COUNT = 16;
-const COLORS = ['#FFC93C', '#FF6B6B', '#5CC8FF', '#8DEE99', '#D89AFF', '#2c19d6'];
 
 type Spec = { angle: number; distance: number; delay: number; size: number; color: string };
 
@@ -21,7 +22,7 @@ const SPECS: Spec[] = Array.from({ length: COUNT }, (_, i) => {
     distance: 66 + ((i * 53) % 44),
     delay: ((i * 29) % 7) * 0.018,
     size: 34 + ((i * 7) % 4) * 5,
-    color: COLORS[i % COLORS.length]!,
+    color: CONFETTI[i % CONFETTI.length]!,
   };
 });
 

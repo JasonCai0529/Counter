@@ -11,7 +11,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { createStyles, FONT, useTheme } from '../../../shared/theme';
+import { createStyles, FONT, useTheme, radius } from '../../../shared/theme';
 
 const ROWS: string[][] = [
   ['workouts', 'minutes'],
@@ -169,13 +169,13 @@ const useStyles = createStyles(({ color }) => ({
   tag: {
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     backgroundColor: color.card,
     borderWidth: 1,
     borderColor: color.surface,
     overflow: 'hidden',
   },
-  glow: { ...StyleSheet.absoluteFill, borderRadius: 999, borderWidth: 1 },
+  glow: { ...StyleSheet.absoluteFill, borderRadius: radius.pill, borderWidth: 1 },
   tagText: { fontSize: 17, fontWeight: '600', color: color.textPrimary },
   plus: { fontFamily: FONT.display, position: 'absolute', top: 0, fontSize: 17, fontWeight: '800' },
 }));

@@ -6,7 +6,48 @@
  * darkened where needed to clear the contrast checks in
  * __tests__/themes.test.ts. Edit here, then run those tests.
  */
-import type { Palette } from './theme';
+/** 'evergreen' is the theme shown as "Original"; the id is already stored on devices. */
+export type ThemeId = 'evergreen' | 'patina' | 'blueprint' | 'fig' | 'dawn' | 'tea' | 'ink';
+
+/** Seven stops from an empty ring to a full one. */
+type Ramp = readonly [string, string, string, string, string, string, string];
+
+/** A theme as authored in palettes.ts: its hues, before the shared rules apply. */
+export type Palette = {
+  id: ThemeId;
+  name: string;
+  /** The change its ring runs through, from empty to full, in words. */
+  change: string;
+  /** Progress fills: ring, bars, mini gauges. */
+  ramp: Ramp;
+  /** Progress as text; clears 3.5:1 on cards (4.5:1 in the newer themes). */
+  textRamp: Ramp;
+  /** The Add button's face, and its base (the edge that shows below it). */
+  faceRamp: Ramp;
+  baseRamp: Ramp;
+  tones: {
+    background: string;
+    surface: string;
+    card: string;
+    field: string;
+    textSecondary: string;
+    textMuted: string;
+    accent: string;
+    scrim: string;
+    mediaScrim: string;
+    track: string;
+    targetless: string;
+    accentSoft: string;
+    accentSelected: string;
+    tick: string;
+    gaugeEmpty: string;
+    gaugeDark: string;
+    gaugeLight: string;
+    pageUnder: string;
+    statusHit: string;
+    backPanel: string;
+  };
+};
 
 export const PALETTES: readonly Palette[] = [
   {

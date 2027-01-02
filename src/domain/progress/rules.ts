@@ -3,7 +3,7 @@ import { type CalendarDate, startOfLocalDate } from '../period/calendarDate';
 
 export const NOTE_MAX = 160;
 /** Clock skew tolerated before a timestamp counts as "in the future". */
-export const FUTURE_TOLERANCE_MS = 5 * 60_000;
+const FUTURE_TOLERANCE_MS = 5 * 60_000;
 
 /**
  * The authoritative CEREMONY rule (docs/02): fire on the crossing, never while

@@ -17,7 +17,7 @@ import { Icon } from '../../shared/components';
 import { createStyles, radius, space, useTheme } from '../../shared/theme';
 import { moveTo, orderOf, type Positions, positionsOf } from './reorder';
 
-export const REORDER_ROW_H = 64;
+const REORDER_ROW_H = 64;
 const SPRING = { damping: 24, stiffness: 280, mass: 0.7 };
 /** Touch and hold anywhere on a row; the grip moves at once. */
 const HOLD_MS = 220;
