@@ -242,3 +242,10 @@
 - `palettes.ts`: Original kept; Patina, Blueprint, Fig, Dawn, Tea, Ink replace the other five, each on its own coloured ground. `storedThemeId` maps retired choices.
 - `ThemeScreen`: fixed sample (the Counter's ring, number, Add button) that runs empty to full on a choice; one row per theme with its dial unrolled.
 - 290 unit, 137 integration pass. Maestro 01, 08, 13, 19, 23 pass. Release simulator photographed in every theme; celebration seen in Fig. iPhone not checked.
+
+## 2027-01-01: Codebase and design review
+- Fixed: the Dashboard gauges never swept in at launch (the Reduce Motion hook's object was tested instead of its value). They now sweep once per launch.
+- Shared by more than one screen, so now in `shared/components`: `BottomBar`/`BarLink` (was built twice), `UndoBar`, `Toast`, `EdgeFade`, `MiniGauge`. `DockCard` draws all the Dashboard's fixed rows.
+- 292 unit, 137 integration pass. All 27 Maestro journeys run on the Release simulator: 26 pass; 05 stops in the simulator’s share sheet, as before. iPhone not checked.
+- No import cycles: `countStyles.ts`, `loadCounter.ts`, and the palette types moved. Merged duplicate buttons, task-removal prompts, duration formatters and confetti colours. Removed unused tokens, icons, a type and 30 needless exports.
+- README images retaken; docs 05, status and README brought up to date.

@@ -5,10 +5,10 @@ Build the production Counter V1 app at the repository root, following docs/00–
 `Counter/` is a prototype used only as reference (interaction core is ported, not built around).
 
 ## Current Phase
-Phase 9 — code complete; Release build passes all simulator E2E journeys; device/TestFlight gates outstanding
+Phase 9 — V1 feature-complete, with later features logged in progress.md and decided in DECISIONS.md; device and TestFlight gates outstanding
 
 ## Next Step
-Done for this session. Remaining work requires a physical iPhone + Apple account: device Release parity (haptics/audio/rapid taps), VoiceOver/Dynamic Type pass, notification DST/timezone/terminated-tap matrix, Save-to-Files on device, TestFlight. See IMPLEMENTATION_STATUS.md.
+Remaining work needs a physical iPhone and an Apple account: device Release parity (haptics/audio/rapid taps), VoiceOver/Dynamic Type pass, notification DST/timezone/terminated-tap matrix, Save-to-Files on device, TestFlight. See IMPLEMENTATION_STATUS.md.
 
 ## Key layout decision
 - Production app lives at repo root: `app/` (Expo Router), `src/` (domain/data/features/platform/shared), `assets/`.

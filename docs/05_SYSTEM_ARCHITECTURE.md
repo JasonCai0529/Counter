@@ -88,12 +88,18 @@ src/
 │   ├── progress/
 │   ├── period/
 │   ├── reward/
+│   ├── reminder/
+│   ├── tasks/
+│   ├── timer/
+│   ├── backup/
 │   └── statistics/
 ├── data/
 │   ├── database/
 │   ├── migrations/
 │   ├── repositories/
-│   └── queries/
+│   ├── queries/
+│   └── backup/
+├── services/
 ├── features/
 │   ├── dashboard/
 │   ├── counter/
@@ -104,12 +110,19 @@ src/
 │   ├── rewards/
 │   ├── reminders/
 │   ├── past-counters/
+│   ├── activity/
+│   ├── tasks/
+│   ├── app-settings/
+│   ├── intro/
 │   └── onboarding/
 ├── platform/
 │   ├── audio/
 │   ├── haptics/
 │   ├── media/
 │   ├── notifications/
+│   ├── backup/
+│   ├── preferences/
+│   ├── liveActivity/
 │   ├── lifecycle/
 │   └── logging/
 └── shared/
@@ -119,6 +132,8 @@ src/
     ├── formatting/
     └── errors/
 ```
+
+A component that more than one feature draws belongs in `shared/components`. The Counter's own instruments (ring, number, Add button) stay in `features/counter/interaction`, where their protected behaviour is documented, and other screens borrow them from there. No import cycles.
 
 ## Domain layer
 
@@ -227,19 +242,18 @@ Persistence controls truth. Prediction controls presentation timing.
 
 ```text
 features/counter/
-├── CounterScreen.tsx
-├── CounterProgressStage.tsx
+├── CounterRoute.tsx          loads the Counter, then shows the screen
+├── CounterScreen.tsx         the stage: ring, button, periods, ways onward
 ├── CounterRecentPeriods.tsx
-├── CounterNavigationLinks.tsx
-├── interaction/
-│   ├── useCounterInteractionController.ts
-│   ├── useMicroFeedback.ts
-│   ├── useCeremonyController.ts
-│   ├── CounterParticles.tsx
-│   ├── CounterProgressRing.tsx
-│   ├── CounterAddButton.tsx
-│   └── AnimatedProgressNumber.tsx
-└── amount/AmountEntrySheet.tsx
+├── RewardNudge.tsx
+├── interaction/              protected
+│   ├── useCounterInteractionController.ts, interactionLedger.ts
+│   ├── useCeremonyController.ts, ceremonyTimeline.ts
+│   ├── CounterProgressRing, AnimatedProgressNumber, CheckReadout
+│   ├── CounterAddButton, CounterCompleteButton, CounterParticles
+│   └── CeremonyPage, CeremonyMessage, CeremonyReel, AudioReward
+├── timer/TimerReadout.tsx
+└── amount/                   amount and earlier-entry sheets
 ```
 
 Do not over-fragment tightly coupled visual interaction code.

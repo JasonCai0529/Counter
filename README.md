@@ -33,6 +33,12 @@ It is **progress-first, not streak-first**. You define what counts, targets are 
 | **Timer** | **Today's tasks** | **History** | **Just complete it** |
 | <img src="docs/media/timer.png" width="200" alt="Running timer" /> | <img src="docs/media/tasks.png" width="200" alt="Today's tasks" /> | <img src="docs/media/history.png" width="200" alt="History" /> | <img src="docs/media/just-complete.png" width="200" alt="Done-or-not Counter" /> |
 
+<p align="center">
+  <img src="docs/media/themes.png" width="820" alt="The Counter screen in six of the seven themes: Patina, Blueprint, Fig, Dawn, Tea and Ink" />
+  <br />
+  <sub>Seven themes. In each, the ring runs through a real change as it fills: copper weathers, tea steeps, a fig ripens.</sub>
+</p>
+
 ## Features
 
 **Count anything, your way**
@@ -45,7 +51,7 @@ It is **progress-first, not streak-first**. You define what counts, targets are 
 
 - **Every add is acknowledged.** The ring chases the new total while the number, particles, sound and haptics respond on the press itself.
 - **One celebration per target.** Crossing the target dims the screen, counts up and bursts. The database decides the crossing, so rapid taps still celebrate exactly once.
-- **Personal rewards.** Attach your own video or audio clip to a Counter, and it plays in that Counter's celebration.
+- **Personal rewards.** Attach your own video or sound to a Counter, and it plays in that Counter's celebration. Sounds can be up to 10 minutes, and you can choose the part that plays.
 
 **Timers that survive anything**
 
@@ -55,13 +61,13 @@ It is **progress-first, not streak-first**. You define what counts, targets are 
 
 **Plan the day**
 
-- **Dashboard.** Today's summary, task plan and Counter tiles at a glance. Touch and hold a tile to drag your Counters into order.
+- **Dashboard.** Your Counters at a glance, with the day's plan and your latest entry always at hand below them. Touch and hold a tile to drag your Counters into order.
 - **Today's tasks.** A short list of numbers to reach. A task can follow a Counter or count on its own. Plan tomorrow or any later day, give a task several days with one total (like a book in a week), or mark it "Repeat every day", optionally until a set day. Repeat yesterday's list in full or pick a few tasks, and swipe left to delete.
 
 **An honest record**
 
 - **Undo instantly, correct anytime.** Edit or delete any entry, and fill in a forgotten day from the period strip or History.
-- **History and statistics.** Browse every period, with charts, averages and best days. Totals are always recalculated from your raw entries, never stored separately.
+- **History and statistics.** Browse every period, with charts, averages and best days, or scroll back through every entry in Recent activity. Totals are always recalculated from your raw entries, never stored separately.
 - **Keep finished goals.** Completed and archived Counters keep their full history under Past Counters.
 
 **Private by design**
@@ -73,10 +79,10 @@ It is **progress-first, not streak-first**. You define what counts, targets are 
 ## Engineering highlights
 
 - **Optimistic, serialized writes.** A press updates the number and animation immediately. Writes then queue into one SQLite transaction at a time, which owns the true total and the target crossing, and the screen reconciles quietly.
-- **Derived, never duplicated.** Totals, periods, statistics and task progress are computed from raw entries. The schema (v11) is migrated in transactions from the original prototype's data, and the version only advances after success.
+- **Derived, never duplicated.** Totals, periods, statistics and task progress are computed from raw entries. The schema (v13) is migrated in transactions from the original prototype's data, and the version only advances after success.
 - **Smooth under pressure.** Animation runs on the UI thread with Reanimated worklets. Rapid tapping is tested to persist every tap across a restart.
 - **Native where it matters.** The Live Activity uses a local Expo module plus an in-house config plugin, with no extra dependency, push token or network use.
-- **Tested end to end.** 158 unit and component tests, 105 integration tests against real SQLite, and 20 Maestro journeys on the iOS simulator.
+- **Tested end to end.** 292 unit and component tests, 137 integration tests against real SQLite, and 27 Maestro journeys on the iOS simulator.
 
 **Stack:** Expo Router · TanStack Query · Reanimated · expo-sqlite · expo-notifications · ActivityKit/WidgetKit
 
@@ -103,9 +109,11 @@ maestro test .maestro/
 app/            Expo Router routes
 src/domain/     Pure product rules: periods, target crossing, statistics, reminders, backup format
 src/data/       SQLite schema, migrations, write queue, repositories and queries
+src/services/   Database and query providers, and the operations screens call
 src/features/   Screens, including the protected Counter interaction
 src/platform/   iOS services: audio, haptics, notifications, backup, Live Activity
-modules/        Local native module for the Live Activity
+src/shared/     Theme, shared components, formatting and hooks
+modules/        Local native modules: Live Activity, sound waveform
 targets/        Widget extension for the Lock Screen and Dynamic Island
 .maestro/       End-to-end journeys
 ```
