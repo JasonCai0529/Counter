@@ -1,6 +1,6 @@
 import Storage from 'expo-sqlite/kv-store';
 
-import { DEFAULT_THEME_ID, isThemeId, type ThemeId } from '../../shared/theme';
+import { DEFAULT_THEME_ID, storedThemeId, type ThemeId } from '../../shared/theme';
 import { logger } from '../logging/logger';
 
 /**
@@ -29,11 +29,10 @@ function writeFlag(key: string, value: boolean): void {
   }
 }
 
-/** The chosen theme; an unknown or unreadable value falls back to the default. */
+/** The chosen theme; a retired one maps to its closest, anything else to the default. */
 function readTheme(): ThemeId {
   try {
-    const value = Storage.getItemSync(THEME_KEY);
-    return isThemeId(value) ? value : DEFAULT_THEME_ID;
+    return storedThemeId(Storage.getItemSync(THEME_KEY));
   } catch (error) {
     logger.warn('prefs.read_failed', { key: THEME_KEY }, error);
     return DEFAULT_THEME_ID;
@@ -56,7 +55,7 @@ export const preferences = {
   /** The post-celebration "add a reward clip" suggestion is offered once per Counter. */
   hasSeenRewardNudge: (counterId: string) => readFlag(rewardNudgeKey(counterId)),
   setSeenRewardNudge: (counterId: string) => writeFlag(rewardNudgeKey(counterId), true),
-  /** The app's colour theme (D-053). */
+  /** The app's colour theme (D-062). */
   themeId: readTheme,
   setThemeId: writeTheme,
 };

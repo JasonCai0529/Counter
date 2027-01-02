@@ -1,6 +1,6 @@
 /**
  * Progress colour helpers. The ramps themselves belong to each theme
- * (palettes.ts); Evergreen's is the original green→indigo OKLCH ramp, ported
+ * (palettes.ts); Original's is the prototype's green→indigo OKLCH ramp, ported
  * unchanged from the prototype. The same fraction picks the same colour
  * everywhere — ring, mini rings, Dashboard tiles, chart bars, Add button and
  * the number itself.

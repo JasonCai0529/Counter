@@ -45,7 +45,7 @@ progress.buttonBaseRamp
 
 ## Progress carries color
 
-The progress value itself is the primary colored subject. Preserve the green→indigo OKLCH ramp as the default (Evergreen) theme and use a consistent progress fraction across:
+The progress value itself is the primary colored subject. Preserve the green→indigo OKLCH ramp as the default (Original) theme and use a consistent progress fraction across:
 
 - main ring;
 - mini rings;
@@ -58,11 +58,11 @@ Do not use unrelated decorative color everywhere.
 
 ## Themes
 
-The user picks a colour theme in Settings → Theme (D-053): Evergreen (the palette above, the default), Ocean, Dusk, Blossom, Ember and Graphite. Each theme is a full set of the semantic tokens and progress ramps; Evergreen's values are unchanged.
+The user picks a colour theme in Settings → Theme (D-062): Original (the palette above, the default), Patina, Blueprint, Fig, Dawn, Tea and Ink. Each one is a real change, from an empty ring to a full one, on a ground of its own. Each is a full set of the semantic tokens and progress ramps; Original's values are unchanged.
 
 - Raw colours live in `src/shared/theme/palettes.ts`; `theme.ts` derives the rest (borders, pressed and sheet tints) so every theme follows the same rules.
 - Components read colour with `useTheme()` or `createStyles(theme => …)`, never as hex values. Inside worklets, use the ramps from `useTheme()`.
-- The non-default themes were generated in OKLCH at Evergreen's lightness bands with their own hue path, so they carry the same weight. `src/shared/theme/__tests__/themes.test.ts` checks every theme: secondary and accent text ≥ 4.5:1, progress text ≥ 3.5:1 on cards, the Add button label ≥ 4.5:1 on every face colour, ring fills ≥ 3:1 on white, and distinct accents.
+- The non-default themes were generated in OKLCH from a few key colours along their change. `src/shared/theme/__tests__/themes.test.ts` checks every theme: secondary and accent text ≥ 4.5:1, the Add button label ≥ 4.5:1 on every face colour, ring fills ≥ 3:1 on white, and a ramp that only deepens or only brightens. Coloured grounds also need progress text ≥ 4.5:1 and rings ≥ 3:1 on the ground itself.
 - Fixed in every theme: black body text, the destructive red, the note banner, the Add button's label, celebration confetti, and the app icon, launch screen, intro dial and Live Activity.
 
 ## Typography

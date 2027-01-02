@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 
 import { createStyles } from '../createStyles';
 import { PALETTES } from '../palettes';
-import { ON_PROGRESS, THEMES, themeById, withAlpha } from '../theme';
+import { ON_PROGRESS, storedThemeId, THEMES, themeById, withAlpha } from '../theme';
 import { getTheme, setTheme, useTheme } from '../themeStore';
 
 /** WCAG relative luminance and contrast ratio. */
@@ -18,38 +18,24 @@ function contrast(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi! + 0.05) / (lo! + 0.05);
 }
-/** Hue angle in degrees, from RGB: enough to tell themes apart. */
-function hue(hex: string): number {
-  const n = parseInt(hex.slice(1), 16);
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255) as [
-    number,
-    number,
-    number,
-  ];
-  const max = Math.max(r, g, b);
-  const d = max - Math.min(r, g, b);
-  if (d === 0) return 0;
-  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return (h * 60 + 360) % 360;
-}
-
 const HEX = /^#[0-9A-F]{6}$/i;
 
 describe('themes', () => {
-  it('offers six themes with unique ids, starting with the original Evergreen', () => {
+  it('offers seven themes with unique ids, starting with the original', () => {
     expect(THEMES.map((t) => t.id)).toEqual([
       'evergreen',
-      'ocean',
-      'dusk',
-      'blossom',
-      'ember',
-      'graphite',
+      'patina',
+      'blueprint',
+      'fig',
+      'dawn',
+      'tea',
+      'ink',
     ]);
     expect(new Set(THEMES.map((t) => t.name)).size).toBe(THEMES.length);
-    THEMES.forEach((t) => expect(t.mood.length).toBeGreaterThan(0));
+    THEMES.forEach((t) => expect(t.change.length).toBeGreaterThan(0));
   });
 
-  it('keeps Evergreen exactly as the app looked before themes', () => {
+  it('keeps Original exactly as the app looked before themes', () => {
     const e = themeById('evergreen');
     expect(e.progress.ramp).toEqual([
       '#459B61',
@@ -91,6 +77,9 @@ describe('themes', () => {
       );
       expect(contrast(color.onAccent, color.accent)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(color.statusHit, color.white)).toBeGreaterThanOrEqual(4.5);
+      [color.background, color.card, color.white].forEach((bg) =>
+        expect(contrast(color.destructive, bg)).toBeGreaterThanOrEqual(4.5),
+      );
     });
     it('progress as text, on cards and white', () => {
       progress.textRamp.forEach((c) => {
@@ -108,27 +97,67 @@ describe('themes', () => {
       expect(contrast(progress.targetless, color.white)).toBeGreaterThanOrEqual(3);
       expect(contrast(color.onScrim, color.scrim)).toBeGreaterThanOrEqual(7);
     });
-    it('the ring fills from light-and-early to deep-and-late in one direction', () => {
-      // Each ramp keeps Evergreen's lightness band: no stop jumps out.
+    it('the ring deepens or brightens steadily as it fills, never back and forth', () => {
       const l = progress.ramp.map(luminance);
-      expect(Math.max(...l) - Math.min(...l)).toBeLessThan(0.12);
+      const steps = l.slice(1).map((v, i) => v - l[i]!);
+      const way = Math.sign(l[6]! - l[0]!);
+      steps.forEach((d) => expect(d * way).toBeGreaterThan(-0.025));
     });
   });
 
-  it('gives each colourful theme its own character, so no two look alike', () => {
-    // Graphite is the neutral one. The others differ in their accent and in
-    // where their ring starts (the colour of early progress).
-    const colourful = THEMES.filter((t) => t.id !== 'graphite');
-    const apart = (hues: number[]) => {
-      for (let i = 0; i < hues.length; i++) {
-        for (let j = i + 1; j < hues.length; j++) {
-          const d = Math.abs(hues[i]! - hues[j]!);
-          expect(Math.min(d, 360 - d)).toBeGreaterThan(30);
-        }
-      }
+  // Original keeps the prototype's softer values; the coloured grounds need more.
+  it.each(THEMES.filter((t) => t.id !== 'evergreen').map((t) => [t.name, t] as const))(
+    '%s keeps progress and placeholders readable on its ground',
+    (_, { color, progress }) => {
+      progress.textRamp.forEach((c) =>
+        [color.background, color.card, color.white].forEach((bg) =>
+          expect(contrast(c, bg)).toBeGreaterThanOrEqual(4.5),
+        ),
+      );
+      progress.ramp.forEach((c) => expect(contrast(c, color.background)).toBeGreaterThanOrEqual(3));
+      expect(contrast(color.textMuted, color.field)).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it('gives every theme a ground and a change of its own', () => {
+    const distance = (a: string, b: string) => {
+      const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+      const [p, q] = [rgb(a), rgb(b)];
+      return Math.hypot(...p.map((v, i) => v - q[i]!));
     };
-    apart(colourful.map((t) => hue(t.color.accent)));
-    apart(colourful.map((t) => hue(t.progress.ramp[0])));
+    THEMES.forEach((a, i) =>
+      THEMES.slice(i + 1).forEach((b) => {
+        expect(distance(a.color.background, b.color.background)).toBeGreaterThan(15);
+        expect(
+          distance(a.progress.ramp[0], b.progress.ramp[0]) +
+            distance(a.progress.ramp[6], b.progress.ramp[6]),
+        ).toBeGreaterThan(80);
+      }),
+    );
+    // And the colour visibly changes from an empty ring to a full one.
+    THEMES.forEach((t) =>
+      expect(distance(t.progress.ramp[0], t.progress.ramp[6])).toBeGreaterThan(70),
+    );
+  });
+});
+
+describe('a stored theme', () => {
+  it('is kept when the app still has it', () => {
+    THEMES.forEach((t) => expect(storedThemeId(t.id)).toBe(t.id));
+  });
+  it('moves to the closest theme when it was retired', () => {
+    expect(['ocean', 'dusk', 'blossom', 'ember', 'graphite'].map(storedThemeId)).toEqual([
+      'blueprint',
+      'fig',
+      'dawn',
+      'tea',
+      'ink',
+    ]);
+  });
+  it('falls back to Original when it is missing or unreadable', () => {
+    [null, undefined, '', 'neon', 'toString', 7].forEach((v) =>
+      expect(storedThemeId(v)).toBe('evergreen'),
+    );
   });
 });
 
@@ -143,12 +172,12 @@ describe('theme store', () => {
     await act(async () => setTheme('evergreen'));
   });
 
-  it('starts on Evergreen and switches every reader at once', async () => {
+  it('starts on Original and switches every reader at once', async () => {
     const { result } = await renderHook(() => useTheme());
     expect(result.current.id).toBe('evergreen');
-    await act(async () => setTheme('ember'));
-    expect(result.current.id).toBe('ember');
-    expect(getTheme().id).toBe('ember');
+    await act(async () => setTheme('tea'));
+    expect(result.current.id).toBe('tea');
+    expect(getTheme().id).toBe('tea');
   });
 
   it('builds a component’s styles once per theme', async () => {
@@ -160,8 +189,8 @@ describe('theme store', () => {
     await rerender({});
     expect(factory).toHaveBeenCalledTimes(1);
     expect(result.current.box.backgroundColor).toBe('#1A5B3C');
-    await act(async () => setTheme('ocean'));
-    expect(result.current.box.backgroundColor).toBe(themeById('ocean').color.accent);
+    await act(async () => setTheme('patina'));
+    expect(result.current.box.backgroundColor).toBe(themeById('patina').color.accent);
     await act(async () => setTheme('evergreen'));
     expect(factory).toHaveBeenCalledTimes(2);
   });

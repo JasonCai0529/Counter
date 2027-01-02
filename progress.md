@@ -237,3 +237,8 @@
 ## 2027-01-01: Fixed header and bottom group on the Dashboard (D-061)
 - `DashboardScreen`: only the Counters scroll (`counters-scroll`); header on top, `dashboard-dock` (tasks, activity, bar) at the bottom, hidden in Edit order. `EdgeFade` (new) softens both edges. `TodayTasksCard` with tasks gets a card.
 - 272 unit, 137 integration pass. Maestro 03, 04, 08, 13, 19, 21, 23, 25 pass. 28 failed once (back on the Dashboard after tapping an entry; not reproduced, cause unknown), then passed on reruns.
+
+## 2027-01-01: Themes redesigned (D-062)
+- `palettes.ts`: Original kept; Patina, Blueprint, Fig, Dawn, Tea, Ink replace the other five, each on its own coloured ground. `storedThemeId` maps retired choices.
+- `ThemeScreen`: fixed sample (the Counter's ring, number, Add button) that runs empty to full on a choice; one row per theme with its dial unrolled.
+- 290 unit, 137 integration pass. Maestro 01, 08, 13, 19, 23 pass. Release simulator photographed in every theme; celebration seen in Fig. iPhone not checked.

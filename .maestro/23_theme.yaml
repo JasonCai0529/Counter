@@ -1,5 +1,5 @@
 # Settings → Theme: choose a theme, see the app recolour live, and keep the
-# choice after a relaunch (D-053).
+# choice after a relaunch (D-062).
 appId: com.jason.progresscounter
 ---
 - launchApp:
@@ -31,24 +31,26 @@ appId: com.jason.progresscounter
 - tapOn:
     id: 'settings-link'
 - assertVisible:
-    text: 'Theme, Evergreen'
+    text: 'Theme, Original'
 - tapOn:
     id: 'theme-link'
-- assertVisible: 'Choose a theme'
-- takeScreenshot: e2e/23-evergreen
-- tapOn:
-    id: 'theme-ember'
 - assertVisible:
-    id: 'theme-ember'
+    id: 'theme-evergreen'
     selected: true
-- takeScreenshot: e2e/23-ember
+- takeScreenshot: e2e/23-original
+- tapOn:
+    id: 'theme-dawn'
+- assertVisible:
+    id: 'theme-dawn'
+    selected: true
+- takeScreenshot: e2e/23-dawn
 - tapOn:
     id: 'BackButton'
 - assertVisible:
-    text: 'Theme, Ember'
+    text: 'Theme, Dawn'
 - tapOn:
     id: 'BackButton'
-- takeScreenshot: e2e/23-dashboard-ember
+- takeScreenshot: e2e/23-dashboard-dawn
 - stopApp
 - launchApp
 - scrollUntilVisible:
@@ -57,7 +59,7 @@ appId: com.jason.progresscounter
 - tapOn:
     id: 'settings-link'
 - assertVisible:
-    text: 'Theme, Ember'
+    text: 'Theme, Dawn'
 - tapOn:
     id: 'theme-link'
 - tapOn:

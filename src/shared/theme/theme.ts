@@ -4,7 +4,8 @@ import { PALETTES } from './palettes';
 import { rampColorAt } from './progress';
 import { makeType } from './typography';
 
-export type ThemeId = 'evergreen' | 'ocean' | 'dusk' | 'blossom' | 'ember' | 'graphite';
+/** 'evergreen' is the theme shown as "Original"; the id is already stored on devices. */
+export type ThemeId = 'evergreen' | 'patina' | 'blueprint' | 'fig' | 'dawn' | 'tea' | 'ink';
 
 /** Seven stops from an empty ring to a full one. */
 type Ramp = readonly [string, string, string, string, string, string, string];
@@ -13,11 +14,11 @@ type Ramp = readonly [string, string, string, string, string, string, string];
 export type Palette = {
   id: ThemeId;
   name: string;
-  /** The feeling the theme is meant to carry, shown under its name. */
-  mood: string;
+  /** The change its ring runs through, from empty to full, in words. */
+  change: string;
   /** Progress fills: ring, bars, mini gauges. */
   ramp: Ramp;
-  /** Progress as text; clears 3.5:1 on cards. */
+  /** Progress as text; clears 3.5:1 on cards (4.5:1 in the newer themes). */
   textRamp: Ramp;
   /** The Add button's face, and its base (the edge that shows below it). */
   faceRamp: Ramp;
@@ -131,7 +132,7 @@ export type ThemeType = ReturnType<typeof makeType>;
 export type Theme = {
   id: ThemeId;
   name: string;
-  mood: string;
+  change: string;
   color: ThemeColor;
   progress: ThemeProgress;
   type: ThemeType;
@@ -142,7 +143,7 @@ function buildTheme(p: Palette): Theme {
   return {
     id: p.id,
     name: p.name,
-    mood: p.mood,
+    change: p.change,
     color,
     progress: buildProgress(p),
     type: makeType(color),
@@ -154,6 +155,21 @@ export const DEFAULT_THEME_ID: ThemeId = 'evergreen';
 
 export function isThemeId(v: unknown): v is ThemeId {
   return THEMES.some((t) => t.id === v);
+}
+
+/** Themes the app no longer has (D-053), and the closest one it has now. */
+const RETIRED: Record<string, ThemeId> = {
+  ocean: 'blueprint',
+  dusk: 'fig',
+  blossom: 'dawn',
+  ember: 'tea',
+  graphite: 'ink',
+};
+
+/** The theme for a stored value, which may be from an older version or unreadable. */
+export function storedThemeId(v: unknown): ThemeId {
+  if (isThemeId(v)) return v;
+  return (typeof v === 'string' && Object.hasOwn(RETIRED, v) && RETIRED[v]) || DEFAULT_THEME_ID;
 }
 
 export function themeById(id: ThemeId): Theme {

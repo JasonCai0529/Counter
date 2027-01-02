@@ -619,6 +619,8 @@ The launch screen is now the plain background, because the build starts from not
 
 ## D-053 — User-chosen colour themes
 
+*The set of themes and the Theme screen were replaced by D-062; the architecture below still holds.*
+
 **Decision:** Settings → Appearance → Theme offers six light themes, applied live across the whole app (like choosing a theme colour in Chrome) and kept between launches. The user asked for harmonious sets with distinct feelings; the green→indigo palette stays as the default, so nobody's app changes unless they choose.
 
 | Theme | Feeling | Ring runs |
@@ -736,3 +738,27 @@ The launch screen is now the plain background, because the build starts from not
 **Limits:** fewer tiles are on screen at once, and dragging a tile still doesn't scroll the Counters (D-055), so a far move is done in steps or in Edit order.
 
 **Status:** Accepted. Unit tests; Maestro 03, 08, 13, 19, 21, 23, 25, 28; Release simulator with 10 Counters.
+
+## D-062 — Themes that are a change you can watch
+
+**Decision:** the themes and Settings → Theme were redesigned (replaces the set in D-053). The old six shared one pale ground and one weight, so they read as the same app tinted. Counter is about something going from empty to full, so each theme is now a real change, and the ring runs through it.
+
+| Theme | Ring runs | Ground | Buttons and links |
+|---|---|---|---|
+| Original (default) | green to indigo, unchanged | cool white | deep green |
+| Patina | copper to verdigris | pale verdigris | copper brown |
+| Blueprint | pale green to deep blue | pale blue | Prussian blue |
+| Fig | green to purple | pale leaf green | aubergine |
+| Dawn | indigo to coral | pale apricot | night indigo |
+| Tea | gold to amber brown | pale yellow | tea-leaf green |
+| Ink | grey to black | grey | black |
+
+**Rules:** a theme may deepen or brighten as it fills, but not go back and forth. On the coloured grounds, progress text clears 4.5:1, rings 3:1 and placeholders 3:1 (Original keeps its own softer values). Unit tests enforce this.
+
+**Theme screen:** the Counter's own ring, number and Add button sit at the top as a sample. Choosing a theme recolours the app and runs the dial from empty to full once; choosing it again replays it; Reduce Motion shows it full. Each choice is the dial unrolled into a straight gauge on its own ground.
+
+**Stored choices:** `evergreen` keeps its id and is shown as "Original". Retired themes move to the closest new one when read: ocean → blueprint, dusk → fig, blossom → dawn, ember → tea, graphite → ink. No data or schema change.
+
+**Protected behaviour:** the Counter's interaction and ceremony code is untouched; only the colours it reads change.
+
+**Status:** Accepted. Checked on the Release simulator (iOS 26.5); iPhone check pending.
