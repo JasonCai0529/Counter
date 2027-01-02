@@ -233,3 +233,7 @@
 ## 2027-01-01: Dashboard header with one button (D-060)
 - `DashboardScreen`: + on a soft circle (`IconButton soft`), 8 pt inside the cards' edge; "Edit order" (icon `order`) in the bottom bar with two or more Counters; Done replaces + while editing, and the page goes to the top.
 - 271 unit, 137 integration pass. Maestro 08 and 25 (now through `subflows/edit_order.yaml`), 03, 28 pass.
+
+## 2027-01-01: Fixed header and bottom group on the Dashboard (D-061)
+- `DashboardScreen`: only the Counters scroll (`counters-scroll`); header on top, `dashboard-dock` (tasks, activity, bar) at the bottom, hidden in Edit order. `EdgeFade` (new) softens both edges. `TodayTasksCard` with tasks gets a card.
+- 272 unit, 137 integration pass. Maestro 03, 04, 08, 13, 19, 21, 23, 25 pass. 28 failed once (back on the Dashboard after tapping an entry; not reproduced, cause unknown), then passed on reruns.

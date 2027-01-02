@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '../../shared/components/Text';
 import { ScrollView } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { DashboardReadModel } from '../../data/queries/readModels';
 import { calendarLeaf, PERIOD_THIS, weekdayLong } from '../../domain/period/format';
@@ -27,6 +28,7 @@ import { useToday } from '../../shared/hooks/useToday';
 import { createStyles, SCREEN_PADDING, space, useTheme } from '../../shared/theme';
 import { ActivityCard } from './ActivityCard';
 import { DashboardGrid } from './DashboardGrid';
+import { EdgeFade } from './EdgeFade';
 import { EmptyDashboard } from './EmptyDashboard';
 import { ReorderList } from './ReorderList';
 import { TodayTasksCard } from './TodayTasksCard';
@@ -63,6 +65,7 @@ export function DashboardScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const data = query.data;
   const today = useToday();
+  const insets = useSafeAreaInsets();
   const [sweep] = useState(() => !sweptThisLaunch);
   useEffect(() => {
     sweptThisLaunch = true;
@@ -74,7 +77,7 @@ export function DashboardScreen() {
     haptics.selection();
     setOrder(data.counters.map((c) => c.counter.id));
     setReordering(true);
-    // Edit order is opened from the bottom bar; the list and Done are at the top.
+    // The Counters may be scrolled down; the list starts at its top.
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
   const finishReorder = async () => {
@@ -159,35 +162,30 @@ export function DashboardScreen() {
     );
   }
 
-  const tasksCard =
-    !reordering && tasks.data ? (
-      <View style={styles.pad}>
-        <TodayTasksCard day={tasks.data} onPress={() => router.push('/tasks')} />
-      </View>
-    ) : null;
-
   const empty = data.counters.length === 0;
   const byId = new Map(data.counters.map((c) => [c.counter.id, c]));
   const ordered = reordering
     ? order.map((id) => byId.get(id)).filter((c): c is NonNullable<typeof c> => !!c)
     : data.counters;
 
+  // The header and the dock stay put; only the Counters between them scroll.
   return (
     <SafeArea style={styles.screen} edges={['top']}>
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} scrollEnabled={!dragging}>
-        {header}
-
-        {empty ? (
-          <EmptyDashboard tasks={tasks.data} pastCount={data.pastCount} />
-        ) : (
-          <>
-            {reordering ? (
+      {header}
+      <View style={styles.section}>
+        <ScrollView
+          ref={scrollRef}
+          testID="counters-scroll"
+          contentContainerStyle={styles.scroll}
+          scrollEnabled={!dragging}
+        >
+          {empty ? (
+            <EmptyDashboard tasks={tasks.data} pastCount={data.pastCount} />
+          ) : reordering ? (
+            <>
               <Text style={styles.reorderHint}>
                 Drag Counters into the order that matters to you.
               </Text>
-            ) : null}
-
-            {reordering ? (
               <View style={styles.pad}>
                 <ReorderList
                   items={ordered.map((c) => ({
@@ -200,58 +198,61 @@ export function DashboardScreen() {
                   scrollRef={scrollRef}
                 />
               </View>
-            ) : (
-              <DashboardGrid
-                items={data.counters}
-                sweep={sweep}
-                onOpen={(id) => router.push(`/counter/${id}`)}
-                onReorder={(ids) => services.reorder(ids)}
-                onDragging={setDragging}
+            </>
+          ) : (
+            <DashboardGrid
+              items={data.counters}
+              sweep={sweep}
+              onOpen={(id) => router.push(`/counter/${id}`)}
+              onReorder={(ids) => services.reorder(ids)}
+              onDragging={setDragging}
+            />
+          )}
+        </ScrollView>
+        <EdgeFade edge="top" />
+        {!empty && !reordering ? <EdgeFade edge="bottom" /> : null}
+      </View>
+
+      {!empty && !reordering ? (
+        <View
+          testID="dashboard-dock"
+          style={[styles.dock, { paddingBottom: Math.max(insets.bottom, space.sm) }]}
+        >
+          {tasks.data ? (
+            <TodayTasksCard day={tasks.data} onPress={() => router.push('/tasks')} />
+          ) : null}
+          {data.latestActivity ? (
+            <ActivityCard
+              latest={data.latestActivity}
+              today={data.today}
+              onPress={() => router.push('/activity')}
+            />
+          ) : null}
+          <View style={styles.bar}>
+            {data.counters.length > 1 ? (
+              <BarLink
+                icon="order"
+                label="Edit order"
+                onPress={startReorder}
+                testID="edit-order-link"
               />
-            )}
-
-            {tasksCard}
-
-            {!reordering && data.latestActivity ? (
-              <View style={styles.pad}>
-                <ActivityCard
-                  latest={data.latestActivity}
-                  today={data.today}
-                  onPress={() => router.push('/activity')}
-                />
-              </View>
             ) : null}
-          </>
-        )}
-
-        {!empty && !reordering ? (
-          <View style={styles.pad}>
-            <View style={styles.bar}>
-              {data.counters.length > 1 ? (
-                <BarLink
-                  icon="order"
-                  label="Edit order"
-                  onPress={startReorder}
-                  testID="edit-order-link"
-                />
-              ) : null}
-              <BarLink
-                icon="archive"
-                label="Past Counters"
-                count={data.pastCount}
-                onPress={() => router.push('/past')}
-                testID="past-link"
-              />
-              <BarLink
-                icon="gear"
-                label="Settings"
-                onPress={() => router.push('/settings')}
-                testID="settings-link"
-              />
-            </View>
+            <BarLink
+              icon="archive"
+              label="Past Counters"
+              count={data.pastCount}
+              onPress={() => router.push('/past')}
+              testID="past-link"
+            />
+            <BarLink
+              icon="gear"
+              label="Settings"
+              onPress={() => router.push('/settings')}
+              testID="settings-link"
+            />
           </View>
-        ) : null}
-      </ScrollView>
+        </View>
+      ) : null}
     </SafeArea>
   );
 }
@@ -306,7 +307,9 @@ function BarLink({
 
 const useStyles = createStyles(({ color, type }) => ({
   screen: { flex: 1, backgroundColor: color.background },
-  scroll: { paddingBottom: space.x4, gap: space.xl },
+  section: { flex: 1 },
+  scroll: { paddingTop: space.md, paddingBottom: space.lg, gap: space.xl },
+  dock: { paddingHorizontal: SCREEN_PADDING, paddingTop: space.xs, gap: space.xs },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

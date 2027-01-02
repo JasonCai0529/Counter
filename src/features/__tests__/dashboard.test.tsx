@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 
 import type { DashboardReadModel, TaskDayReadModel } from '../../data/queries/readModels';
 import type { Counter } from '../../domain/counter/types';
@@ -312,6 +312,47 @@ describe('edit order', () => {
     await fireEvent.press(screen.getByText('Done'));
     expect(mockReorder).toHaveBeenCalledWith(['b', 'a', 'c']);
     expect(screen.getByTestId('create-counter')).toBeTruthy();
+  });
+
+  it('keeps the plan, activity and the bar outside the scrolling Counters', async () => {
+    mockTasks = {
+      data: {
+        date: '2026-10-11',
+        tasks: [],
+        summary: { total: 0, done: 0, fraction: 0, allDone: false },
+        previous: null,
+      },
+    };
+    mockState = {
+      isPending: false,
+      isError: false,
+      data: {
+        today: '2026-10-11',
+        counters: [tile('a', 'Gym', 1), tile('b', 'Reading', 2)],
+        summary: {
+          activeCount: 2,
+          progressedToday: 2,
+          entriesToday: 3,
+          targetsReached: 0,
+          targetedCount: 2,
+        },
+        latestActivity: null,
+        pastCount: 0,
+      },
+    };
+    await renderWithProviders(<DashboardScreen />);
+    const counters = within(screen.getByTestId('counters-scroll'));
+    const dock = within(screen.getByTestId('dashboard-dock'));
+    expect(counters.getByTestId('counter-tile-a')).toBeTruthy();
+    expect(counters.queryByTestId('today-tasks-card')).toBeNull();
+    for (const id of ['today-tasks-card', 'edit-order-link', 'past-link', 'settings-link']) {
+      expect(dock.getByTestId(id)).toBeTruthy();
+    }
+    // Edit order gives the list the whole screen; Done brings the dock back.
+    await fireEvent.press(screen.getByText('Edit order'));
+    expect(screen.queryByTestId('dashboard-dock')).toBeNull();
+    await fireEvent.press(screen.getByText('Done'));
+    expect(screen.getByTestId('dashboard-dock')).toBeTruthy();
   });
 
   it('offers Edit order only when there is an order to edit', async () => {

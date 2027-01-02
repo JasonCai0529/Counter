@@ -726,3 +726,13 @@ The launch screen is now the plain background, because the build starts from not
 **Why:** "Edit order" and a bare + lined up with neither line of the title, looked light beside the calendar page, and made "Counter" shrink to fit. Reordering is mostly done by dragging a tile (D-055), so it doesn't need a place at the top. The user chose this from three previewed layouts and asked for the + slightly further left.
 
 **Status:** Accepted. Unit tests; Maestro 08 and 25; Release simulator with 3 and 10 Counters.
+
+## D-061 — The Counters scroll on their own; the rest of the Dashboard stays put
+
+**Decision:** the Dashboard has three parts. The header stays at the top. Plan your day (or Today's tasks), Recent activity and the bar with Edit order, Past Counters and Settings stay at the bottom. Only the Counters between them scroll, fading softly where they pass under the fixed parts. The user asked for it: with more Counters, everything below them was a long scroll away.
+
+**Details:** Today's tasks gets the same card as its neighbours. In Edit order the bottom group steps aside so the list has the room, and Done stays in the header. The empty Dashboard (no Counters yet) is unchanged and scrolls as one page.
+
+**Limits:** fewer tiles are on screen at once, and dragging a tile still doesn't scroll the Counters (D-055), so a far move is done in steps or in Edit order.
+
+**Status:** Accepted. Unit tests; Maestro 03, 08, 13, 19, 21, 23, 25, 28; Release simulator with 10 Counters.

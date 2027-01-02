@@ -47,7 +47,9 @@ Recent Activity
 Secondary navigation
 ```
 
-The header has one action, creating a Counter. Secondary navigation is a bar at the end: Edit order (with two or more Counters), Past Counters and Settings (D-060).
+The header has one action, creating a Counter. Secondary navigation is a bar: Edit order (with two or more Counters), Past Counters and Settings (D-060).
+
+The header and a group at the bottom (Today's tasks, Recent activity and the bar) stay in place; only the Counters between them scroll (D-061).
 
 ### Overall summary
 
