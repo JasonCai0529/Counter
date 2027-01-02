@@ -1,0 +1,12 @@
+# Opens Edit order from the Dashboard's bottom bar.
+appId: com.jason.progresscounter
+---
+- scrollUntilVisible:
+    element:
+      id: 'edit-order-link'
+    direction: DOWN
+    visibilityPercentage: 100
+- tapOn:
+    id: 'edit-order-link'
+- assertVisible:
+    id: 'reorder-done'

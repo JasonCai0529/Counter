@@ -26,7 +26,8 @@ export type IconName =
   | 'stopwatch'
   | 'briefcase'
   | 'calendarCheck'
-  | 'archive';
+  | 'archive'
+  | 'order';
 
 /** A small, consistent stroke icon set. Decorative: callers own the a11y label. */
 export function Icon({
@@ -142,6 +143,9 @@ export function Icon({
           d="M5.5 5.5 H18.5 A1.5 1.5 0 0 1 20 7 V18.5 A1.5 1.5 0 0 1 18.5 20 H5.5 A1.5 1.5 0 0 1 4 18.5 V7 A1.5 1.5 0 0 1 5.5 5.5 Z M4 10 H20 M8.5 3.5 V7 M15.5 3.5 V7 M9 14.8 L11 16.8 L15 12.8"
           {...common}
         />
+      )}
+      {name === 'order' && (
+        <Path d="M8 19 V5 M4 9 L8 5 L12 9 M16 5 V19 M12 15 L16 19 L20 15" {...common} />
       )}
       {name === 'archive' && (
         <Path

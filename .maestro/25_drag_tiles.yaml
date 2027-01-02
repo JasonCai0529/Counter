@@ -36,13 +36,12 @@ appId: com.jason.progresscounter
     duration: 9000
 - waitForAnimationToEnd
 - takeScreenshot: e2e/25-gym-first
-- tapOn:
-    id: 'reorder-toggle'
+- runFlow: subflows/edit_order.yaml
 - assertVisible: 'Gym, .*, 1 of 3'
 - assertVisible: 'Reading, .*, 2 of 3'
 - assertVisible: 'Job applications, .*, 3 of 3'
 - tapOn:
-    id: 'reorder-toggle'
+    id: 'reorder-done'
 
 # The order was saved: it survives a restart.
 - stopApp
@@ -50,11 +49,10 @@ appId: com.jason.progresscounter
 - extendedWaitUntil:
     visible: 'Gym.*'
     timeout: 5000
-- tapOn:
-    id: 'reorder-toggle'
+- runFlow: subflows/edit_order.yaml
 - assertVisible: 'Gym, .*, 1 of 3'
 - tapOn:
-    id: 'reorder-toggle'
+    id: 'reorder-done'
 - waitForAnimationToEnd
 
 # Hold the hero and drag it to the right column: Reading takes the top.
@@ -64,13 +62,12 @@ appId: com.jason.progresscounter
     duration: 9000
 - waitForAnimationToEnd
 - takeScreenshot: e2e/25-gym-back
-- tapOn:
-    id: 'reorder-toggle'
+- runFlow: subflows/edit_order.yaml
 - assertVisible: 'Reading, .*, 1 of 3'
 - assertVisible: 'Job applications, .*, 2 of 3'
 - assertVisible: 'Gym, .*, 3 of 3'
 - tapOn:
-    id: 'reorder-toggle'
+    id: 'reorder-done'
 - waitForAnimationToEnd
 
 # A quick swipe on a tile scrolls; it doesn't lift or move anything.
@@ -84,12 +81,11 @@ appId: com.jason.progresscounter
     end: 50%, 70%
     duration: 300
 - waitForAnimationToEnd
-- tapOn:
-    id: 'reorder-toggle'
+- runFlow: subflows/edit_order.yaml
 - assertVisible: 'Reading, .*, 1 of 3'
 - assertVisible: 'Gym, .*, 3 of 3'
 - tapOn:
-    id: 'reorder-toggle'
+    id: 'reorder-done'
 - waitForAnimationToEnd
 
 # Touch and hold without moving: the tile lifts and goes back; nothing opens
@@ -98,9 +94,8 @@ appId: com.jason.progresscounter
 - waitForAnimationToEnd
 - assertNotVisible:
     id: 'add-button'
-- tapOn:
-    id: 'reorder-toggle'
+- runFlow: subflows/edit_order.yaml
 - assertVisible: 'Reading, .*, 1 of 3'
 - assertVisible: 'Gym, .*, 3 of 3'
 - tapOn:
-    id: 'reorder-toggle'
+    id: 'reorder-done'

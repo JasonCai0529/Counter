@@ -25,8 +25,7 @@ appId: com.jason.progresscounter
     id: 'add-button'
 - tapOn: 'Back'
 - takeScreenshot: e2e/08-dashboard
-- tapOn:
-    id: 'reorder-toggle'
+- runFlow: subflows/edit_order.yaml
 - takeScreenshot: e2e/08-reorder
 # New Counters arrive on top: drag Gym from the bottom up; the others make room.
 - swipe:
@@ -37,14 +36,13 @@ appId: com.jason.progresscounter
 - assertVisible: 'Gym, .*, 1 of 3'
 - takeScreenshot: e2e/08-reorder-dragged
 - tapOn:
-    id: 'reorder-toggle'
+    id: 'reorder-done'
 - takeScreenshot: e2e/08-dashboard-reordered
 # The order was saved: it survives a restart.
 - stopApp
 - launchApp
-- tapOn:
-    id: 'reorder-toggle'
+- runFlow: subflows/edit_order.yaml
 - assertVisible: 'Gym, .*, 1 of 3'
 - assertVisible: 'Reading, .*, 2 of 3'
 - tapOn:
-    id: 'reorder-toggle'
+    id: 'reorder-done'

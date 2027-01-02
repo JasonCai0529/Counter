@@ -229,3 +229,7 @@
 - `getRecentActivity` (30 per page), `useRecentActivity` (pages dropped on close); `DashboardReadModel.recentActivity` became `latestActivity`.
 - `features/activity/` (new): `ActivityScreen`, `ActivityRows`; route `/activity`. `ActivityCard` on the Dashboard replaces the list.
 - 270 unit, 137 integration pass. Maestro 28 (new), 03, 04, 08, 09, 12, 13, 19, 25 pass.
+
+## 2027-01-01: Dashboard header with one button (D-060)
+- `DashboardScreen`: + on a soft circle (`IconButton soft`), 8 pt inside the cards' edge; "Edit order" (icon `order`) in the bottom bar with two or more Counters; Done replaces + while editing, and the page goes to the top.
+- 271 unit, 137 integration pass. Maestro 08 and 25 (now through `subflows/edit_order.yaml`), 03, 28 pass.

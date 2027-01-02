@@ -718,3 +718,11 @@ The launch screen is now the plain background, because the build starts from not
 **How:** `getRecentActivity` pages by keyset on (logged_at, id); `getDashboard` reads only the newest entry (`latestActivity`). The list's query key sits under the Dashboard's, so whatever refreshes the tiles refreshes it. If more can't be loaded, the list says so and offers Try again.
 
 **Status:** Accepted. Unit (the row, day headings, loading more, retry), integration (100 entries over 4 pages without gaps or repeats) and Maestro 28 (new). Release simulator with 1,474 entries over a year.
+
+## D-060 — Dashboard header: one button
+
+**Decision:** the header keeps today's calendar page, the weekday and "Counter", and one button: + on a soft accent circle, a little inside the cards' right edge. "Edit order" moves to the bottom bar, before Past Counters and Settings, and shows with two or more Counters. While the order is edited, Done takes the place of +, and the Dashboard goes to the top so the list and Done are in view.
+
+**Why:** "Edit order" and a bare + lined up with neither line of the title, looked light beside the calendar page, and made "Counter" shrink to fit. Reordering is mostly done by dragging a tile (D-055), so it doesn't need a place at the top. The user chose this from three previewed layouts and asked for the + slightly further left.
+
+**Status:** Accepted. Unit tests; Maestro 08 and 25; Release simulator with 3 and 10 Counters.

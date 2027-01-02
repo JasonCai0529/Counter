@@ -47,6 +47,8 @@ Recent Activity
 Secondary navigation
 ```
 
+The header has one action, creating a Counter. Secondary navigation is a bar at the end: Edit order (with two or more Counters), Past Counters and Settings (D-060).
+
 ### Overall summary
 
 Use cross-Counter metrics that share meaning:

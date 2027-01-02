@@ -142,6 +142,7 @@ export function IconButton({
   onPress,
   accessibilityLabel,
   tint,
+  soft = false,
   disabled,
   testID,
   children,
@@ -150,6 +151,8 @@ export function IconButton({
   onPress: () => void;
   accessibilityLabel: string;
   tint?: string;
+  /** Sits on a soft accent circle: a screen's one main action. */
+  soft?: boolean;
   disabled?: boolean;
   testID?: string;
   children?: ReactNode;
@@ -166,7 +169,8 @@ export function IconButton({
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [
         styles.icon,
-        pressed && { backgroundColor: color.pressed },
+        soft && styles.iconSoft,
+        pressed && (soft ? styles.iconSoftPressed : { backgroundColor: color.pressed }),
         disabled && styles.disabled,
       ]}
     >
@@ -209,4 +213,6 @@ const useStyles = createStyles(({ color, type }) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  iconSoft: { backgroundColor: color.accentSoft },
+  iconSoftPressed: { opacity: 0.6 },
 }));

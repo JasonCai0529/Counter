@@ -144,7 +144,10 @@ describe('dashboard', () => {
     );
     // The first Counter leads, full width: "3 of 3", then the unit set apart.
     expect(screen.getByText('3 of 3')).toBeTruthy();
-    expect(screen.getByText('Edit order')).toBeTruthy();
+    // Edit order sits in the bottom bar; the header keeps one button.
+    expect(screen.getByTestId('edit-order-link')).toBeTruthy();
+    expect(screen.getByTestId('create-counter')).toBeTruthy();
+    expect(screen.queryByText('Done')).toBeNull();
   });
 });
 
@@ -301,11 +304,38 @@ describe('edit order', () => {
     await renderWithProviders(<DashboardScreen />);
     await fireEvent.press(screen.getByText('Edit order'));
     expect(screen.getByText('Drag Counters into the order that matters to you.')).toBeTruthy();
+    // Done takes the place of + until the order is saved.
+    expect(screen.queryByTestId('create-counter')).toBeNull();
     const gym = screen.getByLabelText('Gym, 1 of 3 sessions, today, 1 of 3');
     await fireEvent(gym, 'accessibilityAction', { nativeEvent: { actionName: 'moveDown' } });
     expect(screen.getByLabelText('Gym, 1 of 3 sessions, today, 2 of 3')).toBeTruthy();
     await fireEvent.press(screen.getByText('Done'));
     expect(mockReorder).toHaveBeenCalledWith(['b', 'a', 'c']);
+    expect(screen.getByTestId('create-counter')).toBeTruthy();
+  });
+
+  it('offers Edit order only when there is an order to edit', async () => {
+    mockTasks = {};
+    mockState = {
+      isPending: false,
+      isError: false,
+      data: {
+        today: '2026-10-11',
+        counters: [tile('a', 'Gym', 1)],
+        summary: {
+          activeCount: 1,
+          progressedToday: 1,
+          entriesToday: 1,
+          targetsReached: 0,
+          targetedCount: 1,
+        },
+        latestActivity: null,
+        pastCount: 0,
+      },
+    };
+    await renderWithProviders(<DashboardScreen />);
+    expect(screen.queryByTestId('edit-order-link')).toBeNull();
+    expect(screen.getByTestId('past-link')).toBeTruthy();
   });
 
   it('moves a tile straight from the Dashboard with the VoiceOver actions', async () => {

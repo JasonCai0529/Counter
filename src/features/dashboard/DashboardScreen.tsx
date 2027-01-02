@@ -74,6 +74,8 @@ export function DashboardScreen() {
     haptics.selection();
     setOrder(data.counters.map((c) => c.counter.id));
     setReordering(true);
+    // Edit order is opened from the bottom bar; the list and Done are at the top.
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
   const finishReorder = async () => {
     try {
@@ -123,21 +125,17 @@ export function DashboardScreen() {
         </Text>
       </View>
       <View style={styles.actions}>
-        {data && data.counters.length > 1 ? (
-          <TextButton
-            label={reordering ? 'Done' : 'Edit order'}
-            testID="reorder-toggle"
-            onPress={reordering ? () => void finishReorder() : startReorder}
-          />
-        ) : null}
-        {!reordering ? (
+        {reordering ? (
+          <TextButton label="Done" testID="reorder-done" onPress={() => void finishReorder()} />
+        ) : (
           <IconButton
             icon="plus"
+            soft
             onPress={() => router.push('/counter/new')}
             accessibilityLabel="Create a Counter"
             testID="create-counter"
           />
-        ) : null}
+        )}
       </View>
     </View>
   );
@@ -229,6 +227,14 @@ export function DashboardScreen() {
         {!empty && !reordering ? (
           <View style={styles.pad}>
             <View style={styles.bar}>
+              {data.counters.length > 1 ? (
+                <BarLink
+                  icon="order"
+                  label="Edit order"
+                  onPress={startReorder}
+                  testID="edit-order-link"
+                />
+              ) : null}
               <BarLink
                 icon="archive"
                 label="Past Counters"
@@ -309,7 +315,8 @@ const useStyles = createStyles(({ color, type }) => ({
     paddingTop: space.sm,
   },
   titleCol: { flex: 1, minWidth: 0, gap: 0 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: space.xxs },
+  /** A little inside the cards' right edge. */
+  actions: { marginRight: space.xs },
   date: { ...type.secondary },
   reorderHint: { ...type.secondary, paddingHorizontal: SCREEN_PADDING, marginTop: -space.xs },
   pad: { paddingHorizontal: SCREEN_PADDING },
